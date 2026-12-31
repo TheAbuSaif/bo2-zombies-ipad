@@ -1,0 +1,269 @@
+class_name FPSController
+extends CharacterBody3D
+## Mode-agnostic BO2-fidelity first-person controller.
+## Shared identically by Phase 1 Zombies and Phase 2 Campaign.
+
+@export var base_walk_speed: float = 5.4
+@export var sprint_multiplier: float = 1.50
+@export var strafe_penalty: float = 0.88
+@export var backpedal_penalty: float = 0.78
+@export var ground_accel: float = 16.0
+@export var ground_friction: float = 14.0
+@export var air_accel: float = 3.2
+@export var jump_velocity: float = 6.9
+@export var gravity: float = 21.0
+@export var interact_range: float = 2.7
+
+@onready var input_handler: InputHandler = $InputHandler
+@onready var stance_controller: StanceController = $StanceController
+@onready var camera_rig: CameraRig = $CameraRig
+@onready var health_component: HealthComponent = $HealthComponent
+@onready var weapon_manager: WeaponManager = $WeaponManager
+@onready var melee_controller: MeleeController = $MeleeController
+@onready var _collider: CollisionShape3D = $CollisionShape3D
+@onready var _headroom_cast: ShapeCast3D = $HeadroomCast
+
+var is_sprinting: bool = false
+var controls_enabled: bool = true
+
+var _sprint_recovery_timer: float = 0.0
+var _last_interact_prompt: String = ""
+var _last_look_delta: Vector2 = Vector2.ZERO
+var _was_grounded: bool = true
+var _prev_vertical_vel: float = 0.0
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.randomize()
+	add_to_group(&"player")
+	collision_layer = 2
+	collision_mask = 5
+
+	stance_controller.setup(self, _collider, _headroom_cast, camera_rig)
+	health_component.damaged.connect(_on_player_damaged)
+	EventBus.player_health_changed.emit(health_component.current_health, health_component.max_health)
+
+
+func setup_world(pool_manager: PoolManager) -> void:
+	weapon_manager.setup(camera_rig.camera, camera_rig.viewmodel_mount, self, pool_manager)
+
+
+func reset_player(spawn_xform: Transform3D, starter_weapon: WeaponData) -> void:
+	global_transform = spawn_xform
+	velocity = Vector3.ZERO
+	is_sprinting = false
+	_sprint_recovery_timer = 0.0
+	_was_grounded = true
+	_prev_vertical_vel = 0.0
+	controls_enabled = true
+	input_handler.allow_capture = true
+	input_handler.reset_ads_toggle()
+	stance_controller.reset()
+	camera_rig.reset()
+	health_component.reset_health(health_component.max_health)
+	weapon_manager.reset_loadout(starter_weapon)
+	_set_interact_prompt("")
+
+
+func get_crosshair_spread_px() -> float:
+	return weapon_manager.get_crosshair_spread_px(Vector2(velocity.x, velocity.z).length(), stance_controller.stance)
+
+
+func _process(delta: float) -> void:
+	if get_tree().paused:
+		return
+
+	if controls_enabled and input_handler.is_captured():
+		var look_delta: Vector2 = input_handler.consume_look_delta()
+		_last_look_delta = look_delta
+		var is_ads_now: bool = weapon_manager.is_ads()
+		camera_rig.apply_mouse_look(self, look_delta, is_ads_now)
+	else:
+		_last_look_delta = Vector2.ZERO
+
+	var horiz_speed: float = Vector2(velocity.x, velocity.z).length()
+	var recoil: RecoilController = weapon_manager.get_recoil_controller()
+	camera_rig.ads_alpha = weapon_manager.ads_alpha
+	camera_rig.ads_fov_multiplier = weapon_manager.get_current_ads_fov_multiplier()
+	camera_rig.update_camera(
+		delta,
+		recoil.pitch_deg,
+		recoil.yaw_deg,
+		horiz_speed,
+		is_on_floor(),
+		is_sprinting,
+		stance_controller.is_diving()
+	)
+	weapon_manager.update_visuals(
+		delta,
+		_last_look_delta,
+		horiz_speed,
+		is_sprinting,
+		melee_controller.get_viewmodel_slash_offset()
+	)
+
+
+func _physics_process(delta: float) -> void:
+	if not controls_enabled or health_component.is_dead:
+		velocity.x = move_toward(velocity.x, 0.0, ground_friction * delta)
+		velocity.z = move_toward(velocity.z, 0.0, ground_friction * delta)
+		if not is_on_floor():
+			velocity.y -= gravity * delta
+		move_and_slide()
+		input_handler.consume_physics_triggers()
+		return
+
+	var grounded: bool = is_on_floor()
+
+	# Detect normal landing dip (non-dive).
+	if grounded and not _was_grounded and not stance_controller.is_diving() and _prev_vertical_vel < -4.5:
+		camera_rig.add_landing_dip(clampf(_prev_vertical_vel * 0.014, -0.14, -0.04))
+
+	# Inform InputHandler before reading stance triggers.
+	input_handler.is_sprinting_on_ground = is_sprinting and grounded
+
+	# Handle Jump (also stands up from crouch/prone if headroom clear).
+	if input_handler.jump_just_pressed and grounded and not stance_controller.is_diving():
+		if stance_controller.stance != StanceController.Stance.STANDING:
+			stance_controller.try_stand_up()
+		else:
+			velocity.y = jump_velocity
+			grounded = false
+
+	# Handle Dolphin Dive trigger (hold crouch while sprinting on ground).
+	if input_handler.dolphin_dive_triggered and is_sprinting and grounded:
+		is_sprinting = false
+		weapon_manager.cancel_reload()
+		var forward_dir: Vector3 = -global_basis.z
+		velocity = stance_controller.trigger_dolphin_dive(forward_dir)
+		grounded = false
+
+	# Update stance transitions.
+	stance_controller.physics_update(delta, grounded, input_handler)
+
+	# Sprint evaluation (BO2 rules: forward movement, standing, no ADS, no reload, no melee).
+	var wants_sprint: bool = (
+		input_handler.sprint_held
+		and input_handler.move_input.y > 0.35
+		and not input_handler.ads_held
+		and not weapon_manager.is_reloading()
+		and not melee_controller.is_meleeing()
+		and not stance_controller.is_diving()
+		and grounded
+	)
+	if wants_sprint and stance_controller.stance != StanceController.Stance.STANDING:
+		if not stance_controller.try_stand_up():
+			wants_sprint = false
+
+	if wants_sprint:
+		is_sprinting = true
+		_sprint_recovery_timer = weapon_manager.get_current_sprint_to_fire_time()
+	else:
+		is_sprinting = false
+		if _sprint_recovery_timer > 0.0:
+			_sprint_recovery_timer = maxf(_sprint_recovery_timer - delta, 0.0)
+
+	# Movement velocity integration.
+	if stance_controller.is_diving():
+		# Preserve ballistic Dolphin Dive momentum mid-air.
+		velocity.y -= gravity * delta
+	elif melee_controller.is_lunging():
+		var lunge_v: Vector3 = melee_controller.get_lunge_velocity()
+		velocity.x = lunge_v.x
+		velocity.z = lunge_v.z
+		if not grounded:
+			velocity.y -= gravity * delta
+	else:
+		var move_in: Vector2 = input_handler.move_input
+		var wish_dir: Vector3 = (-global_basis.z * move_in.y + global_basis.x * move_in.x)
+		wish_dir.y = 0.0
+		if wish_dir.length_squared() > 0.001:
+			wish_dir = wish_dir.normalized()
+
+		var dir_penalty: float = 1.0
+		if move_in.y < -0.1:
+			dir_penalty = backpedal_penalty
+		elif absf(move_in.x) > 0.25 and move_in.y <= 0.25:
+			dir_penalty = strafe_penalty
+
+		var speed_mult: float = (
+			stance_controller.get_speed_multiplier()
+			* weapon_manager.get_current_move_speed_multiplier()
+			* dir_penalty
+		)
+		var target_speed: float = base_walk_speed * speed_mult
+		if is_sprinting:
+			target_speed *= sprint_multiplier
+		elif weapon_manager.is_ads():
+			target_speed *= 0.68
+
+		var target_vel: Vector3 = wish_dir * target_speed
+		if grounded:
+			var rate: float = ground_accel if wish_dir.length_squared() > 0.01 else ground_friction
+			velocity.x = move_toward(velocity.x, target_vel.x, rate * base_walk_speed * delta * 0.65)
+			velocity.z = move_toward(velocity.z, target_vel.z, rate * base_walk_speed * delta * 0.65)
+		else:
+			velocity.x = move_toward(velocity.x, target_vel.x, air_accel * delta)
+			velocity.z = move_toward(velocity.z, target_vel.z, air_accel * delta)
+			velocity.y -= gravity * delta
+
+	_prev_vertical_vel = velocity.y
+	_was_grounded = grounded
+	move_and_slide()
+
+	# Weapons & Quick-Knife melee.
+	var can_act: bool = stance_controller.can_fire_or_reload() and not melee_controller.is_meleeing()
+	if input_handler.melee_just_pressed and not stance_controller.is_diving():
+		weapon_manager.cancel_reload()
+		melee_controller.try_melee(camera_rig.camera, self, input_handler.move_input)
+	else:
+		var can_fire_now: bool = can_act and not is_sprinting and _sprint_recovery_timer <= 0.0
+		weapon_manager.physics_update(delta, input_handler, can_fire_now, can_act)
+
+	# Interact raycast ([F]).
+	_update_interaction()
+
+	# Clear latched one-shot triggers after physics consumption.
+	input_handler.consume_physics_triggers()
+
+
+func _update_interaction() -> void:
+	if camera_rig.camera == null or get_world_3d() == null:
+		return
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var origin: Vector3 = camera_rig.camera.global_position
+	var forward: Vector3 = -camera_rig.camera.global_basis.z
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + forward * interact_range, 17)
+	query.collide_with_areas = true
+	query.collide_with_bodies = true
+	query.exclude = [get_rid()]
+
+	var hit: Dictionary = space_state.intersect_ray(query)
+	var prompt: String = ""
+	var target: Object = null
+	if not hit.is_empty():
+		var col: Object = hit.get("collider", null)
+		if col != null and col.has_method(&"get_interact_prompt"):
+			target = col
+			prompt = String(col.call(&"get_interact_prompt", self))
+
+	_set_interact_prompt(prompt)
+
+	if target != null and input_handler.interact_just_pressed and target.has_method(&"interact"):
+		target.call(&"interact", self)
+
+
+func _set_interact_prompt(prompt: String) -> void:
+	if prompt != _last_interact_prompt:
+		_last_interact_prompt = prompt
+		EventBus.interact_prompt_changed.emit(prompt)
+
+
+func _on_player_damaged(event: DamageEvent, _cur_hp: float, _max_hp: float) -> void:
+	var roll_sign: float = -1.0 if _rng.randf() < 0.5 else 1.0
+	if event.damage_type == &"lava":
+		camera_rig.add_trauma_punch(1.8, roll_sign * 1.4)
+	else:
+		camera_rig.add_trauma_punch(4.5, roll_sign * 5.0)
+		AudioManager.play_2d(&"player_hurt", -2.5, _rng.randf_range(0.92, 1.08))

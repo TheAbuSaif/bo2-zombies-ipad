@@ -1,0 +1,441 @@
+[gd_scene load_steps=47 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
+[ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
+[ext_resource type="Resource" path="res://core/weapons/data/mp5.tres" id="3_mp5"]
+[ext_resource type="PackedScene" path="res://modes/zombies/enemies/zombie_agent.tscn" id="4_zombie"]
+[ext_resource type="PackedScene" path="res://core/weapons/vfx/tracer_beam.tscn" id="5_tracer"]
+[ext_resource type="PackedScene" path="res://core/weapons/vfx/impact_decal.tscn" id="6_decal"]
+[ext_resource type="PackedScene" path="res://core/player/player.tscn" id="7_player"]
+[ext_resource type="PackedScene" path="res://modes/zombies/interactables/wall_buy.tscn" id="8_wallbuy"]
+[ext_resource type="Script" path="res://core/combat/HazardZone.gd" id="9_hazard"]
+[ext_resource type="Script" path="res://core/pooling/PoolManager.gd" id="10_pool"]
+[ext_resource type="Script" path="res://core/ai/StaggeredNavController.gd" id="11_navctrl"]
+[ext_resource type="Script" path="res://modes/zombies/economy/PointsManager.gd" id="12_pts"]
+[ext_resource type="Script" path="res://modes/zombies/waves/WaveDirector.gd" id="13_wave"]
+[ext_resource type="PackedScene" path="res://core/ui/base_hud.tscn" id="14_bhud"]
+[ext_resource type="PackedScene" path="res://modes/zombies/ui/zombies_hud.tscn" id="15_zhud"]
+[ext_resource type="PackedScene" path="res://core/ui/pause_menu.tscn" id="16_pause"]
+[ext_resource type="PackedScene" path="res://tools/perf_overlay/perf_overlay.tscn" id="17_perf"]
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.11, 0.08, 0.07, 1)
+sky_horizon_color = Color(0.62, 0.28, 0.14, 1)
+ground_bottom_color = Color(0.08, 0.05, 0.04, 1)
+ground_horizon_color = Color(0.42, 0.18, 0.09, 1)
+
+[sub_resource type="Sky" id="sky_main"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env_town"]
+background_mode = 2
+sky = SubResource("sky_main")
+ambient_light_source = 3
+ambient_light_color = Color(0.56, 0.42, 0.34, 1)
+ambient_light_energy = 0.58
+tonemap_mode = 2
+tonemap_exposure = 1.02
+ssao_enabled = false
+ssr_enabled = false
+sdfgi_enabled = false
+fog_enabled = true
+fog_light_color = Color(0.48, 0.24, 0.14, 1)
+fog_density = 0.016
+
+[sub_resource type="NavigationMesh" id="navmesh_town"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 1
+cell_size = 0.25
+cell_height = 0.2
+agent_height = 1.8
+agent_radius = 0.45
+agent_max_climb = 0.35
+
+[sub_resource type="StandardMaterial3D" id="mat_asphalt"]
+albedo_color = Color(0.20, 0.20, 0.22, 1)
+roughness = 0.90
+
+[sub_resource type="StandardMaterial3D" id="mat_concrete"]
+albedo_color = Color(0.40, 0.37, 0.33, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_wall_diner"]
+albedo_color = Color(0.44, 0.30, 0.24, 1)
+roughness = 0.88
+
+[sub_resource type="StandardMaterial3D" id="mat_wall_bank"]
+albedo_color = Color(0.36, 0.34, 0.32, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="mat_wall_power"]
+albedo_color = Color(0.28, 0.33, 0.32, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="mat_perimeter"]
+albedo_color = Color(0.22, 0.20, 0.19, 1)
+roughness = 0.94
+
+[sub_resource type="StandardMaterial3D" id="mat_crate"]
+albedo_color = Color(0.48, 0.36, 0.22, 1)
+roughness = 0.84
+
+[sub_resource type="StandardMaterial3D" id="mat_lava"]
+albedo_color = Color(1, 0.28, 0.04, 1)
+emission_enabled = true
+emission = Color(1, 0.34, 0.06, 1)
+emission_energy_multiplier = 3.2
+roughness = 0.25
+
+[sub_resource type="BoxMesh" id="mesh_floor"]
+size = Vector3(44, 1, 44)
+
+[sub_resource type="BoxShape3D" id="shape_floor"]
+size = Vector3(44, 1, 44)
+
+[sub_resource type="BoxMesh" id="mesh_perim_ns"]
+size = Vector3(44, 5.5, 1)
+
+[sub_resource type="BoxShape3D" id="shape_perim_ns"]
+size = Vector3(44, 5.5, 1)
+
+[sub_resource type="BoxMesh" id="mesh_perim_ew"]
+size = Vector3(1, 5.5, 44)
+
+[sub_resource type="BoxShape3D" id="shape_perim_ew"]
+size = Vector3(1, 5.5, 44)
+
+[sub_resource type="BoxMesh" id="mesh_monument"]
+size = Vector3(5.0, 2.6, 5.0)
+
+[sub_resource type="BoxShape3D" id="shape_monument"]
+size = Vector3(5.0, 2.6, 5.0)
+
+[sub_resource type="BoxMesh" id="mesh_monument_top"]
+size = Vector3(2.2, 2.2, 2.2)
+
+[sub_resource type="BoxMesh" id="mesh_building_side"]
+size = Vector3(6.5, 6.2, 14.0)
+
+[sub_resource type="BoxShape3D" id="shape_building_side"]
+size = Vector3(6.5, 6.2, 14.0)
+
+[sub_resource type="BoxMesh" id="mesh_building_north"]
+size = Vector3(16.0, 6.5, 5.5)
+
+[sub_resource type="BoxShape3D" id="shape_building_north"]
+size = Vector3(16.0, 6.5, 5.5)
+
+[sub_resource type="BoxMesh" id="mesh_crate"]
+size = Vector3(1.8, 1.0, 1.8)
+
+[sub_resource type="BoxShape3D" id="shape_crate"]
+size = Vector3(1.8, 1.0, 1.8)
+
+[sub_resource type="BoxMesh" id="mesh_lava"]
+size = Vector3(10.0, 0.08, 1.9)
+
+[sub_resource type="BoxShape3D" id="shape_lava"]
+size = Vector3(10.0, 0.9, 1.9)
+
+[node name="TownPlazaGreybox" type="Node3D"]
+script = ExtResource("1_gm")
+starter_weapon = ExtResource("2_m1911")
+zombie_scene = ExtResource("4_zombie")
+tracer_scene = ExtResource("5_tracer")
+decal_scene = ExtResource("6_decal")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env_town")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.743145, -0.459627, 0.486284, 0, 0.726575, 0.687087, -0.669131, -0.510605, 0.539951, 0, 18, 0)
+light_color = Color(1, 0.78, 0.56, 1)
+light_energy = 1.55
+shadow_enabled = true
+directional_shadow_mode = 2
+directional_shadow_max_distance = 55.0
+
+[node name="LightmapGI" type="LightmapGI" parent="."]
+quality = 1
+bounces = 2
+
+[node name="ReflectionProbe" type="ReflectionProbe" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+size = Vector3(46, 12, 46)
+interior = false
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
+navigation_mesh = SubResource("navmesh_town")
+
+[node name="Floor" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Floor"]
+mesh = SubResource("mesh_floor")
+surface_material_override/0 = SubResource("mat_asphalt")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/Floor"]
+shape = SubResource("shape_floor")
+
+[node name="PerimNorth" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, -22)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimNorth"]
+mesh = SubResource("mesh_perim_ns")
+surface_material_override/0 = SubResource("mat_perimeter")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimNorth"]
+shape = SubResource("shape_perim_ns")
+
+[node name="PerimSouth" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 22)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimSouth"]
+mesh = SubResource("mesh_perim_ns")
+surface_material_override/0 = SubResource("mat_perimeter")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimSouth"]
+shape = SubResource("shape_perim_ns")
+
+[node name="PerimWest" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 2.75, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimWest"]
+mesh = SubResource("mesh_perim_ew")
+surface_material_override/0 = SubResource("mat_perimeter")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimWest"]
+shape = SubResource("shape_perim_ew")
+
+[node name="PerimEast" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.75, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimEast"]
+mesh = SubResource("mesh_perim_ew")
+surface_material_override/0 = SubResource("mat_perimeter")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimEast"]
+shape = SubResource("shape_perim_ew")
+
+[node name="CentralMonument" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="BaseMesh" type="MeshInstance3D" parent="NavigationRegion3D/CentralMonument"]
+mesh = SubResource("mesh_monument")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="TopMesh" type="MeshInstance3D" parent="NavigationRegion3D/CentralMonument"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
+mesh = SubResource("mesh_monument_top")
+surface_material_override/0 = SubResource("mat_concrete")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/CentralMonument"]
+shape = SubResource("shape_monument")
+
+[node name="DinerFacadeWest" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.9, 3.1, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/DinerFacadeWest"]
+mesh = SubResource("mesh_building_side")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/DinerFacadeWest"]
+shape = SubResource("shape_building_side")
+
+[node name="PowerFacadeEast" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.9, 3.1, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PowerFacadeEast"]
+mesh = SubResource("mesh_building_side")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PowerFacadeEast"]
+shape = SubResource("shape_building_side")
+
+[node name="BankFacadeNorth" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, -16.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/BankFacadeNorth"]
+mesh = SubResource("mesh_building_north")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/BankFacadeNorth"]
+shape = SubResource("shape_building_north")
+
+[node name="CrateNW" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0.5, -5.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/CrateNW"]
+mesh = SubResource("mesh_crate")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/CrateNW"]
+shape = SubResource("shape_crate")
+
+[node name="CrateSE" type="StaticBody3D" parent="NavigationRegion3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0.5, 5.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/CrateSE"]
+mesh = SubResource("mesh_crate")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/CrateSE"]
+shape = SubResource("shape_crate")
+
+[node name="LavaHazards" type="Node3D" parent="."]
+
+[node name="LavaNorth" type="Area3D" parent="LavaHazards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, -9.2)
+collision_layer = 32
+collision_mask = 6
+script = ExtResource("9_hazard")
+damage_per_tick = 20.0
+tick_interval = 0.55
+affect_players = true
+affect_enemies = false
+
+[node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaNorth"]
+cast_shadow = 0
+mesh = SubResource("mesh_lava")
+surface_material_override/0 = SubResource("mat_lava")
+
+[node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("shape_lava")
+
+[node name="LavaGlowNorth" type="OmniLight3D" parent="LavaHazards/LavaNorth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(1, 0.36, 0.08, 1)
+light_energy = 1.8
+shadow_enabled = false
+omni_range = 10.0
+
+[node name="LavaSouth" type="Area3D" parent="LavaHazards"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 9.2)
+collision_layer = 32
+collision_mask = 6
+script = ExtResource("9_hazard")
+damage_per_tick = 20.0
+tick_interval = 0.55
+affect_players = true
+affect_enemies = false
+
+[node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaSouth"]
+cast_shadow = 0
+mesh = SubResource("mesh_lava")
+surface_material_override/0 = SubResource("mat_lava")
+
+[node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+shape = SubResource("shape_lava")
+
+[node name="LavaGlowSouth" type="OmniLight3D" parent="LavaHazards/LavaSouth"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+light_color = Color(1, 0.36, 0.08, 1)
+light_energy = 1.8
+shadow_enabled = false
+omni_range = 10.0
+
+[node name="Interactables" type="Node3D" parent="."]
+
+[node name="MP5WallBuy" parent="Interactables" instance=ExtResource("8_wallbuy")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.6, 1.45, 0)
+weapon_data = ExtResource("3_mp5")
+buy_cost = 1000
+ammo_cost = 500
+
+[node name="SignDiner" type="Label3D" parent="."]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.55, 4.9, 0)
+text = "DINER / BAR (M2)"
+font_size = 56
+outline_size = 10
+modulate = Color(1, 0.72, 0.36, 1)
+
+[node name="SignPower" type="Label3D" parent="."]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.55, 4.9, 0)
+text = "POWER / JUGG (M2)"
+font_size = 56
+outline_size = 10
+modulate = Color(0.7, 0.92, 0.88, 1)
+
+[node name="SignBank" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.1, -13.95)
+text = "BANK / VAULT (M2)"
+font_size = 56
+outline_size = 10
+modulate = Color(0.95, 0.92, 0.84, 1)
+
+[node name="PlayerSpawn" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 14.5)
+
+[node name="ZombieSpawns" type="Node3D" parent="."]
+
+[node name="Spawn01" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.1, -14.5)
+
+[node name="Spawn02" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.1, -14.5)
+
+[node name="Spawn03" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.1, 14.5)
+
+[node name="Spawn04" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.1, 14.5)
+
+[node name="Spawn05" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.0, 0.1, -10.0)
+
+[node name="Spawn06" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.0, 0.1, -10.0)
+
+[node name="Spawn07" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0.1, 19.0)
+
+[node name="Spawn08" type="Marker3D" parent="ZombieSpawns"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0.1, 19.0)
+
+[node name="PoolManager" type="Node" parent="."]
+script = ExtResource("10_pool")
+
+[node name="StaggeredNavController" type="Node" parent="."]
+script = ExtResource("11_navctrl")
+repaths_per_frame = 5
+
+[node name="PointsManager" type="Node" parent="."]
+script = ExtResource("12_pts")
+
+[node name="WaveDirector" type="Node" parent="."]
+script = ExtResource("13_wave")
+
+[node name="Player" parent="." instance=ExtResource("7_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 14.5)
+
+[node name="BaseHUD" parent="." instance=ExtResource("14_bhud")]
+
+[node name="ZombiesHUD" parent="." instance=ExtResource("15_zhud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("16_pause")]
+
+[node name="PerfOverlay" parent="." instance=ExtResource("17_perf")]

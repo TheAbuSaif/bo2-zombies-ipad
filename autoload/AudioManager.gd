@@ -1,0 +1,184 @@
+extends Node
+## Pre-warmed zero-allocation audio pool with synthesized 16-bit mono placeholder SFX.
+## Accepts either a StringName placeholder key OR a real AudioStream so Milestone 3
+## Lyria 3 / layered weapon SFX swap in with zero gameplay code changes.
+## Must never reference res://modes/.
+
+const POOL_2D_COUNT: int = 12
+const POOL_3D_COUNT: int = 24
+const MIX_RATE: int = 22050
+
+var _players_2d: Array[AudioStreamPlayer] = []
+var _idx_2d: int = 0
+var _players_3d: Array[AudioStreamPlayer3D] = []
+var _idx_3d: int = 0
+var _placeholder_sfx: Dictionary = {}
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	_rng.seed = 20121113
+	_build_placeholder_sfx()
+	_allocate_pools()
+
+
+func _allocate_pools() -> void:
+	for i: int in POOL_2D_COUNT:
+		var p := AudioStreamPlayer.new()
+		p.name = "SFX2D_%02d" % i
+		add_child(p)
+		_players_2d.append(p)
+
+	for i: int in POOL_3D_COUNT:
+		var p3 := AudioStreamPlayer3D.new()
+		p3.name = "SFX3D_%02d" % i
+		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+		p3.max_distance = 35.0
+		p3.unit_size = 5.0
+		add_child(p3)
+		_players_3d.append(p3)
+
+
+func play_2d(key_or_stream: Variant, volume_db: float = 0.0, pitch_scale: float = 1.0) -> void:
+	var stream: AudioStream = _resolve_stream(key_or_stream)
+	if stream == null or _players_2d.is_empty():
+		return
+	var player: AudioStreamPlayer = _players_2d[_idx_2d]
+	_idx_2d = (_idx_2d + 1) % _players_2d.size()
+	player.stream = stream
+	player.volume_db = volume_db
+	player.pitch_scale = pitch_scale
+	player.play()
+
+
+func play_3d(key_or_stream: Variant, world_pos: Vector3, volume_db: float = 0.0, pitch_scale: float = 1.0, max_distance: float = 35.0) -> void:
+	var stream: AudioStream = _resolve_stream(key_or_stream)
+	if stream == null or _players_3d.is_empty():
+		return
+	var player: AudioStreamPlayer3D = _players_3d[_idx_3d]
+	_idx_3d = (_idx_3d + 1) % _players_3d.size()
+	player.global_position = world_pos
+	player.max_distance = max_distance
+	player.stream = stream
+	player.volume_db = volume_db
+	player.pitch_scale = pitch_scale
+	player.play()
+
+
+func _resolve_stream(key_or_stream: Variant) -> AudioStream:
+	if key_or_stream is AudioStream:
+		return key_or_stream
+	if key_or_stream is StringName or key_or_stream is String:
+		var key := StringName(key_or_stream)
+		if _placeholder_sfx.has(key):
+			return _placeholder_sfx[key]
+	return null
+
+
+func _build_placeholder_sfx() -> void:
+	_placeholder_sfx[&"pistol_shot"] = _synth_gunshot(0.16, 175.0, 58.0, 0.72, 22.0)
+	_placeholder_sfx[&"smg_shot"] = _synth_gunshot(0.11, 240.0, 82.0, 0.68, 30.0)
+	_placeholder_sfx[&"dry_fire"] = _synth_tone_burst(0.04, 1400.0, 900.0, 0.35, 55.0)
+	_placeholder_sfx[&"reload_start"] = _synth_tone_burst(0.07, 620.0, 340.0, 0.32, 26.0)
+	_placeholder_sfx[&"reload_done"] = _synth_double_click(0.11, 880.0, 1320.0, 0.42)
+	_placeholder_sfx[&"melee_swing"] = _synth_noise_decay(0.14, 0.32, 16.0, 0.35)
+	_placeholder_sfx[&"melee_hit"] = _synth_gunshot(0.12, 140.0, 48.0, 0.65, 28.0)
+	_placeholder_sfx[&"hitmarker"] = _synth_tone_burst(0.045, 2200.0, 1500.0, 0.32, 65.0)
+	_placeholder_sfx[&"headshot_ding"] = _synth_double_click(0.14, 1760.0, 2340.0, 0.45)
+	_placeholder_sfx[&"player_hurt"] = _synth_gunshot(0.22, 110.0, 40.0, 0.68, 13.0)
+	_placeholder_sfx[&"lava_sizzle"] = _synth_noise_decay(0.28, 0.38, 8.0, 0.85)
+	_placeholder_sfx[&"buy_confirm"] = _synth_double_click(0.22, 740.0, 1108.0, 0.45)
+	_placeholder_sfx[&"buy_deny"] = _synth_tone_burst(0.16, 200.0, 150.0, 0.38, 12.0)
+	_placeholder_sfx[&"round_start"] = _synth_round_horn(0.95)
+	_placeholder_sfx[&"zombie_attack"] = _synth_gunshot(0.18, 135.0, 52.0, 0.55, 16.0)
+	_placeholder_sfx[&"zombie_death"] = _synth_tone_burst(0.32, 190.0, 58.0, 0.42, 6.5)
+
+
+func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
+	var pcm := PackedByteArray()
+	pcm.resize(samples.size() * 2)
+	for i: int in samples.size():
+		var s: float = clampf(samples[i], -1.0, 1.0)
+		var v: int = int(round(s * 32767.0))
+		pcm.encode_s16(i * 2, v)
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = MIX_RATE
+	wav.stereo = false
+	wav.data = pcm
+	return wav
+
+
+func _synth_gunshot(duration: float, f_start: float, f_end: float, noise_mix: float, decay: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		var freq: float = lerpf(f_start, f_end, u)
+		phase += TAU * freq / float(MIX_RATE)
+		var env: float = exp(-decay * t)
+		var body: float = sin(phase) * (1.0 - noise_mix)
+		var noise: float = _rng.randf_range(-1.0, 1.0) * noise_mix
+		samples[i] = (body + noise) * env * 0.85
+	return _make_wav(samples)
+
+
+func _synth_tone_burst(duration: float, f_start: float, f_end: float, amp: float, decay: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		var freq: float = lerpf(f_start, f_end, u)
+		phase += TAU * freq / float(MIX_RATE)
+		samples[i] = sin(phase) * exp(-decay * t) * amp
+	return _make_wav(samples)
+
+
+func _synth_double_click(duration: float, f1: float, f2: float, amp: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var half: int = count / 2
+	var phase: float = 0.0
+	for i: int in count:
+		var t_local: float = float(i if i < half else i - half) / float(MIX_RATE)
+		var freq: float = f1 if i < half else f2
+		phase += TAU * freq / float(MIX_RATE)
+		samples[i] = sin(phase) * exp(-32.0 * t_local) * amp
+	return _make_wav(samples)
+
+
+func _synth_noise_decay(duration: float, amp: float, decay: float, smoothness: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var prev: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		prev = lerpf(prev, n, smoothness)
+		samples[i] = prev * exp(-decay * t) * amp
+	return _make_wav(samples)
+
+
+func _synth_round_horn(duration: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var p1: float = 0.0
+	var p2: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var attack: float = clampf(t / 0.14, 0.0, 1.0)
+		var release: float = exp(-2.4 * maxf(t - 0.14, 0.0))
+		p1 += TAU * 92.5 / float(MIX_RATE)
+		p2 += TAU * 138.6 / float(MIX_RATE)
+		var tone: float = sin(p1) * 0.55 + sin(p2) * 0.35 + sin(p1 * 2.0) * 0.10
+		samples[i] = tone * attack * release * 0.5
+	return _make_wav(samples)

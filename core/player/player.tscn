@@ -1,0 +1,65 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/player/FPSController.gd" id="1_fps"]
+[ext_resource type="Script" path="res://core/player/InputHandler.gd" id="2_input"]
+[ext_resource type="Script" path="res://core/player/StanceController.gd" id="3_stance"]
+[ext_resource type="Script" path="res://core/player/CameraRig.gd" id="4_camrig"]
+[ext_resource type="Script" path="res://core/combat/HealthComponent.gd" id="5_hp"]
+[ext_resource type="Script" path="res://core/weapons/WeaponManager.gd" id="6_wm"]
+[ext_resource type="Script" path="res://core/weapons/MeleeController.gd" id="7_melee"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.38
+height = 1.8
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_headroom"]
+radius = 0.34
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 5
+floor_max_angle = 0.872665
+floor_snap_length = 0.25
+script = ExtResource("1_fps")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="HeadroomCast" type="ShapeCast3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
+shape = SubResource("SphereShape3D_headroom")
+target_position = Vector3(0, 1.1, 0)
+collision_mask = 1
+
+[node name="CameraRig" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+script = ExtResource("4_camrig")
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+current = true
+fov = 90.0
+near = 0.04
+far = 160.0
+
+[node name="ViewmodelMount" type="Node3D" parent="CameraRig/Camera3D"]
+
+[node name="InputHandler" type="Node" parent="."]
+script = ExtResource("2_input")
+
+[node name="StanceController" type="Node" parent="."]
+script = ExtResource("3_stance")
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("5_hp")
+max_health = 100.0
+regen_enabled = true
+regen_delay = 4.0
+regen_rate = 45.0
+is_player_health = true
+
+[node name="WeaponManager" type="Node" parent="."]
+script = ExtResource("6_wm")
+
+[node name="MeleeController" type="Node" parent="."]
+script = ExtResource("7_melee")

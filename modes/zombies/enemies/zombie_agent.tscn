@@ -1,0 +1,163 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/enemies/ZombieAgent.gd" id="1_zombie"]
+[ext_resource type="Script" path="res://core/combat/HealthComponent.gd" id="2_hp"]
+[ext_resource type="Script" path="res://core/ai/StateMachine.gd" id="3_sm"]
+[ext_resource type="Script" path="res://core/combat/HitboxComponent.gd" id="4_hb"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.36
+height = 1.78
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_head"]
+radius = 0.24
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_torso"]
+size = Vector3(0.56, 0.68, 0.34)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_limbs"]
+size = Vector3(0.52, 0.78, 0.34)
+
+[sub_resource type="StandardMaterial3D" id="mat_skin"]
+albedo_color = Color(0.46, 0.50, 0.41, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_clothes"]
+albedo_color = Color(0.24, 0.22, 0.20, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="mat_eye"]
+shading_mode = 0
+albedo_color = Color(1, 0.82, 0.16, 1)
+
+[sub_resource type="SphereMesh" id="mesh_head"]
+radius = 0.18
+height = 0.36
+radial_segments = 10
+rings = 6
+
+[sub_resource type="SphereMesh" id="mesh_eye"]
+radius = 0.03
+height = 0.06
+radial_segments = 6
+rings = 4
+
+[sub_resource type="BoxMesh" id="mesh_torso"]
+size = Vector3(0.46, 0.64, 0.26)
+
+[sub_resource type="BoxMesh" id="mesh_arm"]
+size = Vector3(0.13, 0.14, 0.54)
+
+[sub_resource type="BoxMesh" id="mesh_leg"]
+size = Vector3(0.16, 0.72, 0.18)
+
+[node name="ZombieAgent" type="CharacterBody3D"]
+collision_layer = 4
+collision_mask = 7
+script = ExtResource("1_zombie")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.89, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="NavigationAgent3D" type="NavigationAgent3D" parent="."]
+path_desired_distance = 0.6
+target_desired_distance = 1.2
+radius = 0.4
+
+[node name="HealthComponent" type="Node" parent="."]
+script = ExtResource("2_hp")
+max_health = 150.0
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("3_sm")
+
+[node name="VisualRig" type="Node3D" parent="."]
+
+[node name="HeadAnchor" type="Node3D" parent="VisualRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0)
+
+[node name="HeadMesh" type="MeshInstance3D" parent="VisualRig/HeadAnchor"]
+mesh = SubResource("mesh_head")
+surface_material_override/0 = SubResource("mat_skin")
+
+[node name="EyeL" type="MeshInstance3D" parent="VisualRig/HeadAnchor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.065, 0.03, -0.155)
+cast_shadow = 0
+mesh = SubResource("mesh_eye")
+surface_material_override/0 = SubResource("mat_eye")
+
+[node name="EyeR" type="MeshInstance3D" parent="VisualRig/HeadAnchor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.065, 0.03, -0.155)
+cast_shadow = 0
+mesh = SubResource("mesh_eye")
+surface_material_override/0 = SubResource("mat_eye")
+
+[node name="HeadHitbox" type="Area3D" parent="VisualRig/HeadAnchor" node_paths=PackedStringArray("health_component", "owner_entity")]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_hb")
+zone = 0
+damage_multiplier = 1.0
+health_component = NodePath("../../../HealthComponent")
+owner_entity = NodePath("../../..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualRig/HeadAnchor/HeadHitbox"]
+shape = SubResource("SphereShape3D_head")
+
+[node name="TorsoAnchor" type="Node3D" parent="VisualRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.06, 0)
+
+[node name="TorsoMesh" type="MeshInstance3D" parent="VisualRig/TorsoAnchor"]
+mesh = SubResource("mesh_torso")
+surface_material_override/0 = SubResource("mat_clothes")
+
+[node name="ArmL" type="MeshInstance3D" parent="VisualRig/TorsoAnchor"]
+transform = Transform3D(1, 0, 0, 0, 0.990268, 0.139173, 0, -0.139173, 0.990268, -0.30, 0.18, -0.26)
+mesh = SubResource("mesh_arm")
+surface_material_override/0 = SubResource("mat_skin")
+
+[node name="ArmR" type="MeshInstance3D" parent="VisualRig/TorsoAnchor"]
+transform = Transform3D(1, 0, 0, 0, 0.990268, 0.139173, 0, -0.139173, 0.990268, 0.30, 0.18, -0.26)
+mesh = SubResource("mesh_arm")
+surface_material_override/0 = SubResource("mat_skin")
+
+[node name="TorsoHitbox" type="Area3D" parent="VisualRig/TorsoAnchor" node_paths=PackedStringArray("health_component", "owner_entity")]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_hb")
+zone = 1
+damage_multiplier = 1.0
+health_component = NodePath("../../../HealthComponent")
+owner_entity = NodePath("../../..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualRig/TorsoAnchor/TorsoHitbox"]
+shape = SubResource("BoxShape3D_torso")
+
+[node name="LimbAnchor" type="Node3D" parent="VisualRig"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 0)
+
+[node name="LegL" type="MeshInstance3D" parent="VisualRig/LimbAnchor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0, 0)
+mesh = SubResource("mesh_leg")
+surface_material_override/0 = SubResource("mat_clothes")
+
+[node name="LegR" type="MeshInstance3D" parent="VisualRig/LimbAnchor"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0, 0)
+mesh = SubResource("mesh_leg")
+surface_material_override/0 = SubResource("mat_clothes")
+
+[node name="LimbHitbox" type="Area3D" parent="VisualRig/LimbAnchor" node_paths=PackedStringArray("health_component", "owner_entity")]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("4_hb")
+zone = 2
+damage_multiplier = 0.85
+health_component = NodePath("../../../HealthComponent")
+owner_entity = NodePath("../../..")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="VisualRig/LimbAnchor/LimbHitbox"]
+shape = SubResource("BoxShape3D_limbs")

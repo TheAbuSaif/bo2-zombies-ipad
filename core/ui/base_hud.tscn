@@ -1,0 +1,249 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/ui/BaseHUD.gd" id="1_hud"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
+bg_color = Color(0.05, 0.05, 0.06, 0.72)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(1, 0.52, 0.14, 0.65)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 16.0
+content_margin_top = 10.0
+content_margin_right = 16.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_prompt"]
+bg_color = Color(0.05, 0.06, 0.08, 0.84)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.52, 0.14, 0.85)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
+
+[node name="BaseHUD" type="CanvasLayer"]
+layer = 20
+script = ExtResource("1_hud")
+
+[node name="DamageVignette" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.72, 0.04, 0.04, 0.45)
+
+[node name="Crosshair" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Top" type="ColorRect" parent="Crosshair"]
+layout_mode = 0
+offset_left = -1.0
+offset_top = -18.0
+offset_right = 1.0
+offset_bottom = -9.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.92)
+
+[node name="Bottom" type="ColorRect" parent="Crosshair"]
+layout_mode = 0
+offset_left = -1.0
+offset_top = 9.0
+offset_right = 1.0
+offset_bottom = 18.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.92)
+
+[node name="Left" type="ColorRect" parent="Crosshair"]
+layout_mode = 0
+offset_left = -18.0
+offset_top = -1.0
+offset_right = -9.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.92)
+
+[node name="Right" type="ColorRect" parent="Crosshair"]
+layout_mode = 0
+offset_left = 9.0
+offset_top = -1.0
+offset_right = 18.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.92)
+
+[node name="Hitmarker" type="Control" parent="Crosshair"]
+visible = false
+layout_mode = 0
+mouse_filter = 2
+
+[node name="LineA" type="ColorRect" parent="Crosshair/Hitmarker"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = -10.0
+offset_right = -3.0
+offset_bottom = -8.0
+rotation = 0.785398
+mouse_filter = 2
+color = Color(1, 1, 1, 0.95)
+
+[node name="LineB" type="ColorRect" parent="Crosshair/Hitmarker"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = -4.0
+offset_right = 11.0
+offset_bottom = -2.0
+rotation = -0.785398
+mouse_filter = 2
+color = Color(1, 1, 1, 0.95)
+
+[node name="LineC" type="ColorRect" parent="Crosshair/Hitmarker"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = 9.0
+offset_right = -3.0
+offset_bottom = 11.0
+rotation = -0.785398
+mouse_filter = 2
+color = Color(1, 1, 1, 0.95)
+
+[node name="LineD" type="ColorRect" parent="Crosshair/Hitmarker"]
+layout_mode = 0
+offset_left = 4.0
+offset_top = 4.0
+offset_right = 11.0
+offset_bottom = 6.0
+rotation = 0.785398
+mouse_filter = 2
+color = Color(1, 1, 1, 0.95)
+
+[node name="InteractLabel" type="Label" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -300.0
+offset_top = -185.0
+offset_right = 300.0
+offset_bottom = -140.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.8, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.9)
+theme_override_constants/shadow_offset_x = 2
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 24
+horizontal_alignment = 1
+
+[node name="AmmoPanel" type="PanelContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -255.0
+offset_top = -132.0
+offset_right = -24.0
+offset_bottom = -24.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
+
+[node name="VBox" type="VBoxContainer" parent="AmmoPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="WeaponLabel" type="Label" parent="AmmoPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 0.72, 0.36, 1)
+theme_override_font_sizes/font_size = 18
+text = "M1911"
+horizontal_alignment = 2
+
+[node name="AmmoLabel" type="Label" parent="AmmoPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 34
+text = "8 / 32"
+horizontal_alignment = 2
+
+[node name="StanceLabel" type="Label" parent="AmmoPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.75, 0.78, 0.84, 1)
+theme_override_font_sizes/font_size = 13
+text = "STAND"
+horizontal_alignment = 2
+
+[node name="ReloadBar" type="ProgressBar" parent="AmmoPanel/VBox"]
+visible = false
+custom_minimum_size = Vector2(0, 6)
+layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+show_percentage = false
+
+[node name="CapturePrompt" type="PanelContainer" parent="."]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240.0
+offset_top = -95.0
+offset_right = 240.0
+offset_bottom = 75.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_prompt")
+
+[node name="VBox" type="VBoxContainer" parent="CapturePrompt"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="Title" type="Label" parent="CapturePrompt/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.24, 1)
+theme_override_font_sizes/font_size = 24
+text = "BO2 ZOMBIES — TOWN PLAZA"
+horizontal_alignment = 1
+
+[node name="Subtitle" type="Label" parent="CapturePrompt/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.84, 0.86, 0.9, 1)
+theme_override_font_sizes/font_size = 15
+text = "WASD Move | Shift Sprint | C Crouch/Prone/Dive\nLMB Fire | RMB ADS | R Reload | V Knife | F Buy"
+horizontal_alignment = 1
+
+[node name="CaptureBtn" type="Button" parent="CapturePrompt/VBox"]
+custom_minimum_size = Vector2(0, 40)
+layout_mode = 2
+text = "Click or Press Tab to Play"
