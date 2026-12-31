@@ -89,9 +89,10 @@ func _refresh_text() -> void:
 	elif total_mb >= GameSettings.RAM_TARGET_MB:
 		mem_color = "#facc15"
 
+	var refresh_hz: float = DisplayServer.screen_get_refresh_rate()
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("[color=%s][b]FPS: %.0f / %d[/b][/color]  avg %.2f ms | peak %.2f ms (budget %.2f ms)" % [
-		fps_color, fps, GameSettings.max_fps, avg_ms, peak_ms, budget_ms
+	lines.append("[color=%s][b]FPS: %.0f / %d[/b][/color]  avg %.2f ms | peak %.2f ms (budget %.2f ms) | Screen: %.0f Hz" % [
+		fps_color, fps, GameSettings.max_fps, avg_ms, peak_ms, budget_ms, refresh_hz
 	])
 	lines.append("3D: [b]%s %d%%[/b] (%dx%d)  |  2D HUD: Native (%dx%d)" % [
 		GameSettings.get_scaling_mode_label(),

@@ -32,6 +32,7 @@ const WHEEL_FLASH_SEC: float = 0.25
 @onready var _btn_quality: Button = $SmokeHUD/BottomBar/HBox/Scale67Btn
 @onready var _btn_perf: Button = $SmokeHUD/BottomBar/HBox/Scale50Btn
 
+var _pointer_captured: bool = false
 var _yaw_rad: float = 0.0
 var _pitch_rad: float = 0.0
 var _last_delta: Vector2 = Vector2.ZERO
@@ -79,7 +80,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameSettings.settings_changed.is_connected(_on_settings_changed):
 		GameSettings.settings_changed.disconnect(_on_settings_changed)
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	GameSettings.set_pointer_locked(false)
 
 
 func _on_settings_changed() -> void:
@@ -90,18 +91,21 @@ func _on_settings_changed() -> void:
 
 
 func _request_capture() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	_pointer_captured = true
+	GameSettings.set_pointer_locked(true)
 	_update_capture_ui()
+	_refresh_diagnostics()
 
 
 func _release_capture() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_pointer_captured = false
+	GameSettings.set_pointer_locked(false)
 	_update_capture_ui()
+	_refresh_diagnostics()
 
 
 func _update_capture_ui() -> void:
-	var captured: bool = (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
-	_capture_banner.visible = not captured
+	_capture_banner.visible = not _pointer_captured
 
 
 func _reset_gate_tests() -> void:
@@ -153,38 +157,51 @@ func _build_stress_pool() -> void:
 		_stress_speeds[i] = 0.45 + float(i % 3) * 0.22
 
 
+func _apply_raw_mouse_delta(rel: Vector2) -> void:
+	_last_delta = rel
+	_motion_events += 1
+	var yaw_step: float = -rel.x * GameSettings.mouse_sensitivity
+	var pitch_step: float = -rel.y * GameSettings.mouse_sensitivity
+	_yaw_rad += yaw_step
+	_pitch_rad = clampf(_pitch_rad + pitch_step, deg_to_rad(-88.0), deg_to_rad(88.0))
+	_cum_yaw_deg += rad_to_deg(yaw_step)
+	_max_abs_yaw_deg = maxf(_max_abs_yaw_deg, absf(_cum_yaw_deg))
+	if _max_abs_yaw_deg >= SPIN_PASS_DEGREES:
+		_spin_passed = true
+	_apply_look()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			_lmb_down = mb.pressed
-			if mb.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		if not GameSettings.has_ios_mouse_lock():
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				_lmb_down = mb.pressed
+				if mb.pressed and not _pointer_captured:
+					_request_capture()
+					get_viewport().set_input_as_handled()
+			elif mb.button_index == MOUSE_BUTTON_RIGHT:
+				_rmb_down = mb.pressed
+			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+				_wheel_dir = "UP"
+				_wheel_timer = WHEEL_FLASH_SEC
+			elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+				_wheel_dir = "DOWN"
+				_wheel_timer = WHEEL_FLASH_SEC
+		else:
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and not _pointer_captured:
 				_request_capture()
 				get_viewport().set_input_as_handled()
-		elif mb.button_index == MOUSE_BUTTON_RIGHT:
-			_rmb_down = mb.pressed
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_wheel_dir = "UP"
-			_wheel_timer = WHEEL_FLASH_SEC
-		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_wheel_dir = "DOWN"
-			_wheel_timer = WHEEL_FLASH_SEC
 		return
 
 	if event is InputEventMouseMotion:
-		var mm: InputEventMouseMotion = event
-		_last_delta = mm.relative
-		_motion_events += 1
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-			var yaw_step: float = -mm.relative.x * GameSettings.mouse_sensitivity
-			var pitch_step: float = -mm.relative.y * GameSettings.mouse_sensitivity
-			_yaw_rad += yaw_step
-			_pitch_rad = clampf(_pitch_rad + pitch_step, deg_to_rad(-88.0), deg_to_rad(88.0))
-			_cum_yaw_deg += rad_to_deg(yaw_step)
-			_max_abs_yaw_deg = maxf(_max_abs_yaw_deg, absf(_cum_yaw_deg))
-			if _max_abs_yaw_deg >= SPIN_PASS_DEGREES:
-				_spin_passed = true
-			_apply_look()
+		if not GameSettings.has_ios_mouse_lock():
+			var mm: InputEventMouseMotion = event
+			if _pointer_captured:
+				_apply_raw_mouse_delta(mm.relative)
+			else:
+				_last_delta = mm.relative
+				_motion_events += 1
 		return
 
 	if event is InputEventKey:
@@ -193,12 +210,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		match ke.physical_keycode:
 			KEY_ESCAPE:
-				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				if _pointer_captured:
 					_release_capture()
 				else:
 					_request_capture()
 			KEY_TAB:
-				if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+				if _pointer_captured:
 					_release_capture()
 				else:
 					_request_capture()
@@ -233,6 +250,25 @@ func _process(delta: float) -> void:
 		_wheel_timer -= delta
 		if _wheel_timer <= 0.0:
 			_wheel_dir = "-"
+
+	if GameSettings.has_ios_mouse_lock():
+		if _pointer_captured and not GameSettings.is_pointer_lock_requested():
+			_pointer_captured = false
+			_update_capture_ui()
+		if _pointer_captured:
+			var rel: Vector2 = GameSettings.consume_raw_mouse_delta()
+			if rel != Vector2.ZERO:
+				_apply_raw_mouse_delta(rel)
+			var mask: int = GameSettings.get_raw_mouse_button_mask()
+			_lmb_down = (mask & 1) != 0
+			_rmb_down = (mask & 2) != 0
+			var scroll_y: float = GameSettings.consume_raw_mouse_scroll_y()
+			if scroll_y > 0.01:
+				_wheel_dir = "UP"
+				_wheel_timer = WHEEL_FLASH_SEC
+			elif scroll_y < -0.01:
+				_wheel_dir = "DOWN"
+				_wheel_timer = WHEEL_FLASH_SEC
 
 	_update_movement(delta)
 	_update_props(delta)
@@ -310,16 +346,31 @@ func _key_badge(label: String, key: Key) -> String:
 
 
 func _refresh_diagnostics() -> void:
-	var captured: bool = (Input.mouse_mode == Input.MOUSE_MODE_CAPTURED)
-	var cap_badge: String = "[color=#4ade80]CAPTURED[/color]" if captured else "[color=#facc15]VISIBLE (Click / Tab)[/color]"
+	var os_locked: bool = GameSettings.is_pointer_locked()
+	var cap_badge: String
+	if _pointer_captured:
+		if os_locked:
+			cap_badge = "[color=#4ade80]LOCKED (OS=YES)[/color]"
+		else:
+			cap_badge = "[color=#38bdf8]REQUESTED (OS=PENDING)[/color]"
+	else:
+		cap_badge = "[color=#facc15]UNLOCKED (Click / Tab)[/color]"
+
+	var plugin_line: String
+	if GameSettings.has_ios_mouse_lock():
+		var mouse_badge: String = "[color=#4ade80]CONNECTED[/color]" if GameSettings.is_external_mouse_connected() else "[color=#f87171]NONE[/color]"
+		plugin_line = "Plugin: [color=#4ade80]GCMouseLock[/color]  |  GCMouse: %s" % mouse_badge
+	else:
+		plugin_line = "Plugin: Native Desktop (%s)" % OS.get_name()
+
 	var spin_badge: String = "[color=#4ade80][PASS][/color]" if _spin_passed else "[color=#94a3b8][PENDING][/color]"
 	var chord_badge: String = "[color=#4ade80][PASS][/color]" if _chord_passed else "[color=#94a3b8][PENDING][/color]"
 	var lmb_col: String = "#4ade80" if _lmb_down else "#64748b"
 	var rmb_col: String = "#4ade80" if _rmb_down else "#64748b"
-	var os_name: String = OS.get_name()
 
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("[b][color=#ff9f43]PHASE 0 HARDWARE GATE (%s)[/color][/b]" % os_name)
+	lines.append("[b][color=#ff9f43]PHASE 0B HARDWARE GATE (%s)[/color][/b]" % OS.get_name())
+	lines.append(plugin_line)
 	lines.append("Mouse Mode: %s  (events: %d)" % [cap_badge, _motion_events])
 	lines.append("Raw Delta: (%.1f, %.1f)  |  Buttons: [color=%s]LMB[/color] [color=%s]RMB[/color] Whl:%s" % [
 		_last_delta.x, _last_delta.y, lmb_col, rmb_col, _wheel_dir

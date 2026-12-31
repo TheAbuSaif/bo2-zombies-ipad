@@ -33,11 +33,68 @@ var ads_sensitivity_multiplier: float = 0.65
 var ads_toggle: bool = false
 var show_perf_overlay: bool = true
 
+var _ios_mouse_lock: Object = null
+
 
 func _ready() -> void:
+	if ClassDB.class_exists(&"GCMouseLock"):
+		_ios_mouse_lock = ClassDB.instantiate(&"GCMouseLock")
 	_ensure_default_input_map()
 	load_settings()
 	apply_all()
+
+
+func _exit_tree() -> void:
+	if _ios_mouse_lock != null and is_instance_valid(_ios_mouse_lock):
+		_ios_mouse_lock.free()
+		_ios_mouse_lock = null
+
+
+func has_ios_mouse_lock() -> bool:
+	return _ios_mouse_lock != null and is_instance_valid(_ios_mouse_lock)
+
+
+func set_pointer_locked(locked: bool) -> void:
+	if has_ios_mouse_lock():
+		_ios_mouse_lock.call(&"set_pointer_locked", locked)
+	else:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if locked else Input.MOUSE_MODE_VISIBLE
+
+
+func is_pointer_locked() -> bool:
+	if has_ios_mouse_lock():
+		return bool(_ios_mouse_lock.call(&"is_pointer_locked"))
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+func is_pointer_lock_requested() -> bool:
+	if has_ios_mouse_lock():
+		return bool(_ios_mouse_lock.call(&"is_pointer_lock_requested"))
+	return Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+
+
+func is_external_mouse_connected() -> bool:
+	if has_ios_mouse_lock():
+		return bool(_ios_mouse_lock.call(&"is_mouse_connected"))
+	return true
+
+
+func consume_raw_mouse_delta() -> Vector2:
+	if has_ios_mouse_lock():
+		return _ios_mouse_lock.call(&"consume_delta")
+	return Vector2.ZERO
+
+
+func get_raw_mouse_button_mask() -> int:
+	if has_ios_mouse_lock():
+		return int(_ios_mouse_lock.call(&"get_button_mask"))
+	return 0
+
+
+func consume_raw_mouse_scroll_y() -> float:
+	if has_ios_mouse_lock():
+		return float(_ios_mouse_lock.call(&"consume_scroll_y"))
+	return 0.0
 
 
 func apply_all() -> void:
@@ -47,6 +104,9 @@ func apply_all() -> void:
 	fov = clampf(fov, MIN_FOV, MAX_FOV)
 	scaling_3d_scale = clampf(scaling_3d_scale, 0.50, 1.00)
 	fsr_sharpness = clampf(fsr_sharpness, 0.0, 2.0)
+
+	if has_ios_mouse_lock():
+		_ios_mouse_lock.call(&"set_preferred_fps", max_fps)
 
 	var vp: Viewport = get_viewport()
 	if vp != null:

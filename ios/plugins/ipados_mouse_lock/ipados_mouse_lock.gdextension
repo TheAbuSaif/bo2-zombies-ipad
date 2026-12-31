@@ -1,0 +1,9 @@
+[configuration]
+entry_symbol = "gdextension_ipados_mouse_lock_init"
+compatibility_minimum = "4.4"
+reloadable = false
+include_tags = PackedStringArray("ios")
+
+[libraries]
+ios.release = "res://ios/plugins/ipados_mouse_lock/libipados_mouse_lock.a"
+ios.debug = "res://ios/plugins/ipados_mouse_lock/libipados_mouse_lock.a"

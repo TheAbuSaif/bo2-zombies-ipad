@@ -98,12 +98,6 @@ jobs:
           mv /tmp/godot-templates-extract/templates/* "${DEST}/"
           rm -rf /tmp/godot-templates.tpz /tmp/godot-templates-extract
 
-      - name: Headless Godot import (ASTC/ETC2)
-        run: |
-          GODOT="${HOME}/godot-bin/${GODOT_VERSION}/Godot.app/Contents/MacOS/Godot"
-          "${GODOT}" --version
-          "${GODOT}" --headless --path . --import --quit
-
       - name: Select Xcode 26 (iOS 26 SDK)
         run: |
           XCODE_APP="$(python3 - <<'PY'
@@ -131,6 +125,51 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
 
+      - name: Build native iOS plugin (libipados_mouse_lock.a)
+        run: |
+          GODOT="${HOME}/godot-bin/${GODOT_VERSION}/Godot.app/Contents/MacOS/Godot"
+          mkdir -p build/plugin_headers
+          (cd build/plugin_headers && "${GODOT}" --headless --dump-gdextension-interface)
+          if [ ! -f build/plugin_headers/gdextension_interface.h ]; then
+            echo "::error::Failed to dump gdextension_interface.h from Godot ${GODOT_VERSION}"
+            exit 1
+          fi
+
+          xcrun -sdk iphoneos clang++ \
+            -arch arm64 \
+            -mios-version-min=16.0 \
+            -std=c++17 \
+            -ObjC++ \
+            -fobjc-arc \
+            -O2 \
+            -Wall -Wextra \
+            -Ibuild/plugin_headers \
+            -c ios/plugins/ipados_mouse_lock/GCMouseLockPlugin.mm \
+            -o build/plugin_headers/GCMouseLockPlugin.o
+
+          rm -f ios/plugins/ipados_mouse_lock/libipados_mouse_lock.a
+          ar rcs ios/plugins/ipados_mouse_lock/libipados_mouse_lock.a build/plugin_headers/GCMouseLockPlugin.o
+          ranlib ios/plugins/ipados_mouse_lock/libipados_mouse_lock.a
+
+          echo "Exported plugin symbols:"
+          nm -gU ios/plugins/ipados_mouse_lock/libipados_mouse_lock.a | grep -E "init_ipados_mouse_lock|gdextension_ipados_mouse_lock_init"
+
+      - name: Headless Godot import (ASTC/ETC2)
+        run: |
+          GODOT="${HOME}/godot-bin/${GODOT_VERSION}/Godot.app/Contents/MacOS/Godot"
+          "${GODOT}" --version
+          "${GODOT}" --headless --path . --import --quit
+
+          EXT_LIST=".godot/extension_list.cfg"
+          EXT_ENTRY="res://ios/plugins/ipados_mouse_lock/ipados_mouse_lock.gdextension"
+          mkdir -p .godot
+          if [ ! -f "${EXT_LIST}" ] || ! grep -qxF "${EXT_ENTRY}" "${EXT_LIST}"; then
+            echo "Adding ${EXT_ENTRY} to ${EXT_LIST}"
+            echo "${EXT_ENTRY}" >> "${EXT_LIST}"
+          fi
+          echo "extension_list.cfg:"
+          cat "${EXT_LIST}"
+
       - name: Export iOS Xcode project
         run: |
           GODOT="${HOME}/godot-bin/${GODOT_VERSION}/Godot.app/Contents/MacOS/Godot"
@@ -144,6 +183,15 @@ jobs:
           fi
           if grep -q 'TARGETED_DEVICE_FAMILY = "";' "${PBXPROJ}"; then
             echo "::error::TARGETED_DEVICE_FAMILY is empty in ${PBXPROJ} (check application/targeted_device_family in export_presets.cfg)."
+            exit 1
+          fi
+          if ! grep -q "libipados_mouse_lock.a" "${PBXPROJ}"; then
+            echo "::error::libipados_mouse_lock.a was not linked in ${PBXPROJ} (check plugins/IPadOSMouseLock=true and .gdip)."
+            exit 1
+          fi
+          DUMMY_CPP="build/ios/${APP_NAME}/dummy.cpp"
+          if [ ! -f "${DUMMY_CPP}" ] || ! grep -q "init_ipados_mouse_lock" "${DUMMY_CPP}"; then
+            echo "::error::init_ipados_mouse_lock was not registered in ${DUMMY_CPP}."
             exit 1
           fi
 
@@ -197,6 +245,8 @@ jobs:
           lipo -info "build/ipa/Payload/${APP_NAME}.app/${APP_NAME}"
           echo "Verifying UIDeviceFamily:"
           /usr/libexec/PlistBuddy -c "Print :UIDeviceFamily" "build/ipa/Payload/${APP_NAME}.app/Info.plist"
+          echo "Verifying GDExtension entry symbol in linked binary:"
+          nm -gU "build/ipa/Payload/${APP_NAME}.app/${APP_NAME}" | grep "gdextension_ipados_mouse_lock_init"
 
           (cd build/ipa && zip -qr "../${IPA_NAME}" Payload)
           unzip -t "build/${IPA_NAME}" > /dev/null

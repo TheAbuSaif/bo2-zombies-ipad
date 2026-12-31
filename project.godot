@@ -27,6 +27,8 @@ window/stretch/aspect="expand"
 window/handheld/orientation=0
 window/ios/hide_home_indicator=true
 window/ios/hide_status_bar=true
+window/ios/allow_high_refresh_rate=true
+window/ios/suppress_ui_gesture=true
 window/vsync/vsync_mode=1
 
 [rendering]

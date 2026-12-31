@@ -1,0 +1,19 @@
+[config]
+name="IPadOSMouseLock"
+binary="libipados_mouse_lock.a"
+initialization="init_ipados_mouse_lock"
+deinitialization="deinit_ipados_mouse_lock"
+
+[dependencies]
+linked=[]
+embedded=[]
+system=["GameController.framework", "QuartzCore.framework"]
+capabilities=[]
+files=[]
+linker_flags=["-Wl,-u,_gdextension_ipados_mouse_lock_init"]
+
+[plist]
+UIApplicationSupportsIndirectInputEvents:raw="<true/>"
+GCSupportsControllerUserInteraction:raw="<true/>"
+CADisableMinimumFrameDurationOnPhone:raw="<true/>"
+UIRequiresFullScreen:raw="<true/>"

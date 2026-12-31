@@ -9,6 +9,8 @@ build/
 *.pck
 *.app/
 *.dSYM/
+ios/plugins/**/*.a
+ios/plugins/**/*.o
 
 # Export secrets & local overrides
 export_credentials.cfg
