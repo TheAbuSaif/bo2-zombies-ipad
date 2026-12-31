@@ -1,0 +1,20 @@
+# Godot 4 cache & generated files
+.godot/
+*.translation
+
+# Build & export outputs
+build/
+*.ipa
+*.xcarchive
+*.pck
+*.app/
+*.dSYM/
+
+# Export secrets & local overrides
+export_credentials.cfg
+override.cfg
+
+# OS metadata
+.DS_Store
+Thumbs.db
+desktop.ini

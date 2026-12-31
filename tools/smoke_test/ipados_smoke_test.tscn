@@ -1,0 +1,345 @@
+[gd_scene load_steps=20 format=3]
+
+[ext_resource type="Script" path="res://tools/smoke_test/IPadOSSmokeTest.gd" id="1_smoke"]
+[ext_resource type="PackedScene" path="res://tools/perf_overlay/perf_overlay.tscn" id="2_perf"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_dusk"]
+sky_top_color = Color(0.08, 0.11, 0.17, 1)
+sky_horizon_color = Color(0.46, 0.27, 0.17, 1)
+ground_bottom_color = Color(0.07, 0.06, 0.06, 1)
+ground_horizon_color = Color(0.32, 0.19, 0.13, 1)
+
+[sub_resource type="Sky" id="Sky_dusk"]
+sky_material = SubResource("ProceduralSkyMaterial_dusk")
+
+[sub_resource type="Environment" id="Environment_main"]
+background_mode = 2
+sky = SubResource("Sky_dusk")
+ambient_light_source = 3
+ambient_light_color = Color(0.55, 0.48, 0.44, 1)
+ambient_light_energy = 0.55
+tonemap_mode = 2
+tonemap_exposure = 1.0
+ssao_enabled = false
+ssr_enabled = false
+sdfgi_enabled = false
+fog_enabled = true
+fog_light_color = Color(0.36, 0.21, 0.14, 1)
+fog_density = 0.014
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_floor"]
+albedo_color = Color(0.24, 0.24, 0.26, 1)
+roughness = 0.88
+
+[sub_resource type="BoxMesh" id="BoxMesh_floor"]
+size = Vector3(30, 0.5, 30)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_wall"]
+albedo_color = Color(0.34, 0.31, 0.29, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ns"]
+size = Vector3(30, 4.5, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_wall_ew"]
+size = Vector3(0.6, 4.5, 30)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pillar"]
+albedo_color = Color(0.42, 0.38, 0.35, 1)
+roughness = 0.78
+
+[sub_resource type="BoxMesh" id="BoxMesh_pillar"]
+size = Vector3(1.4, 5.2, 1.4)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cube_amber"]
+albedo_color = Color(0.95, 0.48, 0.12, 1)
+metallic = 0.35
+roughness = 0.32
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cube_steel"]
+albedo_color = Color(0.75, 0.78, 0.82, 1)
+metallic = 0.85
+roughness = 0.22
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cube_teal"]
+albedo_color = Color(0.16, 0.68, 0.74, 1)
+metallic = 0.15
+roughness = 0.55
+
+[sub_resource type="BoxMesh" id="BoxMesh_cube"]
+size = Vector3(1.1, 1.1, 1.1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lava_strip"]
+albedo_color = Color(1, 0.28, 0.04, 1)
+emission_enabled = true
+emission = Color(1, 0.32, 0.05, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="BoxMesh" id="BoxMesh_lava_strip"]
+size = Vector3(12, 0.06, 1.6)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_diag"]
+bg_color = Color(0.05, 0.06, 0.08, 0.78)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 2
+border_width_bottom = 1
+border_color = Color(1, 0.48, 0.1, 0.7)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+
+[node name="IPadOSSmokeTest" type="Node3D"]
+script = ExtResource("1_smoke")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_main")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.766044, -0.454519, 0.454519, 0, 0.707107, 0.707107, -0.642788, -0.541675, 0.541675, 0, 12, 0)
+light_color = Color(1, 0.84, 0.68, 1)
+light_energy = 1.6
+shadow_enabled = true
+directional_shadow_mode = 2
+directional_shadow_max_distance = 45.0
+
+[node name="Arena" type="Node3D" parent="."]
+
+[node name="Floor" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+mesh = SubResource("BoxMesh_floor")
+surface_material_override/0 = SubResource("StandardMaterial3D_floor")
+
+[node name="WallNorth" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -15)
+mesh = SubResource("BoxMesh_wall_ns")
+surface_material_override/0 = SubResource("StandardMaterial3D_wall")
+
+[node name="WallSouth" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 15)
+mesh = SubResource("BoxMesh_wall_ns")
+surface_material_override/0 = SubResource("StandardMaterial3D_wall")
+
+[node name="WallWest" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 2.25, 0)
+mesh = SubResource("BoxMesh_wall_ew")
+surface_material_override/0 = SubResource("StandardMaterial3D_wall")
+
+[node name="WallEast" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 2.25, 0)
+mesh = SubResource("BoxMesh_wall_ew")
+surface_material_override/0 = SubResource("StandardMaterial3D_wall")
+
+[node name="PillarNW" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.6, -6.5)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_pillar")
+
+[node name="PillarNE" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 2.6, -6.5)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_pillar")
+
+[node name="PillarSW" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.6, 6.5)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_pillar")
+
+[node name="PillarSE" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 2.6, 6.5)
+mesh = SubResource("BoxMesh_pillar")
+surface_material_override/0 = SubResource("StandardMaterial3D_pillar")
+
+[node name="LavaStripPreview" type="MeshInstance3D" parent="Arena"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, -8.5)
+cast_shadow = 0
+mesh = SubResource("BoxMesh_lava_strip")
+surface_material_override/0 = SubResource("StandardMaterial3D_lava_strip")
+
+[node name="RotatingCubes" type="Node3D" parent="Arena"]
+
+[node name="CubeCenter" type="MeshInstance3D" parent="Arena/RotatingCubes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -5.0)
+mesh = SubResource("BoxMesh_cube")
+surface_material_override/0 = SubResource("StandardMaterial3D_cube_amber")
+
+[node name="CubeLeft" type="MeshInstance3D" parent="Arena/RotatingCubes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 2.1, -5.5)
+mesh = SubResource("BoxMesh_cube")
+surface_material_override/0 = SubResource("StandardMaterial3D_cube_steel")
+
+[node name="CubeRight" type="MeshInstance3D" parent="Arena/RotatingCubes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 2.1, -5.5)
+mesh = SubResource("BoxMesh_cube")
+surface_material_override/0 = SubResource("StandardMaterial3D_cube_teal")
+
+[node name="CubeBack" type="MeshInstance3D" parent="Arena/RotatingCubes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 5.5)
+mesh = SubResource("BoxMesh_cube")
+surface_material_override/0 = SubResource("StandardMaterial3D_cube_steel")
+
+[node name="StressPool" type="Node3D" parent="."]
+
+[node name="PlayerPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 2.5)
+
+[node name="Camera3D" type="Camera3D" parent="PlayerPivot"]
+current = true
+fov = 90.0
+near = 0.05
+far = 150.0
+
+[node name="PerfOverlay" parent="." instance=ExtResource("2_perf")]
+
+[node name="SmokeHUD" type="CanvasLayer" parent="."]
+layer = 10
+
+[node name="Crosshair" type="Control" parent="SmokeHUD"]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Horiz" type="ColorRect" parent="SmokeHUD/Crosshair"]
+layout_mode = 0
+offset_left = -10.0
+offset_top = -1.0
+offset_right = 10.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.9)
+
+[node name="Vert" type="ColorRect" parent="SmokeHUD/Crosshair"]
+layout_mode = 0
+offset_left = -1.0
+offset_top = -10.0
+offset_right = 1.0
+offset_bottom = 10.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.9)
+
+[node name="DiagMargin" type="MarginContainer" parent="SmokeHUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -470.0
+offset_bottom = 260.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 16
+
+[node name="DiagPanel" type="PanelContainer" parent="SmokeHUD/DiagMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_diag")
+
+[node name="DiagLabel" type="RichTextLabel" parent="SmokeHUD/DiagMargin/DiagPanel"]
+custom_minimum_size = Vector2(430, 0)
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 1
+theme_override_font_sizes/normal_font_size = 15
+theme_override_font_sizes/bold_font_size = 15
+bbcode_enabled = true
+text = "Loading diagnostics..."
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="CaptureBanner" type="PanelContainer" parent="SmokeHUD"]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -220.0
+offset_top = -80.0
+offset_right = 220.0
+offset_bottom = 55.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_diag")
+
+[node name="VBox" type="VBoxContainer" parent="SmokeHUD/CaptureBanner"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Title" type="Label" parent="SmokeHUD/CaptureBanner/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Mouse Unlocked (Phase 0 Smoke Test)"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="SmokeHUD/CaptureBanner/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.84, 0.88, 1)
+theme_override_font_sizes/font_size = 14
+text = "Click anywhere or press Tab to capture mouse.\nPress Esc to release. Spin >720° & hold W+Shift+C."
+horizontal_alignment = 1
+
+[node name="CaptureBtn" type="Button" parent="SmokeHUD/CaptureBanner/VBox"]
+layout_mode = 2
+text = "Capture Mouse & Start Test"
+
+[node name="BottomBar" type="MarginContainer" parent="SmokeHUD"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -62.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 14
+
+[node name="HBox" type="HBoxContainer" parent="SmokeHUD/BottomBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Scale100Btn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "100% [1/F1]"
+
+[node name="Scale77Btn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "77% UQ [2/F2]"
+
+[node name="Scale67Btn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "67% Q [3/F3]"
+
+[node name="Scale50Btn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "50% P [5/F5]"
+
+[node name="FpsBtn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "FPS: 120 [6/F6]"
+
+[node name="ModeBtn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "FSR 1.0 [7/F7]"
+
+[node name="StressBtn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "24 Zombies: OFF [8/F8]"
+
+[node name="ResetBtn" type="Button" parent="SmokeHUD/BottomBar/HBox"]
+layout_mode = 2
+text = "Reset Gate"

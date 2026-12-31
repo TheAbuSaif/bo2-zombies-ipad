@@ -1,0 +1,44 @@
+; Engine configuration file.
+; Pinned to Godot 4.8-stable (Mobile renderer / native Apple Metal on iOS).
+; Keep synchronized with .godot-version and .github/workflows/build-ios-ipa.yml.
+
+config_version=5
+
+[application]
+
+config/name="BO2 Zombies"
+config/description="Native iPad Pro M1 3D FPS Zombies vertical slice (Godot 4.8-stable Mobile/Metal)"
+config/version="0.0.1-phase0"
+run/main_scene="res://tools/smoke_test/ipados_smoke_test.tscn"
+config/features=PackedStringArray("4.8", "Mobile")
+config/icon="res://icon.svg"
+
+[autoload]
+
+GameSettings="*res://autoload/GameSettings.gd"
+EventBus="*res://autoload/EventBus.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=0
+window/ios/hide_home_indicator=true
+window/ios/hide_status_bar=true
+window/vsync/vsync_mode=1
+
+[rendering]
+
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+rendering_device/driver.ios="metal"
+rendering_device/pipeline_cache/enable=true
+textures/vram_compression/import_etc2_astc=true
+scaling_3d/mode=1
+scaling_3d/scale=0.77
+scaling_3d/fsr_sharpness=0.2
+anti_aliasing/quality/msaa_3d=0
+lights_and_shadows/directional_shadow/size=2048
+lights_and_shadows/positional_shadow/atlas_size=2048
