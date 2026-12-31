@@ -51,3 +51,19 @@ enum FireMode { SEMI_AUTO, FULL_AUTO }
 @export var fire_sfx_stream: AudioStream = null
 @export var fire_volume_db: float = -4.0
 @export var fire_pitch_jitter: float = 0.04
+
+@export_group("Projectile & Explosive")
+@export var projectile_pool_key: StringName = &""
+@export var projectile_speed: float = 42.0
+@export var projectile_gravity: float = 0.0
+@export var splash_radius: float = 3.2
+@export var splash_damage: float = 800.0
+@export var self_damage_scale: float = 0.12
+
+@export_group("Special Handling & Upgrade")
+@export var shell_by_shell_reload: bool = false
+@export var shell_reload_time: float = 0.45
+@export var is_dual_wield: bool = false
+@export var is_pack_a_punched: bool = false
+@export var pap_upgrade_data: WeaponData = null
+@export var pap_fire_sfx_key: StringName = &"pap_shot"

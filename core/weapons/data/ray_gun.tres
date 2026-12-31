@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponData.gd" id="1_wd"]
+[ext_resource type="PackedScene" path="res://core/weapons/viewmodels/vm_ray_gun_blockout.tscn" id="2_vm"]
+[ext_resource type="Resource" path="res://core/weapons/data/pap/porters_x2_ray_gun.tres" id="3_pap"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"ray_gun"
+display_name = "Ray Gun"
+weapon_class = 5
+fire_mode = 1
+damage = 1000.0
+headshot_multiplier = 1.0
+rpm = 180.0
+pellet_count = 1
+max_range = 95.0
+max_penetration_targets = 1
+penetration_damage_falloff = 1.0
+is_projectile = true
+projectile_pool_key = &"ray_gun_bolt"
+projectile_speed = 44.0
+projectile_gravity = 0.0
+splash_radius = 3.2
+splash_damage = 1000.0
+self_damage_scale = 0.12
+mag_size = 20
+max_reserve = 160
+start_reserve = 160
+reload_time = 2.45
+move_speed_multiplier = 1.0
+sprint_to_fire_time = 0.16
+ads_time = 0.16
+ads_fov_multiplier = 0.85
+hip_spread_deg = 1.8
+ads_spread_deg = 0.25
+spread_bloom_per_shot_deg = 0.35
+max_spread_bloom_deg = 2.8
+recoil_pitch_deg = 1.6
+recoil_yaw_deg = 0.4
+recoil_recovery_rate = 11.5
+viewmodel_kick_z = 0.044
+viewmodel_kick_pitch_deg = 3.8
+hip_offset = Vector3(0.19, -0.17, -0.32)
+ads_offset = Vector3(0.0, -0.056, -0.22)
+fire_sfx_key = &"ray_gun_shot"
+fire_volume_db = -3.2
+fire_pitch_jitter = 0.05
+viewmodel_scene = ExtResource("2_vm")
+pap_upgrade_data = ExtResource("3_pap")

@@ -24,7 +24,9 @@ signal capture_requested()
 @onready var _weapon_label: Label = $AmmoPanel/VBox/WeaponLabel
 @onready var _ammo_label: Label = $AmmoPanel/VBox/AmmoLabel
 @onready var _stance_label: Label = $AmmoPanel/VBox/StanceLabel
+@onready var _frag_label: Label = $AmmoPanel/VBox/FragLabel
 @onready var _reload_bar: ProgressBar = $AmmoPanel/VBox/ReloadBar
+@onready var _frag_cook_bar: ProgressBar = $FragCookBar
 @onready var _capture_prompt: PanelContainer = $CapturePrompt
 @onready var _capture_btn: Button = $CapturePrompt/VBox/CaptureBtn
 
@@ -43,6 +45,7 @@ var _heartbeat_timer: float = 0.0
 func _ready() -> void:
 	_interact_label.text = ""
 	_reload_bar.visible = false
+	_frag_cook_bar.visible = false
 	_hitmarker.visible = false
 	_damage_vignette.modulate.a = 0.0
 	_capture_btn.pressed.connect(func() -> void: capture_requested.emit())
@@ -59,6 +62,8 @@ func _ready() -> void:
 	EventBus.player_stance_changed.connect(_on_stance_changed)
 	EventBus.player_regen_started.connect(_on_player_regen_started)
 	EventBus.player_regen_completed.connect(_on_player_regen_completed)
+	EventBus.player_frags_changed.connect(_on_player_frags_changed)
+	EventBus.frag_cook_changed.connect(_on_frag_cook_changed)
 
 
 func _exit_tree() -> void:
@@ -86,6 +91,10 @@ func _exit_tree() -> void:
 		EventBus.player_regen_started.disconnect(_on_player_regen_started)
 	if EventBus.player_regen_completed.is_connected(_on_player_regen_completed):
 		EventBus.player_regen_completed.disconnect(_on_player_regen_completed)
+	if EventBus.player_frags_changed.is_connected(_on_player_frags_changed):
+		EventBus.player_frags_changed.disconnect(_on_player_frags_changed)
+	if EventBus.frag_cook_changed.is_connected(_on_frag_cook_changed):
+		EventBus.frag_cook_changed.disconnect(_on_frag_cook_changed)
 
 
 func bind_player(player: FPSController) -> void:
@@ -191,3 +200,17 @@ func _on_player_regen_completed() -> void:
 
 func _on_stance_changed(stance_name: StringName) -> void:
 	_stance_label.text = String(stance_name)
+
+
+func _on_player_frags_changed(count: int, _max_count: int) -> void:
+	_frag_label.text = "FRAGS: %d [G]" % count
+	_frag_label.modulate = Color(1.0, 0.42, 0.34, 1.0) if count <= 0 else Color(0.96, 0.92, 0.72, 1.0)
+
+
+func _on_frag_cook_changed(is_cooking: bool, progress: float) -> void:
+	_frag_cook_bar.visible = is_cooking
+	_frag_cook_bar.value = progress * 100.0
+	if progress > 0.72:
+		_frag_cook_bar.modulate = Color(1.0, 0.25, 0.20, 1.0)
+	else:
+		_frag_cook_bar.modulate = Color(1.0, 0.82, 0.32, 1.0)

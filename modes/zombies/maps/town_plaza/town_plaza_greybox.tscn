@@ -1,4 +1,4 @@
-[gd_scene load_steps=105 format=3]
+[gd_scene load_steps=118 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
@@ -21,6 +21,19 @@
 [ext_resource type="PackedScene" path="res://modes/zombies/world/buyable_door.tscn" id="19_door"]
 [ext_resource type="PackedScene" path="res://modes/zombies/world/barricade_window.tscn" id="20_barricade"]
 [ext_resource type="PackedScene" path="res://modes/zombies/world/power_switch.tscn" id="21_power"]
+[ext_resource type="PackedScene" path="res://core/weapons/projectiles/ray_gun_bolt.tscn" id="22_raybolt"]
+[ext_resource type="PackedScene" path="res://core/weapons/projectiles/mustang_grenade.tscn" id="23_mustang"]
+[ext_resource type="PackedScene" path="res://core/weapons/projectiles/frag_grenade.tscn" id="24_frag"]
+[ext_resource type="PackedScene" path="res://core/weapons/vfx/explosion_vfx.tscn" id="25_expvfx"]
+[ext_resource type="Resource" path="res://core/weapons/data/m14.tres" id="26_m14"]
+[ext_resource type="Resource" path="res://core/weapons/data/olympia.tres" id="27_olympia"]
+[ext_resource type="Resource" path="res://core/weapons/data/galil.tres" id="28_galil"]
+[ext_resource type="Resource" path="res://core/weapons/data/hamr.tres" id="29_hamr"]
+[ext_resource type="Resource" path="res://core/weapons/data/python.tres" id="30_python"]
+[ext_resource type="Resource" path="res://core/weapons/data/ray_gun.tres" id="31_raygun"]
+[ext_resource type="Script" path="res://modes/zombies/machines/MysteryBoxManager.gd" id="32_boxmgr"]
+[ext_resource type="PackedScene" path="res://modes/zombies/machines/mystery_box.tscn" id="33_box"]
+[ext_resource type="PackedScene" path="res://modes/zombies/machines/pack_a_punch.tscn" id="34_pap"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.11, 0.08, 0.07, 1)
@@ -321,6 +334,10 @@ starter_weapon = ExtResource("2_m1911")
 zombie_scene = ExtResource("4_zombie")
 tracer_scene = ExtResource("5_tracer")
 decal_scene = ExtResource("6_decal")
+ray_gun_bolt_scene = ExtResource("22_raybolt")
+mustang_grenade_scene = ExtResource("23_mustang")
+frag_grenade_scene = ExtResource("24_frag")
+explosion_vfx_scene = ExtResource("25_expvfx")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env_town")
@@ -1039,6 +1056,35 @@ weapon_data = ExtResource("3_mp5")
 buy_cost = 1000
 ammo_cost = 500
 
+[node name="M14WallBuy" parent="Interactables" instance=ExtResource("8_wallbuy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.4, 1.45, 7.2)
+weapon_data = ExtResource("26_m14")
+buy_cost = 500
+ammo_cost = 250
+
+[node name="OlympiaWallBuy" parent="Interactables" instance=ExtResource("8_wallbuy")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.4, 1.45, 11.5)
+weapon_data = ExtResource("27_olympia")
+buy_cost = 500
+ammo_cost = 250
+
+[node name="PackAPunch" parent="Interactables" instance=ExtResource("34_pap")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.4, 0, -13.3)
+
+[node name="MysteryBoxes" type="Node3D" parent="Interactables"]
+
+[node name="BoxPlaza" parent="Interactables/MysteryBoxes" instance=ExtResource("33_box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0, -13.2)
+location_name = "Central Plaza"
+
+[node name="BoxDiner" parent="Interactables/MysteryBoxes" instance=ExtResource("33_box")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.4, 0, -7.2)
+location_name = "Diner / Bar"
+
+[node name="BoxBank" parent="Interactables/MysteryBoxes" instance=ExtResource("33_box")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -7.8, 0, -17.8)
+location_name = "Bank / Vault"
+
 [node name="Doors" type="Node3D" parent="Interactables"]
 
 [node name="DoorDiner" parent="Interactables/Doors" instance=ExtResource("19_door")]
@@ -1131,6 +1177,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 14.5)
 
 [node name="ZoneManager" type="Node" parent="."]
 script = ExtResource("18_zonemgr")
+
+[node name="MysteryBoxManager" type="Node" parent="."]
+script = ExtResource("32_boxmgr")
+box_weapons = Array[Resource]([ExtResource("28_galil"), ExtResource("29_hamr"), ExtResource("30_python"), ExtResource("31_raygun"), ExtResource("3_mp5"), ExtResource("26_m14"), ExtResource("27_olympia")])
 
 [node name="PoolManager" type="Node" parent="."]
 script = ExtResource("10_pool")

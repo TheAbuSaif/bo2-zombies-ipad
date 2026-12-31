@@ -1,0 +1,96 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponViewmodel.gd" id="1_vm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_wood"]
+albedo_color = Color(0.40, 0.22, 0.10, 1)
+roughness = 0.76
+
+[sub_resource type="StandardMaterial3D" id="mat_steel"]
+albedo_color = Color(0.32, 0.34, 0.37, 1)
+metallic = 0.88
+roughness = 0.30
+
+[sub_resource type="StandardMaterial3D" id="mat_sight"]
+albedo_color = Color(1.0, 0.78, 0.28, 1)
+emission_enabled = true
+emission = Color(1.0, 0.68, 0.18, 1)
+emission_energy_multiplier = 0.85
+
+[sub_resource type="BoxMesh" id="mesh_forend"]
+size = Vector3(0.052, 0.048, 0.28)
+
+[sub_resource type="BoxMesh" id="mesh_rec"]
+size = Vector3(0.050, 0.068, 0.14)
+
+[sub_resource type="CylinderMesh" id="mesh_barrel"]
+top_radius = 0.015
+bottom_radius = 0.016
+height = 0.48
+radial_segments = 10
+
+[sub_resource type="SphereMesh" id="mesh_bead"]
+radius = 0.006
+height = 0.012
+radial_segments = 6
+rings = 4
+
+[sub_resource type="StandardMaterial3D" id="mat_flash"]
+shading_mode = 0
+albedo_color = Color(1, 0.82, 0.36, 0.95)
+transparency = 1
+
+[sub_resource type="SphereMesh" id="mesh_flash"]
+radius = 0.055
+height = 0.11
+radial_segments = 8
+rings = 4
+
+[node name="OlympiaViewmodel" type="Node3D"]
+script = ExtResource("1_vm")
+
+[node name="Forend" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.024, -0.22)
+cast_shadow = 0
+mesh = SubResource("mesh_forend")
+surface_material_override/0 = SubResource("mat_wood")
+
+[node name="Receiver" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, -0.04)
+cast_shadow = 0
+mesh = SubResource("mesh_rec")
+surface_material_override/0 = SubResource("mat_steel")
+
+[node name="BarrelTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.022, -0.32)
+cast_shadow = 0
+mesh = SubResource("mesh_barrel")
+surface_material_override/0 = SubResource("mat_steel")
+
+[node name="BarrelBot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.009, -0.32)
+cast_shadow = 0
+mesh = SubResource("mesh_barrel")
+surface_material_override/0 = SubResource("mat_steel")
+
+[node name="FrontSight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.044, -0.54)
+cast_shadow = 0
+mesh = SubResource("mesh_bead")
+surface_material_override/0 = SubResource("mat_sight")
+
+[node name="MuzzlePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -0.57)
+
+[node name="FlashMesh" type="MeshInstance3D" parent="MuzzlePoint"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("mesh_flash")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="FlashLight" type="OmniLight3D" parent="MuzzlePoint"]
+visible = false
+light_color = Color(1, 0.72, 0.32, 1)
+light_energy = 2.4
+shadow_enabled = false
+omni_range = 4.5

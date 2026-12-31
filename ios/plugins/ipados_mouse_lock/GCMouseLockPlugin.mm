@@ -155,11 +155,16 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 		};
 	}
 
-	if (input.scroll && input.scroll.yAxis) {
-		input.scroll.yAxis.valueChangedHandler = ^(GCControllerAxisInput * /*axis*/, float value) {
-			os_unfair_lock_lock(&g_lock);
-			g_scroll_y += value;
-			os_unfair_lock_unlock(&g_lock);
+	if (input.scroll) {
+		input.scroll.yAxis.valueChangedHandler = nil;
+		input.scroll.valueChangedHandler = ^(GCControllerDirectionPad * /*dpad*/, float /*xValue*/, float yValue) {
+			if (fabsf(yValue) > 0.001f) {
+				os_unfair_lock_lock(&g_lock);
+				if (g_pointer_lock_requested) {
+					g_scroll_y += yValue;
+				}
+				os_unfair_lock_unlock(&g_lock);
+			}
 		};
 	}
 }
@@ -168,10 +173,12 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 
 @interface IPadOSMouseLockController : NSObject
 @property(nonatomic, assign) BOOL observersInstalled;
+@property(nonatomic, weak) UIWindow *scrollHookedWindow;
 + (instancetype)shared;
 - (void)start;
 - (void)stop;
 - (void)installPointerLockHooks;
+- (void)installScrollRecognizerOnWindow:(UIWindow *)window;
 - (void)setPointerLocked:(BOOL)locked;
 - (void)setPreferredFPS:(int)fps;
 @end
@@ -304,6 +311,39 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 				@selector(prefersPointerLocked),
 				(IMP)ipados_prefers_pointer_locked,
 				"B@:");
+	}
+
+	[self installScrollRecognizerOnWindow:window];
+}
+
+- (void)installScrollRecognizerOnWindow:(UIWindow *)window {
+	if (!window || self.scrollHookedWindow == window) {
+		return;
+	}
+	self.scrollHookedWindow = window;
+	UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleIndirectScroll:)];
+	pan.allowedTouchTypes = @[];
+	if (@available(iOS 13.4, *)) {
+		pan.allowedScrollTypesMask = UIScrollTypeMaskAll;
+	}
+	pan.cancelsTouchesInView = NO;
+	pan.delaysTouchesBegan = NO;
+	pan.delaysTouchesEnded = NO;
+	[window addGestureRecognizer:pan];
+}
+
+- (void)handleIndirectScroll:(UIPanGestureRecognizer *)pan {
+	if (!pan.view) {
+		return;
+	}
+	CGPoint tr = [pan translationInView:pan.view];
+	[pan setTranslation:CGPointZero inView:pan.view];
+	if (fabs(tr.y) > 0.5) {
+		os_unfair_lock_lock(&g_lock);
+		if (g_pointer_lock_requested) {
+			g_scroll_y += (float)(tr.y / 12.0);
+		}
+		os_unfair_lock_unlock(&g_lock);
 	}
 }
 

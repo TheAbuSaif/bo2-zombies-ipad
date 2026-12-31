@@ -99,6 +99,20 @@ func _build_placeholder_sfx() -> void:
 	_placeholder_sfx[&"plank_tear"] = _synth_gunshot(0.16, 320.0, 110.0, 0.78, 22.0)
 	_placeholder_sfx[&"plank_repair"] = _synth_double_click(0.16, 260.0, 390.0, 0.48)
 	_placeholder_sfx[&"power_on"] = _synth_power_on(0.85)
+	_placeholder_sfx[&"rifle_shot"] = _synth_gunshot(0.22, 165.0, 48.0, 0.74, 17.0)
+	_placeholder_sfx[&"shotgun_shot"] = _synth_gunshot(0.28, 120.0, 34.0, 0.85, 11.5)
+	_placeholder_sfx[&"ar_shot"] = _synth_gunshot(0.15, 200.0, 68.0, 0.72, 24.0)
+	_placeholder_sfx[&"lmg_shot"] = _synth_gunshot(0.19, 145.0, 44.0, 0.76, 19.0)
+	_placeholder_sfx[&"revolver_shot"] = _synth_gunshot(0.26, 130.0, 38.0, 0.70, 13.0)
+	_placeholder_sfx[&"ray_gun_shot"] = _synth_laser_pew(0.20, 1480.0, 220.0)
+	_placeholder_sfx[&"pap_shot"] = _synth_pap_shot(0.18)
+	_placeholder_sfx[&"shell_insert"] = _synth_double_click(0.08, 920.0, 1420.0, 0.30)
+	_placeholder_sfx[&"frag_pin"] = _synth_tone_burst(0.09, 1900.0, 1100.0, 0.34, 38.0)
+	_placeholder_sfx[&"frag_bounce"] = _synth_tone_burst(0.06, 480.0, 220.0, 0.36, 42.0)
+	_placeholder_sfx[&"explosion"] = _synth_explosion(0.58)
+	_placeholder_sfx[&"box_jingle"] = _synth_arpeggio(1.2, [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25])
+	_placeholder_sfx[&"box_teddy"] = _synth_arpeggio(0.9, [311.13, 277.18, 246.94, 196.0])
+	_placeholder_sfx[&"pap_upgrade"] = _synth_arpeggio(1.1, [261.63, 392.0, 523.25, 659.25, 783.99, 1046.5])
 
 
 func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -246,4 +260,69 @@ func _synth_power_on(duration: float) -> AudioStreamWAV:
 		var hum_env: float = clampf((t - 0.04) / 0.12, 0.0, 1.0) * (1.0 - maxf((u - 0.75) / 0.25, 0.0))
 		var hum: float = (sin(phase) * 0.42 + sin(phase * 2.0) * 0.16) * hum_env
 		samples[i] = clunk * 0.55 + hum
+	return _make_wav(samples)
+
+
+func _synth_laser_pew(duration: float, f_start: float, f_end: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		var freq: float = lerpf(f_start, f_end, pow(u, 0.55))
+		phase += TAU * freq / float(MIX_RATE)
+		var env: float = exp(-12.0 * t)
+		samples[i] = (sin(phase) * 0.65 + sin(phase * 2.0) * 0.25) * env * 0.72
+	return _make_wav(samples)
+
+
+func _synth_pap_shot(duration: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var p1: float = 0.0
+	var p2: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		p1 += TAU * lerpf(1180.0, 290.0, u) / float(MIX_RATE)
+		p2 += TAU * lerpf(1760.0, 440.0, u) / float(MIX_RATE)
+		var env: float = exp(-16.0 * t)
+		samples[i] = (sin(p1) * 0.45 + sin(p2) * 0.35 + _rng.randf_range(-1.0, 1.0) * 0.20) * env * 0.62
+	return _make_wav(samples)
+
+
+func _synth_explosion(duration: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	var prev_n: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		phase += TAU * lerpf(92.0, 26.0, u) / float(MIX_RATE)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		prev_n = lerpf(prev_n, n, 0.28)
+		var env: float = exp(-5.2 * t)
+		samples[i] = clampf((prev_n * 0.72 + sin(phase) * 0.48) * env, -1.0, 1.0)
+	return _make_wav(samples)
+
+
+func _synth_arpeggio(duration: float, notes: Array) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var n_count: int = max(notes.size(), 1)
+	var step_len: int = max(count / n_count, 1)
+	var phase: float = 0.0
+	for i: int in count:
+		var idx: int = mini(i / step_len, n_count - 1)
+		var local_t: float = float(i % step_len) / float(MIX_RATE)
+		var freq: float = float(notes[idx])
+		phase += TAU * freq / float(MIX_RATE)
+		var env: float = exp(-6.5 * local_t) * clampf(local_t / 0.008, 0.0, 1.0)
+		samples[i] = (sin(phase) * 0.65 + sin(phase * 2.0) * 0.22) * env * 0.42
 	return _make_wav(samples)

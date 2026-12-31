@@ -202,10 +202,35 @@ theme_override_font_sizes/font_size = 13
 text = "STAND"
 horizontal_alignment = 2
 
+[node name="FragLabel" type="Label" parent="AmmoPanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.86, 0.62, 1)
+theme_override_font_sizes/font_size = 14
+text = "FRAGS: 2 [G]"
+horizontal_alignment = 2
+
 [node name="ReloadBar" type="ProgressBar" parent="AmmoPanel/VBox"]
 visible = false
 custom_minimum_size = Vector2(0, 6)
 layout_mode = 2
+mouse_filter = 2
+max_value = 100.0
+show_percentage = false
+
+[node name="FragCookBar" type="ProgressBar" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -64.0
+offset_top = 34.0
+offset_right = 64.0
+offset_bottom = 44.0
+grow_horizontal = 2
+grow_vertical = 2
 mouse_filter = 2
 max_value = 100.0
 show_percentage = false
@@ -240,7 +265,7 @@ horizontal_alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(0.84, 0.86, 0.9, 1)
 theme_override_font_sizes/font_size = 15
-text = "WASD Move | Shift Sprint | C Crouch/Prone/Dive\nLMB Fire | RMB ADS | R Reload | V Knife | F Buy"
+text = "WASD Move | Shift Sprint | C Crouch/Prone/Dive\nLMB Fire | RMB ADS | R Reload | V Knife | F Buy | G Frag | 1/2/Scroll Swap"
 horizontal_alignment = 1
 
 [node name="CaptureBtn" type="Button" parent="CapturePrompt/VBox"]

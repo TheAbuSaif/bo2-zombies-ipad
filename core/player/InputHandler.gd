@@ -10,13 +10,14 @@ signal pause_requested()
 
 const CROUCH_DIVE_HOLD_SEC: float = 0.08
 const PRONE_HOLD_SEC: float = 0.26
-const SCROLL_DEBOUNCE_SEC: float = 0.14
+const SCROLL_DEBOUNCE_SEC: float = 0.18
 
 var move_input: Vector2 = Vector2.ZERO
 var sprint_held: bool = false
 var fire_held: bool = false
 var ads_held: bool = false
 var interact_held: bool = false
+var frag_held: bool = false
 
 ## Latched one-shot triggers consumed by physics tick so 120 Hz render frames never drop inputs.
 var fire_just_pressed: bool = false
@@ -24,6 +25,8 @@ var jump_just_pressed: bool = false
 var reload_just_pressed: bool = false
 var interact_just_pressed: bool = false
 var melee_just_pressed: bool = false
+var frag_just_pressed: bool = false
+var frag_just_released: bool = false
 var crouch_tapped: bool = false
 var prone_toggled: bool = false
 var dolphin_dive_triggered: bool = false
@@ -38,6 +41,7 @@ var _is_captured: bool = false
 var _look_delta: Vector2 = Vector2.ZERO
 var _prev_lmb: bool = false
 var _prev_rmb: bool = false
+var _prev_frag_held: bool = false
 var _ads_toggled: bool = false
 var _scroll_accum: float = 0.0
 var _scroll_cooldown: float = 0.0
@@ -107,6 +111,8 @@ func consume_physics_triggers() -> void:
 	reload_just_pressed = false
 	interact_just_pressed = false
 	melee_just_pressed = false
+	frag_just_pressed = false
+	frag_just_released = false
 	crouch_tapped = false
 	prone_toggled = false
 	dolphin_dive_triggered = false
@@ -120,6 +126,8 @@ func _clear_all_inputs() -> void:
 	fire_held = false
 	ads_held = false
 	interact_held = false
+	frag_held = false
+	_prev_frag_held = false
 	_prev_crouch_held = false
 	_crouch_held_time = 0.0
 	_crouch_hold_consumed = false
@@ -153,7 +161,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			request_capture()
 			get_viewport().set_input_as_handled()
 			return
-		if not GameSettings.has_ios_mouse_lock() and _is_captured and mb.pressed:
+		if _is_captured and mb.pressed:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 				_pending_desktop_scroll = 1
 			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
@@ -201,10 +209,17 @@ func _process(delta: float) -> void:
 		_prev_rmb = rmb
 
 		_scroll_accum += GameSettings.consume_raw_mouse_scroll_y()
-		if _scroll_cooldown <= 0.0 and absf(_scroll_accum) > 0.15:
-			weapon_scroll_dir = 1 if _scroll_accum > 0.0 else -1
-			_scroll_accum = 0.0
-			_scroll_cooldown = SCROLL_DEBOUNCE_SEC
+		if _scroll_cooldown <= 0.0:
+			if absf(_scroll_accum) >= 0.02:
+				weapon_scroll_dir = 1 if _scroll_accum > 0.0 else -1
+				_scroll_accum = 0.0
+				_pending_desktop_scroll = 0
+				_scroll_cooldown = SCROLL_DEBOUNCE_SEC
+			elif _pending_desktop_scroll != 0:
+				weapon_scroll_dir = _pending_desktop_scroll
+				_pending_desktop_scroll = 0
+				_scroll_accum = 0.0
+				_scroll_cooldown = SCROLL_DEBOUNCE_SEC
 	else:
 		if Input.is_action_just_pressed(&"fire"):
 			fire_just_pressed = true
@@ -248,6 +263,13 @@ func _process(delta: float) -> void:
 	interact_held = Input.is_action_pressed(&"interact")
 	if Input.is_action_just_pressed(&"melee"):
 		melee_just_pressed = true
+	var frag_now: bool = Input.is_action_pressed(&"throw_frag")
+	if frag_now and not _prev_frag_held:
+		frag_just_pressed = true
+	elif not frag_now and _prev_frag_held:
+		frag_just_released = true
+	frag_held = frag_now
+	_prev_frag_held = frag_now
 	if Input.is_action_just_pressed(&"weapon_slot_1"):
 		weapon_slot_requested = 1
 	elif Input.is_action_just_pressed(&"weapon_slot_2"):

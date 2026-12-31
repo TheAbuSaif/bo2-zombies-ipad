@@ -1,13 +1,29 @@
 class_name WeaponManager
 extends Node
-## Manages player weapon slots (max 2), firing cadence, hitscan resolution,
-## reloads, ADS blending, wall-buy pickups/refills, and viewmodel instantiation.
+## Manages player weapon slots (max 2), firing cadence, hitscan & projectile firing,
+## shell-by-shell & mag reloads, ADS blending, cookable Frag grenades,
+## Pack-a-Punch camo/SFX, Mystery Box/PaP slot helpers, and Perk modifier hooks.
 
 const MAX_SLOTS: int = 2
+const FRAG_FUSE_SEC: float = 4.0
+const MAX_FRAGS: int = 4
+const START_FRAGS: int = 2
+
+static var _pap_camo_mat: ShaderMaterial = null
 
 var slots: Array[Dictionary] = []
 var active_slot: int = 0
 var ads_alpha: float = 0.0
+
+# Mode-agnostic modifier hooks (used by Perks in Sub-Phase 2C).
+var reload_speed_multiplier: float = 1.0
+var fire_rate_multiplier: float = 1.0
+var bullets_per_shot: int = 1
+
+# Cookable Frag grenade state.
+var frag_count: int = START_FRAGS
+var _cooking_frag: bool = false
+var _frag_cook_elapsed: float = 0.0
 
 var _camera: Camera3D = null
 var _viewmodel_mount: Node3D = null
@@ -19,6 +35,7 @@ var _recoil := RecoilController.new()
 var _fire_cooldown: float = 0.0
 var _swap_cooldown: float = 0.0
 var _reloading: bool = false
+var _shell_reload_active: bool = false
 var _reload_timer: float = 0.0
 var _reload_duration: float = 1.0
 var _is_ads: bool = false
@@ -82,9 +99,16 @@ func reset_loadout(starter_weapon: WeaponData) -> void:
 	slots.clear()
 	active_slot = 0
 	ads_alpha = 0.0
+	reload_speed_multiplier = 1.0
+	fire_rate_multiplier = 1.0
+	bullets_per_shot = 1
+	frag_count = START_FRAGS
+	_cooking_frag = false
+	_frag_cook_elapsed = 0.0
 	_fire_cooldown = 0.0
 	_swap_cooldown = 0.0
 	_reloading = false
+	_shell_reload_active = false
 	_reload_timer = 0.0
 	_is_ads = false
 	_dry_fire_played = false
@@ -98,6 +122,20 @@ func reset_loadout(starter_weapon: WeaponData) -> void:
 		})
 	_rebuild_viewmodel()
 	_emit_active_state()
+	EventBus.player_frags_changed.emit(frag_count, MAX_FRAGS)
+	EventBus.frag_cook_changed.emit(false, 0.0)
+
+
+func add_frags(amount: int) -> void:
+	if amount <= 0:
+		return
+	frag_count = mini(frag_count + amount, MAX_FRAGS)
+	EventBus.player_frags_changed.emit(frag_count, MAX_FRAGS)
+
+
+func refill_frags() -> void:
+	frag_count = MAX_FRAGS
+	EventBus.player_frags_changed.emit(frag_count, MAX_FRAGS)
 
 
 func has_weapon(weapon_id: StringName) -> bool:
@@ -108,12 +146,33 @@ func has_weapon(weapon_id: StringName) -> bool:
 	return false
 
 
+func has_weapon_or_upgrade(base_data: WeaponData) -> bool:
+	if base_data == null:
+		return false
+	if has_weapon(base_data.weapon_id):
+		return true
+	if base_data.pap_upgrade_data != null and has_weapon(base_data.pap_upgrade_data.weapon_id):
+		return true
+	return false
+
+
 func is_weapon_ammo_full(weapon_id: StringName) -> bool:
 	for s: Dictionary in slots:
 		var d: WeaponData = s["data"] as WeaponData
 		if d != null and d.weapon_id == weapon_id:
 			return int(s["mag"]) >= d.mag_size and int(s["reserve"]) >= d.max_reserve
 	return false
+
+
+func refill_all_ammo() -> void:
+	for i: int in slots.size():
+		var d: WeaponData = slots[i]["data"] as WeaponData
+		if d != null:
+			slots[i]["mag"] = d.mag_size
+			slots[i]["reserve"] = d.max_reserve
+	cancel_reload()
+	_emit_active_state()
+	refill_frags()
 
 
 func give_or_refill_weapon(data: WeaponData) -> StringName:
@@ -129,12 +188,25 @@ func give_or_refill_weapon(data: WeaponData) -> StringName:
 				EventBus.weapon_reloaded.emit(d.weapon_id, int(slots[i]["mag"]), int(slots[i]["reserve"]))
 			return &"refilled"
 
+	give_or_replace_weapon(data)
+	return &"purchased"
+
+
+func give_or_replace_weapon(data: WeaponData) -> void:
+	if data == null:
+		return
 	var new_entry: Dictionary = {
 		"data": data,
 		"mag": data.mag_size,
 		"reserve": data.max_reserve,
 	}
-	if slots.size() < MAX_SLOTS:
+	if slots.is_empty():
+		slots.append(new_entry)
+		active_slot = 0
+		cancel_reload()
+		_rebuild_viewmodel()
+		_emit_active_state()
+	elif slots.size() < MAX_SLOTS:
 		slots.append(new_entry)
 		_switch_to_slot(slots.size() - 1)
 	else:
@@ -142,12 +214,35 @@ func give_or_refill_weapon(data: WeaponData) -> StringName:
 		cancel_reload()
 		_rebuild_viewmodel()
 		_emit_active_state()
-	return &"purchased"
+
+
+func take_active_weapon() -> Dictionary:
+	if slots.is_empty() or active_slot < 0 or active_slot >= slots.size():
+		return {}
+	cancel_reload()
+	var removed: Dictionary = slots[active_slot]
+	slots.remove_at(active_slot)
+	if slots.is_empty():
+		active_slot = 0
+		ads_alpha = 0.0
+		_is_ads = false
+		_rebuild_viewmodel()
+		EventBus.weapon_swapped.emit(&"none", "")
+		EventBus.weapon_reloaded.emit(&"none", 0, 0)
+	else:
+		active_slot = clampi(active_slot, 0, slots.size() - 1)
+		_swap_cooldown = 0.16
+		ads_alpha = 0.0
+		_is_ads = false
+		_rebuild_viewmodel()
+		_emit_active_state()
+	return removed
 
 
 func cancel_reload() -> void:
 	if _reloading:
 		_reloading = false
+		_shell_reload_active = false
 		_reload_timer = 0.0
 		EventBus.weapon_reload_state_changed.emit(false, 0.0)
 
@@ -158,6 +253,10 @@ func physics_update(delta: float, input: InputHandler, can_fire: bool, can_act: 
 		_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
 	if _swap_cooldown > 0.0:
 		_swap_cooldown = maxf(_swap_cooldown - delta, 0.0)
+
+	# Handle cookable Frag grenade ([G]).
+	if _update_frag_grenade(delta, input, can_act):
+		return
 
 	# Handle weapon swap (1 / 2 / scroll wheel).
 	if can_act and _swap_cooldown <= 0.0 and slots.size() > 1:
@@ -171,27 +270,35 @@ func physics_update(delta: float, input: InputHandler, can_fire: bool, can_act: 
 
 	var weapon: WeaponData = get_current_weapon()
 	if weapon == null:
+		ads_alpha = move_toward(ads_alpha, 0.0, delta * 8.0)
+		EventBus.weapon_ads_changed.emit(false, ads_alpha)
 		return
 
-	# ADS blending.
-	var want_ads: bool = can_act and input.ads_held and not _reloading and not input.sprint_held
+	# ADS blending (disabled for dual-wield weapons like Mustang & Sally).
+	var want_ads: bool = can_act and input.ads_held and not _reloading and not input.sprint_held and not weapon.is_dual_wield
 	_is_ads = want_ads
 	var ads_speed: float = 1.0 / maxf(weapon.ads_time, 0.05)
 	ads_alpha = move_toward(ads_alpha, 1.0 if want_ads else 0.0, delta * ads_speed)
 	EventBus.weapon_ads_changed.emit(_is_ads, ads_alpha)
 
-	# Reload progress.
-	if _reloading:
-		_reload_timer += delta
-		var progress: float = clampf(_reload_timer / maxf(_reload_duration, 0.05), 0.0, 1.0)
-		EventBus.weapon_reload_state_changed.emit(true, progress)
-		if _reload_timer >= _reload_duration:
-			_finish_reload()
-		return
-
 	var cur_slot: Dictionary = slots[active_slot]
 	var mag: int = int(cur_slot["mag"])
 	var reserve: int = int(cur_slot["reserve"])
+
+	# Reload progress (supports shell-by-shell shoot-to-interrupt).
+	if _reloading:
+		if _shell_reload_active and can_fire and input.fire_just_pressed and mag > 0:
+			cancel_reload()
+		else:
+			_reload_timer += delta
+			var progress: float = clampf(_reload_timer / maxf(_reload_duration, 0.05), 0.0, 1.0)
+			EventBus.weapon_reload_state_changed.emit(true, progress)
+			if _reload_timer >= _reload_duration:
+				if _shell_reload_active:
+					_finish_shell_insert(weapon)
+				else:
+					_finish_reload()
+			return
 
 	# Manual reload.
 	if can_act and input.reload_just_pressed and mag < weapon.mag_size and reserve > 0:
@@ -211,6 +318,62 @@ func physics_update(delta: float, input: InputHandler, can_fire: bool, can_act: 
 		elif not _dry_fire_played:
 			_dry_fire_played = true
 			AudioManager.play_2d(&"dry_fire", -8.0, randf_range(0.95, 1.05))
+
+
+func _update_frag_grenade(delta: float, input: InputHandler, can_act: bool) -> bool:
+	if not _cooking_frag:
+		if can_act and input.frag_just_pressed and frag_count > 0:
+			cancel_reload()
+			_cooking_frag = true
+			_frag_cook_elapsed = 0.0
+			frag_count -= 1
+			EventBus.player_frags_changed.emit(frag_count, MAX_FRAGS)
+			EventBus.frag_cook_changed.emit(true, 0.0)
+			AudioManager.play_2d(&"frag_pin", -4.0, 1.0)
+			return true
+		return false
+
+	_frag_cook_elapsed += delta
+	var progress: float = clampf(_frag_cook_elapsed / FRAG_FUSE_SEC, 0.0, 1.0)
+	EventBus.frag_cook_changed.emit(true, progress)
+
+	if _frag_cook_elapsed >= FRAG_FUSE_SEC:
+		_cooking_frag = false
+		EventBus.frag_cook_changed.emit(false, 0.0)
+		if _camera != null:
+			ExplosionHelper.detonate(
+				_camera.get_world_3d(),
+				_camera.global_position,
+				FragGrenade.SPLASH_RADIUS,
+				FragGrenade.SPLASH_DAMAGE,
+				_shooter,
+				&"frag_grenade",
+				_pool_manager,
+				0.28,
+				Color(1.0, 0.56, 0.14, 1.0)
+			)
+		return false
+
+	if input.frag_just_released or not input.frag_held:
+		_cooking_frag = false
+		EventBus.frag_cook_changed.emit(false, 0.0)
+		_throw_frag(maxf(FRAG_FUSE_SEC - _frag_cook_elapsed, 0.15))
+		return false
+
+	return true
+
+
+func _throw_frag(remaining_fuse: float) -> void:
+	if _pool_manager == null or _camera == null:
+		return
+	var node: Node = _pool_manager.acquire(&"frag_grenade")
+	if not (node is FragGrenade):
+		return
+	var forward: Vector3 = -_camera.global_basis.z
+	var origin: Vector3 = _camera.global_position + forward * 0.55 + Vector3(0.0, -0.1, 0.0)
+	var vel: Vector3 = forward * 16.5 + Vector3(0.0, 3.6, 0.0)
+	(node as FragGrenade).throw_from(origin, vel, remaining_fuse, _shooter, _pool_manager)
+	AudioManager.play_2d(&"melee_swing", -5.0, 1.1)
 
 
 func update_visuals(
@@ -243,30 +406,52 @@ func _fire_shot(weapon: WeaponData) -> void:
 	var cur_slot: Dictionary = slots[active_slot]
 	var new_mag: int = int(cur_slot["mag"]) - 1
 	cur_slot["mag"] = new_mag
-	_fire_cooldown = 60.0 / maxf(weapon.rpm, 30.0)
+	var eff_rpm: float = maxf(weapon.rpm * maxf(fire_rate_multiplier, 0.25), 30.0)
+	_fire_cooldown = 60.0 / eff_rpm
 
 	var spread: float = lerpf(weapon.hip_spread_deg, weapon.ads_spread_deg, ads_alpha) + _recoil.spread_bloom_deg
 	var muzzle_pos: Vector3 = _camera.global_position
 	if _current_vm != null:
-		muzzle_pos = _current_vm.get_muzzle_global_position(muzzle_pos)
-		_current_vm.trigger_muzzle_flash()
+		muzzle_pos = _current_vm.get_muzzle_global_position(muzzle_pos, weapon.is_dual_wield)
+		_current_vm.trigger_muzzle_flash(weapon.is_dual_wield)
 
-	if not weapon.is_projectile and _camera != null:
-		HitscanBallistics.fire_hitscan(
-			_camera.get_world_3d().direct_space_state,
-			_camera,
-			muzzle_pos,
-			weapon,
-			spread,
-			_shooter,
-			_pool_manager
-		)
+	if weapon.is_projectile and _camera != null and _pool_manager != null and not weapon.projectile_pool_key.is_empty():
+		var proj_node: Node = _pool_manager.acquire(weapon.projectile_pool_key)
+		if proj_node is ProjectileBase:
+			var forward: Vector3 = -_camera.global_basis.z
+			var origin: Vector3 = _camera.global_position + forward * 0.45
+			(proj_node as ProjectileBase).launch(
+				origin,
+				forward,
+				weapon.projectile_speed,
+				weapon.projectile_gravity,
+				weapon.splash_radius,
+				weapon.splash_damage,
+				weapon.self_damage_scale,
+				_shooter,
+				weapon.weapon_id,
+				_pool_manager
+			)
+	elif not weapon.is_projectile and _camera != null:
+		var shot_count: int = maxi(bullets_per_shot, 1)
+		for _s: int in shot_count:
+			HitscanBallistics.fire_hitscan(
+				_camera.get_world_3d().direct_space_state,
+				_camera,
+				muzzle_pos,
+				weapon,
+				spread,
+				_shooter,
+				_pool_manager
+			)
 
 	_recoil.add_shot_recoil(weapon, ads_alpha)
 
 	var sfx: Variant = weapon.fire_sfx_stream if weapon.fire_sfx_stream != null else weapon.fire_sfx_key
 	var pitch: float = randf_range(1.0 - weapon.fire_pitch_jitter, 1.0 + weapon.fire_pitch_jitter)
 	AudioManager.play_2d(sfx, weapon.fire_volume_db, pitch)
+	if weapon.is_pack_a_punched and not weapon.pap_fire_sfx_key.is_empty():
+		AudioManager.play_2d(weapon.pap_fire_sfx_key, weapon.fire_volume_db - 4.0, randf_range(0.95, 1.08))
 	EventBus.weapon_fired.emit(weapon.weapon_id, new_mag, int(cur_slot["reserve"]))
 
 	if new_mag == 0 and int(cur_slot["reserve"]) > 0:
@@ -276,9 +461,35 @@ func _fire_shot(weapon: WeaponData) -> void:
 func _start_reload(weapon: WeaponData) -> void:
 	_reloading = true
 	_reload_timer = 0.0
-	_reload_duration = weapon.reload_time
+	var speed_mult: float = maxf(reload_speed_multiplier, 0.25)
+	if weapon.shell_by_shell_reload:
+		_shell_reload_active = true
+		_reload_duration = maxf(weapon.shell_reload_time / speed_mult, 0.15)
+	else:
+		_shell_reload_active = false
+		_reload_duration = maxf(weapon.reload_time / speed_mult, 0.2)
 	AudioManager.play_2d(&"reload_start", -7.0, randf_range(0.95, 1.05))
 	EventBus.weapon_reload_state_changed.emit(true, 0.0)
+
+
+func _finish_shell_insert(weapon: WeaponData) -> void:
+	var cur_slot: Dictionary = slots[active_slot]
+	var mag: int = int(cur_slot["mag"])
+	var reserve: int = int(cur_slot["reserve"])
+	if mag < weapon.mag_size and reserve > 0:
+		cur_slot["mag"] = mag + 1
+		cur_slot["reserve"] = reserve - 1
+		AudioManager.play_2d(&"shell_insert", -6.0, randf_range(0.94, 1.08))
+		EventBus.weapon_reloaded.emit(weapon.weapon_id, int(cur_slot["mag"]), int(cur_slot["reserve"]))
+	if int(cur_slot["mag"]) < weapon.mag_size and int(cur_slot["reserve"]) > 0:
+		_reload_timer = 0.0
+		_reload_duration = maxf(weapon.shell_reload_time / maxf(reload_speed_multiplier, 0.25), 0.15)
+	else:
+		_reloading = false
+		_shell_reload_active = false
+		_reload_timer = 0.0
+		AudioManager.play_2d(&"reload_done", -6.0, 1.0)
+		EventBus.weapon_reload_state_changed.emit(false, 0.0)
 
 
 func _finish_reload() -> void:
@@ -294,6 +505,7 @@ func _finish_reload() -> void:
 	cur_slot["mag"] = mag + taken
 	cur_slot["reserve"] = reserve - taken
 	_reloading = false
+	_shell_reload_active = false
 	_reload_timer = 0.0
 	AudioManager.play_2d(&"reload_done", -6.0, 1.0)
 	EventBus.weapon_reload_state_changed.emit(false, 0.0)
@@ -324,6 +536,14 @@ func _rebuild_viewmodel() -> void:
 		_current_vm = inst as WeaponViewmodel
 		_viewmodel_mount.add_child(_current_vm)
 		_current_vm.position = weapon.hip_offset
+		if weapon.is_pack_a_punched:
+			if _pap_camo_mat == null and ResourceLoader.exists("res://core/weapons/shaders/pap_camo.gdshader"):
+				var sh: Shader = load("res://core/weapons/shaders/pap_camo.gdshader") as Shader
+				if sh != null:
+					_pap_camo_mat = ShaderMaterial.new()
+					_pap_camo_mat.shader = sh
+			if _pap_camo_mat != null:
+				_current_vm.apply_pap_camo(_pap_camo_mat)
 	else:
 		inst.queue_free()
 

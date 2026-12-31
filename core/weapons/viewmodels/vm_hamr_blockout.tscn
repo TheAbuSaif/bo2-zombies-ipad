@@ -1,0 +1,106 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponViewmodel.gd" id="1_vm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_tan"]
+albedo_color = Color(0.56, 0.49, 0.36, 1)
+metallic = 0.28
+roughness = 0.56
+
+[sub_resource type="StandardMaterial3D" id="mat_dark"]
+albedo_color = Color(0.18, 0.19, 0.21, 1)
+metallic = 0.78
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="mat_sight"]
+albedo_color = Color(1.0, 0.55, 0.28, 1)
+emission_enabled = true
+emission = Color(1.0, 0.45, 0.18, 1)
+emission_energy_multiplier = 0.8
+
+[sub_resource type="BoxMesh" id="mesh_upper"]
+size = Vector3(0.060, 0.068, 0.42)
+
+[sub_resource type="CylinderMesh" id="mesh_barrel"]
+top_radius = 0.013
+bottom_radius = 0.015
+height = 0.28
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="mesh_drum"]
+top_radius = 0.068
+bottom_radius = 0.068
+height = 0.075
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="mesh_front_sight"]
+size = Vector3(0.006, 0.024, 0.01)
+
+[sub_resource type="BoxMesh" id="mesh_rear_post"]
+size = Vector3(0.009, 0.02, 0.012)
+
+[sub_resource type="StandardMaterial3D" id="mat_flash"]
+shading_mode = 0
+albedo_color = Color(1, 0.82, 0.36, 0.95)
+transparency = 1
+
+[sub_resource type="SphereMesh" id="mesh_flash"]
+radius = 0.055
+height = 0.11
+radial_segments = 8
+rings = 4
+
+[node name="HAMRViewmodel" type="Node3D"]
+script = ExtResource("1_vm")
+
+[node name="UpperBody" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -0.18)
+cast_shadow = 0
+mesh = SubResource("mesh_upper")
+surface_material_override/0 = SubResource("mat_tan")
+
+[node name="Barrel" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.018, -0.5)
+cast_shadow = 0
+mesh = SubResource("mesh_barrel")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="DrumMag" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.078, -0.19)
+cast_shadow = 0
+mesh = SubResource("mesh_drum")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="FrontSight" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.058, -0.37)
+cast_shadow = 0
+mesh = SubResource("mesh_front_sight")
+surface_material_override/0 = SubResource("mat_sight")
+
+[node name="RearSightL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.014, 0.058, -0.02)
+cast_shadow = 0
+mesh = SubResource("mesh_rear_post")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="RearSightR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014, 0.058, -0.02)
+cast_shadow = 0
+mesh = SubResource("mesh_rear_post")
+surface_material_override/0 = SubResource("mat_dark")
+
+[node name="MuzzlePoint" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.018, -0.65)
+
+[node name="FlashMesh" type="MeshInstance3D" parent="MuzzlePoint"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("mesh_flash")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="FlashLight" type="OmniLight3D" parent="MuzzlePoint"]
+visible = false
+light_color = Color(1, 0.72, 0.32, 1)
+light_energy = 2.4
+shadow_enabled = false
+omni_range = 4.5

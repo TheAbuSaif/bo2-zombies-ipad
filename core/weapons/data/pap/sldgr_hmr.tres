@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponData.gd" id="1_wd"]
+[ext_resource type="PackedScene" path="res://core/weapons/viewmodels/vm_hamr_blockout.tscn" id="2_vm"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"sldgr_hmr"
+display_name = "SLDG HAMR"
+weapon_class = 4
+fire_mode = 1
+damage = 185.0
+headshot_multiplier = 2.2
+rpm = 700.0
+pellet_count = 1
+max_range = 120.0
+max_penetration_targets = 5
+penetration_damage_falloff = 0.82
+is_projectile = false
+mag_size = 125
+max_reserve = 625
+start_reserve = 625
+reload_time = 3.0
+move_speed_multiplier = 0.875
+sprint_to_fire_time = 0.28
+ads_time = 0.26
+ads_fov_multiplier = 0.72
+hip_spread_deg = 3.4
+ads_spread_deg = 0.28
+spread_bloom_per_shot_deg = 0.45
+max_spread_bloom_deg = 5.5
+recoil_pitch_deg = 1.65
+recoil_yaw_deg = 0.85
+recoil_recovery_rate = 9.5
+viewmodel_kick_z = 0.042
+viewmodel_kick_pitch_deg = 3.2
+hip_offset = Vector3(0.22, -0.20, -0.32)
+ads_offset = Vector3(0.0, -0.062, -0.18)
+fire_sfx_key = &"lmg_shot"
+fire_volume_db = -2.5
+fire_pitch_jitter = 0.045
+is_pack_a_punched = true
+pap_fire_sfx_key = &"pap_shot"
+viewmodel_scene = ExtResource("2_vm")

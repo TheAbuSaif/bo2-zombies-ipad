@@ -1,0 +1,98 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/machines/PackAPunch.gd" id="1_pap"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(2.2, 2.4, 1.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_body"]
+size = Vector3(1.85, 2.35, 0.95)
+
+[sub_resource type="StandardMaterial3D" id="mat_cabinet"]
+albedo_color = Color(0.20, 0.24, 0.30, 1)
+metallic = 0.62
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="mat_slot"]
+shading_mode = 0
+albedo_color = Color(0.18, 0.88, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="mat_bulb_off"]
+albedo_color = Color(0.95, 0.16, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.18, 0.12, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="mesh_cabinet"]
+size = Vector3(1.85, 2.35, 0.95)
+
+[sub_resource type="BoxMesh" id="mesh_slot"]
+size = Vector3(1.15, 0.28, 0.14)
+
+[sub_resource type="SphereMesh" id="mesh_bulb"]
+radius = 0.12
+height = 0.24
+radial_segments = 10
+rings = 6
+
+[sub_resource type="BoxMesh" id="mesh_preview"]
+size = Vector3(0.76, 0.16, 0.12)
+
+[node name="PackAPunch" type="Area3D"]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_pap")
+
+[node name="InteractShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0.15)
+shape = SubResource("BoxShape3D_interact")
+
+[node name="CabinetBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CabinetBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
+shape = SubResource("BoxShape3D_body")
+
+[node name="CabinetMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
+mesh = SubResource("mesh_cabinet")
+surface_material_override/0 = SubResource("mat_cabinet")
+
+[node name="IntakeSlot" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0.45)
+cast_shadow = 0
+mesh = SubResource("mesh_slot")
+surface_material_override/0 = SubResource("mat_slot")
+
+[node name="StatusBulb" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.50, 0.15)
+cast_shadow = 0
+mesh = SubResource("mesh_bulb")
+surface_material_override/0 = SubResource("mat_bulb_off")
+
+[node name="MachineLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.92, 0.52)
+text = "PACK-A-PUNCH\n(POWER OFF)"
+font_size = 38
+outline_size = 8
+modulate = Color(1, 0.42, 0.34, 1)
+
+[node name="WeaponPreview" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0.72)
+
+[node name="PreviewMesh" type="MeshInstance3D" parent="WeaponPreview"]
+cast_shadow = 0
+mesh = SubResource("mesh_preview")
+surface_material_override/0 = SubResource("mat_slot")
+
+[node name="PreviewLabel" type="Label3D" parent="WeaponPreview"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+billboard = 1
+text = "UPGRADED"
+font_size = 34
+outline_size = 8
+modulate = Color(0.32, 1, 0.92, 1)

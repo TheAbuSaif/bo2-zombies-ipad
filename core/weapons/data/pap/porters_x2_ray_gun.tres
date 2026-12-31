@@ -1,0 +1,50 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponData.gd" id="1_wd"]
+[ext_resource type="PackedScene" path="res://core/weapons/viewmodels/vm_ray_gun_blockout.tscn" id="2_vm"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"porters_x2_ray_gun"
+display_name = "Porter's X2 Ray Gun"
+weapon_class = 5
+fire_mode = 1
+damage = 2200.0
+headshot_multiplier = 1.0
+rpm = 210.0
+pellet_count = 1
+max_range = 100.0
+max_penetration_targets = 1
+penetration_damage_falloff = 1.0
+is_projectile = true
+projectile_pool_key = &"ray_gun_bolt"
+projectile_speed = 50.0
+projectile_gravity = 0.0
+splash_radius = 4.0
+splash_damage = 2200.0
+self_damage_scale = 0.1
+mag_size = 40
+max_reserve = 200
+start_reserve = 200
+reload_time = 2.2
+move_speed_multiplier = 1.0
+sprint_to_fire_time = 0.15
+ads_time = 0.15
+ads_fov_multiplier = 0.85
+hip_spread_deg = 1.6
+ads_spread_deg = 0.2
+spread_bloom_per_shot_deg = 0.3
+max_spread_bloom_deg = 2.5
+recoil_pitch_deg = 1.4
+recoil_yaw_deg = 0.35
+recoil_recovery_rate = 12.0
+viewmodel_kick_z = 0.04
+viewmodel_kick_pitch_deg = 3.5
+hip_offset = Vector3(0.19, -0.17, -0.32)
+ads_offset = Vector3(0.0, -0.056, -0.22)
+fire_sfx_key = &"ray_gun_shot"
+fire_volume_db = -3.0
+fire_pitch_jitter = 0.05
+is_pack_a_punched = true
+pap_fire_sfx_key = &"pap_shot"
+viewmodel_scene = ExtResource("2_vm")

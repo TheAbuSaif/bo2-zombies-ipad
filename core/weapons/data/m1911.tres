@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://core/weapons/WeaponData.gd" id="1_wd"]
+[ext_resource type="Resource" path="res://core/weapons/data/pap/mustang_and_sally.tres" id="3_pap"]
 [ext_resource type="PackedScene" path="res://core/weapons/viewmodels/vm_m1911_blockout.tscn" id="2_vm"]
 
 [resource]
@@ -40,3 +41,4 @@ ads_offset = Vector3(0.0, -0.044, -0.22)
 fire_sfx_key = &"pistol_shot"
 fire_volume_db = -3.5
 fire_pitch_jitter = 0.045
+pap_upgrade_data = ExtResource("3_pap")

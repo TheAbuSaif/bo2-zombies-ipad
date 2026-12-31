@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponData.gd" id="1_wd"]
+[ext_resource type="PackedScene" path="res://core/weapons/viewmodels/vm_python_blockout.tscn" id="2_vm"]
+[ext_resource type="Resource" path="res://core/weapons/data/pap/cobra.tres" id="3_pap"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"python"
+display_name = "Python"
+weapon_class = 0
+fire_mode = 0
+damage = 260.0
+headshot_multiplier = 3.5
+rpm = 220.0
+pellet_count = 1
+max_range = 95.0
+max_penetration_targets = 3
+penetration_damage_falloff = 0.78
+is_projectile = false
+mag_size = 6
+max_reserve = 84
+start_reserve = 84
+reload_time = 2.7
+move_speed_multiplier = 1.0
+sprint_to_fire_time = 0.18
+ads_time = 0.16
+ads_fov_multiplier = 0.82
+hip_spread_deg = 2.2
+ads_spread_deg = 0.15
+spread_bloom_per_shot_deg = 1.0
+max_spread_bloom_deg = 4.8
+recoil_pitch_deg = 4.2
+recoil_yaw_deg = 0.8
+recoil_recovery_rate = 9.2
+viewmodel_kick_z = 0.068
+viewmodel_kick_pitch_deg = 7.0
+hip_offset = Vector3(0.18, -0.17, -0.30)
+ads_offset = Vector3(0.0, -0.048, -0.20)
+fire_sfx_key = &"revolver_shot"
+fire_volume_db = -2.5
+fire_pitch_jitter = 0.04
+shell_by_shell_reload = true
+shell_reload_time = 0.45
+viewmodel_scene = ExtResource("2_vm")
+pap_upgrade_data = ExtResource("3_pap")

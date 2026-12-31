@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="WeaponData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/WeaponData.gd" id="1_wd"]
+[ext_resource type="PackedScene" path="res://core/weapons/viewmodels/vm_galil_blockout.tscn" id="2_vm"]
+
+[resource]
+script = ExtResource("1_wd")
+weapon_id = &"lamentation"
+display_name = "Lamentation"
+weapon_class = 2
+fire_mode = 1
+damage = 155.0
+headshot_multiplier = 2.5
+rpm = 800.0
+pellet_count = 1
+max_range = 115.0
+max_penetration_targets = 4
+penetration_damage_falloff = 0.8
+is_projectile = false
+mag_size = 35
+max_reserve = 490
+start_reserve = 490
+reload_time = 1.85
+move_speed_multiplier = 0.95
+sprint_to_fire_time = 0.2
+ads_time = 0.18
+ads_fov_multiplier = 0.74
+hip_spread_deg = 2.4
+ads_spread_deg = 0.18
+spread_bloom_per_shot_deg = 0.38
+max_spread_bloom_deg = 4.6
+recoil_pitch_deg = 1.35
+recoil_yaw_deg = 0.6
+recoil_recovery_rate = 11.5
+viewmodel_kick_z = 0.032
+viewmodel_kick_pitch_deg = 2.5
+hip_offset = Vector3(0.20, -0.18, -0.32)
+ads_offset = Vector3(0.0, -0.052, -0.18)
+fire_sfx_key = &"ar_shot"
+fire_volume_db = -3.0
+fire_pitch_jitter = 0.04
+is_pack_a_punched = true
+pap_fire_sfx_key = &"pap_shot"
+viewmodel_scene = ExtResource("2_vm")

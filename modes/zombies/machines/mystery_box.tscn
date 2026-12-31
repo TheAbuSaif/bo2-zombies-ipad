@@ -1,0 +1,97 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/machines/MysteryBox.gd" id="1_box"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(2.4, 1.8, 1.4)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_base"]
+size = Vector3(2.1, 0.86, 0.88)
+
+[sub_resource type="StandardMaterial3D" id="mat_crate"]
+albedo_color = Color(0.36, 0.22, 0.12, 1)
+roughness = 0.82
+
+[sub_resource type="StandardMaterial3D" id="mat_trim"]
+albedo_color = Color(0.68, 0.56, 0.24, 1)
+metallic = 0.65
+roughness = 0.38
+
+[sub_resource type="StandardMaterial3D" id="mat_beam"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(0.38, 0.88, 1, 0.26)
+
+[sub_resource type="BoxMesh" id="mesh_base"]
+size = Vector3(2.1, 0.72, 0.88)
+
+[sub_resource type="BoxMesh" id="mesh_lid"]
+size = Vector3(2.12, 0.18, 0.90)
+
+[sub_resource type="CylinderMesh" id="mesh_beam"]
+top_radius = 0.45
+bottom_radius = 0.22
+height = 38.0
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="mesh_preview"]
+size = Vector3(0.82, 0.18, 0.14)
+
+[node name="MysteryBox" type="Area3D"]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_box")
+
+[node name="InteractShape" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("BoxShape3D_interact")
+
+[node name="BaseBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="BaseBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.43, 0)
+shape = SubResource("BoxShape3D_base")
+
+[node name="BaseMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("mesh_base")
+surface_material_override/0 = SubResource("mat_crate")
+
+[node name="LidPivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.44)
+
+[node name="LidMesh" type="MeshInstance3D" parent="LidPivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0.44)
+mesh = SubResource("mesh_lid")
+surface_material_override/0 = SubResource("mat_trim")
+
+[node name="SkyBeam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 19.0, 0)
+cast_shadow = 0
+mesh = SubResource("mesh_beam")
+surface_material_override/0 = SubResource("mat_beam")
+
+[node name="WeaponDisplay" type="Node3D" parent="."]
+visible = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+
+[node name="PreviewMesh" type="MeshInstance3D" parent="WeaponDisplay"]
+cast_shadow = 0
+mesh = SubResource("mesh_preview")
+
+[node name="DisplayLabel" type="Label3D" parent="WeaponDisplay"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.34, 0)
+billboard = 1
+text = "RAY GUN"
+font_size = 42
+outline_size = 8
+
+[node name="BoxLabel" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0.48)
+text = "MYSTERY BOX\n950"
+font_size = 38
+outline_size = 8
+modulate = Color(0.45, 0.92, 1, 1)

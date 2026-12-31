@@ -8,10 +8,16 @@ extends Node3D
 @export var zombie_scene: PackedScene = null
 @export var tracer_scene: PackedScene = null
 @export var decal_scene: PackedScene = null
+@export var ray_gun_bolt_scene: PackedScene = null
+@export var mustang_grenade_scene: PackedScene = null
+@export var frag_grenade_scene: PackedScene = null
+@export var explosion_vfx_scene: PackedScene = null
 
 @onready var _nav_zones: Node3D = $NavZones
 @onready var _player_spawn: Marker3D = $PlayerSpawn
 @onready var _zone_manager: ZoneManager = $ZoneManager
+@onready var _box_manager: MysteryBoxManager = $MysteryBoxManager
+@onready var _pack_a_punch: PackAPunch = $Interactables/PackAPunch
 @onready var _pool_manager: PoolManager = $PoolManager
 @onready var _nav_controller: StaggeredNavController = $StaggeredNavController
 @onready var _points_manager: PointsManager = $PointsManager
@@ -42,6 +48,14 @@ func _ready() -> void:
 		_pool_manager.register_pool(&"tracer_beam", tracer_scene, 32)
 	if decal_scene != null:
 		_pool_manager.register_pool(&"impact_decal", decal_scene, 48)
+	if ray_gun_bolt_scene != null:
+		_pool_manager.register_pool(&"ray_gun_bolt", ray_gun_bolt_scene, 16)
+	if mustang_grenade_scene != null:
+		_pool_manager.register_pool(&"mustang_grenade", mustang_grenade_scene, 16)
+	if frag_grenade_scene != null:
+		_pool_manager.register_pool(&"frag_grenade", frag_grenade_scene, 8)
+	if explosion_vfx_scene != null:
+		_pool_manager.register_pool(&"explosion_vfx", explosion_vfx_scene, 12)
 
 	_player.setup_world(_pool_manager)
 	_base_hud.bind_player(_player)
@@ -59,6 +73,8 @@ func _ready() -> void:
 	_points_manager.points_changed.connect(_on_points_changed)
 	_zone_manager.zone_unlocked.connect(_on_zone_unlocked)
 	_zone_manager.power_state_changed.connect(_on_power_state_changed)
+	_box_manager.box_relocated.connect(_on_box_relocated)
+	_pack_a_punch.weapon_upgraded.connect(_on_weapon_upgraded)
 	_wave_director.round_started.connect(_on_round_started)
 	_wave_director.zombies_remaining_changed.connect(_on_zombies_remaining_changed)
 
@@ -90,6 +106,8 @@ func _reset_match_state() -> void:
 	_wave_director.reset()
 	_pool_manager.release_all()
 	_zone_manager.reset()
+	_box_manager.reset()
+	_pack_a_punch.reset_machine()
 	_points_manager.reset()
 	_zombies_hud.reset_ui()
 	_player.reset_player(_player_spawn.global_transform, starter_weapon)
@@ -150,9 +168,19 @@ func _on_power_state_changed(is_on: bool) -> void:
 		_zombies_hud.show_banner("POWER ACTIVATED", Color(0.38, 1.0, 0.56, 1.0), 3.0)
 
 
+func _on_box_relocated(location_name: String) -> void:
+	_zombies_hud.show_banner("MYSTERY BOX MOVED TO %s" % location_name.to_upper(), Color(0.42, 0.90, 1.0, 1.0), 2.8)
+
+
+func _on_weapon_upgraded(display_name: String) -> void:
+	_zombies_hud.show_banner("UPGRADED: %s" % display_name.to_upper(), Color(0.32, 1.0, 0.92, 1.0), 2.6)
+
+
 func _on_round_started(round_num: int) -> void:
 	_points_manager.on_round_started(round_num)
 	_zombies_hud.set_round(round_num)
+	if round_num > 1:
+		_player.weapon_manager.add_frags(2)
 
 
 func _on_zombies_remaining_changed(remaining: int) -> void:
@@ -163,7 +191,7 @@ func _on_entity_damaged(entity: Node, damage_event: RefCounted) -> void:
 	if entity == null or not entity.is_in_group(&"zombies"):
 		return
 	var ev: DamageEvent = damage_event as DamageEvent
-	if ev != null and ev.damage_type == &"bullet":
+	if ev != null and (ev.damage_type == &"bullet" or ev.damage_type == &"explosive"):
 		_points_manager.add_points(PointsManager.HIT_POINTS, &"hit")
 
 
