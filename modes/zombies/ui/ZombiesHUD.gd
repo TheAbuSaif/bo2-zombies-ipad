@@ -15,15 +15,19 @@ const POPUP_LIFETIME_SEC: float = 0.85
 @onready var _game_over_panel: PanelContainer = $GameOverPanel
 @onready var _stats_label: Label = $GameOverPanel/VBox/StatsLabel
 @onready var _restart_btn: Button = $GameOverPanel/VBox/RestartBtn
+@onready var _banner_label: Label = $BannerLabel
 
 var _popups: Array[Dictionary] = []
 var _round_pulse: float = 0.0
+var _banner_timer: float = 0.0
+var _banner_duration: float = 2.6
 var _popup_rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
 	_popup_rng.randomize()
 	_game_over_panel.visible = false
+	_banner_label.visible = false
 	_restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	_allocate_popup_pool()
 
@@ -48,6 +52,8 @@ func _allocate_popup_pool() -> void:
 
 func reset_ui() -> void:
 	_game_over_panel.visible = false
+	_banner_label.visible = false
+	_banner_timer = 0.0
 	_round_label.text = "1"
 	_zombies_left_label.text = ""
 	_points_label.text = "500"
@@ -103,7 +109,25 @@ func _spawn_popup(delta: int) -> void:
 			return
 
 
+func show_banner(text: String, color: Color = Color(1.0, 0.85, 0.35, 1.0), duration: float = 2.6) -> void:
+	if _banner_label == null:
+		return
+	_banner_label.text = text
+	_banner_label.add_theme_color_override("font_color", color)
+	_banner_label.modulate.a = 1.0
+	_banner_label.visible = true
+	_banner_duration = maxf(duration, 0.5)
+	_banner_timer = _banner_duration
+
+
 func _process(delta: float) -> void:
+	if _banner_timer > 0.0:
+		_banner_timer -= delta
+		if _banner_timer <= 0.0:
+			_banner_label.visible = false
+		else:
+			_banner_label.modulate.a = clampf(_banner_timer / minf(_banner_duration * 0.4, 0.8), 0.0, 1.0)
+
 	if _round_pulse > 0.0:
 		_round_pulse = maxf(_round_pulse - delta * 1.8, 0.0)
 		var s: float = 1.0 + sin(_round_pulse * PI) * 0.28

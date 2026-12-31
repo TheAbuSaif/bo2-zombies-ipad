@@ -38,7 +38,7 @@ func _ready() -> void:
 	_rng.randomize()
 	add_to_group(&"player")
 	collision_layer = 2
-	collision_mask = 5
+	collision_mask = 69
 
 	stance_controller.setup(self, _collider, _headroom_cast, camera_rig)
 	health_component.damaged.connect(_on_player_damaged)
@@ -222,13 +222,13 @@ func _physics_process(delta: float) -> void:
 		weapon_manager.physics_update(delta, input_handler, can_fire_now, can_act)
 
 	# Interact raycast ([F]).
-	_update_interaction()
+	_update_interaction(delta)
 
 	# Clear latched one-shot triggers after physics consumption.
 	input_handler.consume_physics_triggers()
 
 
-func _update_interaction() -> void:
+func _update_interaction(delta: float) -> void:
 	if camera_rig.camera == null or get_world_3d() == null:
 		return
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
@@ -252,6 +252,8 @@ func _update_interaction() -> void:
 
 	if target != null and input_handler.interact_just_pressed and target.has_method(&"interact"):
 		target.call(&"interact", self)
+	if target != null and input_handler.interact_held and target.has_method(&"interact_hold"):
+		target.call(&"interact_hold", self, delta)
 
 
 func _set_interact_prompt(prompt: String) -> void:

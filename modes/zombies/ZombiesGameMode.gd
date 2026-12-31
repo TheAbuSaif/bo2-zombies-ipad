@@ -9,9 +9,9 @@ extends Node3D
 @export var tracer_scene: PackedScene = null
 @export var decal_scene: PackedScene = null
 
-@onready var _nav_region: NavigationRegion3D = $NavigationRegion3D
+@onready var _nav_zones: Node3D = $NavZones
 @onready var _player_spawn: Marker3D = $PlayerSpawn
-@onready var _spawn_points_root: Node3D = $ZombieSpawns
+@onready var _zone_manager: ZoneManager = $ZoneManager
 @onready var _pool_manager: PoolManager = $PoolManager
 @onready var _nav_controller: StaggeredNavController = $StaggeredNavController
 @onready var _points_manager: PointsManager = $PointsManager
@@ -27,10 +27,13 @@ var _headshots: int = 0
 
 
 func _ready() -> void:
-	# Bake NavMesh on startup if scene was not pre-baked in the editor.
-	if _nav_region != null and _nav_region.navigation_mesh != null:
-		if _nav_region.navigation_mesh.get_polygon_count() == 0:
-			_nav_region.bake_navigation_mesh(false)
+	# Bake per-zone NavMeshes on startup if not pre-baked in the editor.
+	if _nav_zones != null:
+		for child: Node in _nav_zones.get_children():
+			if child is NavigationRegion3D:
+				var region: NavigationRegion3D = child as NavigationRegion3D
+				if region.navigation_mesh != null and region.navigation_mesh.get_polygon_count() == 0:
+					region.bake_navigation_mesh(false)
 
 	# Pre-warm fixed object pools (zero runtime instantiate()/queue_free() churn).
 	if zombie_scene != null:
@@ -40,14 +43,10 @@ func _ready() -> void:
 	if decal_scene != null:
 		_pool_manager.register_pool(&"impact_decal", decal_scene, 48)
 
-	var spawns: Array[Node3D] = []
-	for child: Node in _spawn_points_root.get_children():
-		if child is Node3D:
-			spawns.append(child as Node3D)
-
 	_player.setup_world(_pool_manager)
 	_base_hud.bind_player(_player)
-	_wave_director.setup(_pool_manager, _nav_controller, _player, spawns)
+	_zone_manager.refresh_barricades()
+	_wave_director.setup(_pool_manager, _nav_controller, _player, _zone_manager)
 
 	# Wire signals.
 	_player.input_handler.pointer_lock_changed.connect(_on_pointer_lock_changed)
@@ -58,6 +57,8 @@ func _ready() -> void:
 	_zombies_hud.restart_requested.connect(restart_match)
 
 	_points_manager.points_changed.connect(_on_points_changed)
+	_zone_manager.zone_unlocked.connect(_on_zone_unlocked)
+	_zone_manager.power_state_changed.connect(_on_power_state_changed)
 	_wave_director.round_started.connect(_on_round_started)
 	_wave_director.zombies_remaining_changed.connect(_on_zombies_remaining_changed)
 
@@ -88,6 +89,7 @@ func _reset_match_state() -> void:
 
 	_wave_director.reset()
 	_pool_manager.release_all()
+	_zone_manager.reset()
 	_points_manager.reset()
 	_zombies_hud.reset_ui()
 	_player.reset_player(_player_spawn.global_transform, starter_weapon)
@@ -138,7 +140,18 @@ func _on_points_changed(total: int, delta: int, _reason: StringName) -> void:
 	_zombies_hud.on_points_changed(total, delta)
 
 
+func _on_zone_unlocked(zone_id: StringName, _nav_layers_mask: int) -> void:
+	var label: String = String(zone_id).replace("_", " ").to_upper()
+	_zombies_hud.show_banner("%s UNLOCKED" % label, Color(1.0, 0.86, 0.36, 1.0), 2.2)
+
+
+func _on_power_state_changed(is_on: bool) -> void:
+	if is_on:
+		_zombies_hud.show_banner("POWER ACTIVATED", Color(0.38, 1.0, 0.56, 1.0), 3.0)
+
+
 func _on_round_started(round_num: int) -> void:
+	_points_manager.on_round_started(round_num)
 	_zombies_hud.set_round(round_num)
 
 

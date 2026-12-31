@@ -36,6 +36,8 @@ var _max_hp: float = 100.0
 var _ads_alpha: float = 0.0
 var _mag: int = 0
 var _reserve: int = 0
+var _is_regenerating: bool = false
+var _heartbeat_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -55,6 +57,8 @@ func _ready() -> void:
 	EventBus.player_health_changed.connect(_on_player_health_changed)
 	EventBus.player_damaged.connect(_on_player_damaged)
 	EventBus.player_stance_changed.connect(_on_stance_changed)
+	EventBus.player_regen_started.connect(_on_player_regen_started)
+	EventBus.player_regen_completed.connect(_on_player_regen_completed)
 
 
 func _exit_tree() -> void:
@@ -78,6 +82,10 @@ func _exit_tree() -> void:
 		EventBus.player_damaged.disconnect(_on_player_damaged)
 	if EventBus.player_stance_changed.is_connected(_on_stance_changed):
 		EventBus.player_stance_changed.disconnect(_on_stance_changed)
+	if EventBus.player_regen_started.is_connected(_on_player_regen_started):
+		EventBus.player_regen_started.disconnect(_on_player_regen_started)
+	if EventBus.player_regen_completed.is_connected(_on_player_regen_completed):
+		EventBus.player_regen_completed.disconnect(_on_player_regen_completed)
 
 
 func bind_player(player: FPSController) -> void:
@@ -114,6 +122,16 @@ func _process(delta: float) -> void:
 	var low_hp_alpha: float = clampf((0.68 - hp_ratio) * 1.1, 0.0, 0.58)
 	var vig_alpha: float = clampf(maxf(low_hp_alpha, _damage_flash * 0.55), 0.0, 0.68)
 	_damage_vignette.modulate.a = vig_alpha
+
+	# Low-health heartbeat audio cue (pauses once regeneration begins).
+	if _cur_hp > 0.0 and hp_ratio < 0.55 and not _is_regenerating:
+		_heartbeat_timer -= delta
+		if _heartbeat_timer <= 0.0:
+			var t: float = clampf(hp_ratio / 0.55, 0.0, 1.0)
+			AudioManager.play_2d(&"health_heartbeat", lerpf(-5.0, -13.0, t), 1.0)
+			_heartbeat_timer = lerpf(0.62, 1.05, t)
+	else:
+		_heartbeat_timer = 0.0
 
 
 func _on_weapon_swapped(_weapon_id: StringName, display_name: String) -> void:
@@ -158,6 +176,17 @@ func _on_player_health_changed(current_hp: float, max_hp: float) -> void:
 
 func _on_player_damaged(_amount: float, _damage_type: StringName, _source_pos: Vector3) -> void:
 	_damage_flash = 1.0
+	_is_regenerating = false
+
+
+func _on_player_regen_started() -> void:
+	_is_regenerating = true
+	AudioManager.play_2d(&"health_regen_start", -7.0, 1.0)
+
+
+func _on_player_regen_completed() -> void:
+	_is_regenerating = false
+	AudioManager.play_2d(&"health_regen_full", -9.0, 1.0)
 
 
 func _on_stance_changed(stance_name: StringName) -> void:

@@ -1,0 +1,84 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/world/BuyableDoor.gd" id="1_door"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
+size = Vector3(3.2, 2.8, 0.9)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_blocker"]
+size = Vector3(3.2, 2.9, 0.45)
+
+[sub_resource type="StandardMaterial3D" id="mat_debris"]
+albedo_color = Color(0.32, 0.24, 0.17, 1)
+roughness = 0.90
+
+[sub_resource type="StandardMaterial3D" id="mat_hazard"]
+albedo_color = Color(0.88, 0.62, 0.14, 1)
+emission_enabled = true
+emission = Color(0.75, 0.45, 0.08, 1)
+emission_energy_multiplier = 0.45
+roughness = 0.62
+
+[sub_resource type="BoxMesh" id="mesh_plank_wide"]
+size = Vector3(3.12, 0.34, 0.16)
+
+[sub_resource type="BoxMesh" id="mesh_plank_diag"]
+size = Vector3(3.35, 0.28, 0.14)
+
+[sub_resource type="BoxMesh" id="mesh_stripe"]
+size = Vector3(3.16, 0.14, 0.26)
+
+[node name="BuyableDoor" type="Area3D"]
+collision_layer = 16
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_door")
+
+[node name="InteractShape" type="CollisionShape3D" parent="."]
+shape = SubResource("BoxShape3D_interact")
+
+[node name="BlockerBody" type="StaticBody3D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="BlockerShape" type="CollisionShape3D" parent="BlockerBody"]
+shape = SubResource("BoxShape3D_blocker")
+
+[node name="DoorVisual" type="Node3D" parent="."]
+
+[node name="PlankLow" type="MeshInstance3D" parent="DoorVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.78, 0)
+mesh = SubResource("mesh_plank_wide")
+surface_material_override/0 = SubResource("mat_debris")
+
+[node name="PlankMid" type="MeshInstance3D" parent="DoorVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.10, 0)
+mesh = SubResource("mesh_plank_wide")
+surface_material_override/0 = SubResource("mat_debris")
+
+[node name="PlankHigh" type="MeshInstance3D" parent="DoorVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("mesh_plank_wide")
+surface_material_override/0 = SubResource("mat_debris")
+
+[node name="DiagA" type="MeshInstance3D" parent="DoorVisual"]
+transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 0, -0.05, 0.08)
+mesh = SubResource("mesh_plank_diag")
+surface_material_override/0 = SubResource("mat_debris")
+
+[node name="DiagB" type="MeshInstance3D" parent="DoorVisual"]
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 0, -0.05, -0.08)
+mesh = SubResource("mesh_plank_diag")
+surface_material_override/0 = SubResource("mat_debris")
+
+[node name="HazardStripe" type="MeshInstance3D" parent="DoorVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+mesh = SubResource("mesh_stripe")
+surface_material_override/0 = SubResource("mat_hazard")
+
+[node name="DoorLabel" type="Label3D" parent="DoorVisual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0.26)
+text = "DINER\n750"
+font_size = 48
+outline_size = 10
+modulate = Color(1, 0.86, 0.34, 1)

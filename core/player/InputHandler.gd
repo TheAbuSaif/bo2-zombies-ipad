@@ -16,6 +16,7 @@ var move_input: Vector2 = Vector2.ZERO
 var sprint_held: bool = false
 var fire_held: bool = false
 var ads_held: bool = false
+var interact_held: bool = false
 
 ## Latched one-shot triggers consumed by physics tick so 120 Hz render frames never drop inputs.
 var fire_just_pressed: bool = false
@@ -118,6 +119,7 @@ func _clear_all_inputs() -> void:
 	sprint_held = false
 	fire_held = false
 	ads_held = false
+	interact_held = false
 	_prev_crouch_held = false
 	_crouch_held_time = 0.0
 	_crouch_hold_consumed = false
@@ -243,6 +245,7 @@ func _process(delta: float) -> void:
 		reload_just_pressed = true
 	if Input.is_action_just_pressed(&"interact"):
 		interact_just_pressed = true
+	interact_held = Input.is_action_pressed(&"interact")
 	if Input.is_action_just_pressed(&"melee"):
 		melee_just_pressed = true
 	if Input.is_action_just_pressed(&"weapon_slot_1"):

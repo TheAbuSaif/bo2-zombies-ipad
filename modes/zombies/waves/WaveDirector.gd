@@ -1,6 +1,7 @@
 class_name WaveDirector
 extends Node
-## Drives round progression and spawns up to 24 simultaneous pooled zombies.
+## Drives round progression and spawns up to 24 simultaneous pooled zombies
+## through unlocked ZoneManager barricade windows.
 
 signal round_started(round_num: int)
 signal round_completed(round_num: int)
@@ -18,7 +19,7 @@ var match_active: bool = false
 var _pool_manager: PoolManager = null
 var _nav_controller: StaggeredNavController = null
 var _target: Node3D = null
-var _spawn_points: Array[Node3D] = []
+var _zone_manager: ZoneManager = null
 var _spawn_timer: float = 0.0
 var _round_delay_timer: float = 0.0
 var _spawn_cursor: int = 0
@@ -28,12 +29,12 @@ func setup(
 		pool_manager: PoolManager,
 		nav_controller: StaggeredNavController,
 		target: Node3D,
-		spawn_points: Array[Node3D]
+		zone_manager: ZoneManager
 ) -> void:
 	_pool_manager = pool_manager
 	_nav_controller = nav_controller
 	_target = target
-	_spawn_points = spawn_points
+	_zone_manager = zone_manager
 	if wave_config == null:
 		wave_config = WaveConfig.new()
 
@@ -107,27 +108,51 @@ func _process(delta: float) -> void:
 
 
 func _try_spawn_one() -> void:
-	if _spawn_points.is_empty():
+	if _zone_manager == null:
+		return
+	var barricades: Array[BarricadeWindow] = _zone_manager.get_active_barricades()
+	if barricades.is_empty():
 		return
 	var node: Node = _pool_manager.acquire(&"zombie")
 	if node == null or not (node is ZombieAgent):
 		return
 	var zombie: ZombieAgent = node as ZombieAgent
-	var sp: Node3D = _pick_spawn_point()
+	var barricade: BarricadeWindow = _pick_barricade(barricades)
 	var hp: float = wave_config.get_health_for_round(current_round)
 	var spd_range: Vector2 = wave_config.get_speed_range_for_round(current_round)
 	var speed: float = randf_range(spd_range.x, spd_range.y)
 
-	zombie.spawn_zombie(sp.global_position, _target, hp, speed, _nav_controller, _pool_manager)
+	zombie.spawn_zombie(
+		barricade.get_spawn_position(),
+		_target,
+		hp,
+		speed,
+		_nav_controller,
+		_pool_manager,
+		barricade,
+		_zone_manager.unlocked_nav_layers
+	)
 	remaining_to_spawn -= 1
 	alive_count += 1
 	zombies_remaining_changed.emit(remaining_to_spawn + alive_count)
 
 
-func _pick_spawn_point() -> Node3D:
-	var best: Node3D = _spawn_points[_spawn_cursor % _spawn_points.size()]
-	_spawn_cursor = (_spawn_cursor + 1) % _spawn_points.size()
-	# Slight preference against spawning directly on top of the player.
-	if _target != null and best.global_position.distance_to(_target.global_position) < 9.0:
-		best = _spawn_points[(_spawn_cursor + 3) % _spawn_points.size()]
+func _pick_barricade(barricades: Array[BarricadeWindow]) -> BarricadeWindow:
+	var best: BarricadeWindow = barricades[_spawn_cursor % barricades.size()]
+	var best_score: float = -9999.0
+	var count: int = barricades.size()
+	for offset: int in count:
+		var idx: int = (_spawn_cursor + offset) % count
+		var candidate: BarricadeWindow = barricades[idx]
+		var score: float = float(candidate.get_open_slot_count()) * 10.0
+		if _target != null:
+			var dist: float = candidate.global_position.distance_to(_target.global_position)
+			if dist > 8.0 and dist < 26.0:
+				score += 5.0
+			elif dist <= 5.0:
+				score -= 8.0
+		if score > best_score:
+			best_score = score
+			best = candidate
+	_spawn_cursor = (_spawn_cursor + 1) % count
 	return best

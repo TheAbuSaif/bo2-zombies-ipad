@@ -92,6 +92,13 @@ func _build_placeholder_sfx() -> void:
 	_placeholder_sfx[&"round_start"] = _synth_round_horn(0.95)
 	_placeholder_sfx[&"zombie_attack"] = _synth_gunshot(0.18, 135.0, 52.0, 0.55, 16.0)
 	_placeholder_sfx[&"zombie_death"] = _synth_tone_burst(0.32, 190.0, 58.0, 0.42, 6.5)
+	_placeholder_sfx[&"health_heartbeat"] = _synth_heartbeat(0.34)
+	_placeholder_sfx[&"health_regen_start"] = _synth_breath_chime(0.42)
+	_placeholder_sfx[&"health_regen_full"] = _synth_double_click(0.18, 523.25, 783.99, 0.28)
+	_placeholder_sfx[&"door_open"] = _synth_gunshot(0.45, 95.0, 34.0, 0.60, 5.5)
+	_placeholder_sfx[&"plank_tear"] = _synth_gunshot(0.16, 320.0, 110.0, 0.78, 22.0)
+	_placeholder_sfx[&"plank_repair"] = _synth_double_click(0.16, 260.0, 390.0, 0.48)
+	_placeholder_sfx[&"power_on"] = _synth_power_on(0.85)
 
 
 func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:
@@ -181,4 +188,62 @@ func _synth_round_horn(duration: float) -> AudioStreamWAV:
 		p2 += TAU * 138.6 / float(MIX_RATE)
 		var tone: float = sin(p1) * 0.55 + sin(p2) * 0.35 + sin(p1 * 2.0) * 0.10
 		samples[i] = tone * attack * release * 0.5
+	return _make_wav(samples)
+
+
+func _synth_heartbeat(duration: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var p1: float = 0.0
+	var p2: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		p1 += TAU * 58.0 / float(MIX_RATE)
+		p2 += TAU * 48.0 / float(MIX_RATE)
+		var lub: float = sin(p1) * exp(-28.0 * t) * 0.72
+		var dub_t: float = t - 0.14
+		var dub: float = 0.0
+		if dub_t >= 0.0:
+			dub = sin(p2) * exp(-30.0 * dub_t) * 0.52
+		samples[i] = lub + dub
+	return _make_wav(samples)
+
+
+func _synth_breath_chime(duration: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	var prev_n: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		var freq: float = lerpf(260.0, 440.0, u)
+		phase += TAU * freq / float(MIX_RATE)
+		var env: float = sin(u * PI)
+		var n: float = _rng.randf_range(-1.0, 1.0)
+		prev_n = lerpf(prev_n, n, 0.14)
+		var breath: float = prev_n * 0.28 * env
+		var tone: float = sin(phase) * 0.16 * env
+		samples[i] = breath + tone
+	return _make_wav(samples)
+
+
+func _synth_power_on(duration: float) -> AudioStreamWAV:
+	var count: int = int(round(duration * float(MIX_RATE)))
+	var samples := PackedFloat32Array()
+	samples.resize(count)
+	var phase: float = 0.0
+	for i: int in count:
+		var t: float = float(i) / float(MIX_RATE)
+		var u: float = float(i) / float(max(count, 1))
+		var clunk: float = 0.0
+		if t < 0.09:
+			clunk = (_rng.randf_range(-1.0, 1.0) * 0.65 + sin(TAU * 110.0 * t) * 0.35) * exp(-32.0 * t)
+		var hum_freq: float = lerpf(60.0, 180.0, clampf((t - 0.06) / 0.72, 0.0, 1.0))
+		phase += TAU * hum_freq / float(MIX_RATE)
+		var hum_env: float = clampf((t - 0.04) / 0.12, 0.0, 1.0) * (1.0 - maxf((u - 0.75) / 0.25, 0.0))
+		var hum: float = (sin(phase) * 0.42 + sin(phase * 2.0) * 0.16) * hum_env
+		samples[i] = clunk * 0.55 + hum
 	return _make_wav(samples)

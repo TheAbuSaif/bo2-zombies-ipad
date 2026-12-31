@@ -5,6 +5,8 @@ extends Node
 signal damaged(event: DamageEvent, current_hp: float, max_hp: float)
 signal health_changed(current_hp: float, max_hp: float)
 signal died(event: DamageEvent)
+signal regen_started()
+signal regen_completed()
 
 @export var max_health: float = 100.0
 @export var regen_enabled: bool = false
@@ -15,7 +17,9 @@ signal died(event: DamageEvent)
 
 var current_health: float = 100.0
 var is_dead: bool = false
+var lethal_intercept: Callable = Callable()
 var _time_since_damage: float = 999.0
+var _is_regenerating: bool = false
 
 
 func _ready() -> void:
@@ -30,6 +34,21 @@ func reset_health(new_max: float = -1.0) -> void:
 	current_health = max_health
 	is_dead = false
 	_time_since_damage = 999.0
+	_is_regenerating = false
+	health_changed.emit(current_health, max_health)
+	if is_player_health:
+		EventBus.player_health_changed.emit(current_health, max_health)
+
+
+func set_max_health(new_max: float, heal_delta: bool = true) -> void:
+	if new_max <= 0.0:
+		return
+	var old_max: float = max_health
+	max_health = new_max
+	if heal_delta and new_max > old_max:
+		current_health = minf(current_health + (new_max - old_max), max_health)
+	else:
+		current_health = minf(current_health, max_health)
 	health_changed.emit(current_health, max_health)
 	if is_player_health:
 		EventBus.player_health_changed.emit(current_health, max_health)
@@ -41,6 +60,7 @@ func apply_damage(event: DamageEvent) -> bool:
 
 	current_health = maxf(current_health - event.amount, 0.0)
 	_time_since_damage = 0.0
+	_is_regenerating = false
 
 	damaged.emit(event, current_health, max_health)
 	health_changed.emit(current_health, max_health)
@@ -55,6 +75,12 @@ func apply_damage(event: DamageEvent) -> bool:
 		EventBus.entity_damaged.emit(owner_entity, event)
 
 	if current_health <= 0.0:
+		if lethal_intercept.is_valid() and bool(lethal_intercept.call(event)):
+			current_health = maxf(current_health, 1.0)
+			health_changed.emit(current_health, max_health)
+			if is_player_health:
+				EventBus.player_health_changed.emit(current_health, max_health)
+			return false
 		is_dead = true
 		died.emit(event)
 		if is_player_health:
@@ -68,11 +94,22 @@ func apply_damage(event: DamageEvent) -> bool:
 
 func _process(delta: float) -> void:
 	if not regen_enabled or is_dead or current_health >= max_health:
+		_is_regenerating = false
 		return
 	_time_since_damage += delta
 	if _time_since_damage < regen_delay:
 		return
+	if not _is_regenerating:
+		_is_regenerating = true
+		regen_started.emit()
+		if is_player_health:
+			EventBus.player_regen_started.emit()
 	current_health = minf(current_health + regen_rate * delta, max_health)
 	health_changed.emit(current_health, max_health)
 	if is_player_health:
 		EventBus.player_health_changed.emit(current_health, max_health)
+	if current_health >= max_health:
+		_is_regenerating = false
+		regen_completed.emit()
+		if is_player_health:
+			EventBus.player_regen_completed.emit()

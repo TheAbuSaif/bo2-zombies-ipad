@@ -1,9 +1,10 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=18 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/enemies/ZombieAgent.gd" id="1_zombie"]
 [ext_resource type="Script" path="res://core/combat/HealthComponent.gd" id="2_hp"]
 [ext_resource type="Script" path="res://core/ai/StateMachine.gd" id="3_sm"]
 [ext_resource type="Script" path="res://core/combat/HitboxComponent.gd" id="4_hb"]
+[ext_resource type="Script" path="res://modes/zombies/enemies/MixamoRigAdapter.gd" id="5_mixamo"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.36
@@ -71,6 +72,9 @@ max_health = 150.0
 
 [node name="StateMachine" type="Node" parent="."]
 script = ExtResource("3_sm")
+
+[node name="MixamoRigAdapter" type="Node" parent="."]
+script = ExtResource("5_mixamo")
 
 [node name="VisualRig" type="Node3D" parent="."]
 

@@ -17,3 +17,7 @@ func get_interact_prompt(_actor: Node) -> String:
 
 func interact(_actor: Node) -> bool:
 	return false
+
+
+func interact_hold(_actor: Node, _delta: float) -> bool:
+	return false

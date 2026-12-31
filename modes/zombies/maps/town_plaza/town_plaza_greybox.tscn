@@ -1,4 +1,4 @@
-[gd_scene load_steps=47 format=3]
+[gd_scene load_steps=107 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
@@ -17,6 +17,10 @@
 [ext_resource type="PackedScene" path="res://modes/zombies/ui/zombies_hud.tscn" id="15_zhud"]
 [ext_resource type="PackedScene" path="res://core/ui/pause_menu.tscn" id="16_pause"]
 [ext_resource type="PackedScene" path="res://tools/perf_overlay/perf_overlay.tscn" id="17_perf"]
+[ext_resource type="Script" path="res://modes/zombies/world/ZoneManager.gd" id="18_zonemgr"]
+[ext_resource type="PackedScene" path="res://modes/zombies/world/buyable_door.tscn" id="19_door"]
+[ext_resource type="PackedScene" path="res://modes/zombies/world/barricade_window.tscn" id="20_barricade"]
+[ext_resource type="PackedScene" path="res://modes/zombies/world/power_switch.tscn" id="21_power"]
 
 [sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
 sky_top_color = Color(0.11, 0.08, 0.07, 1)
@@ -40,11 +44,38 @@ ssr_enabled = false
 sdfgi_enabled = false
 fog_enabled = true
 fog_light_color = Color(0.48, 0.24, 0.14, 1)
-fog_density = 0.016
+fog_density = 0.014
 
-[sub_resource type="NavigationMesh" id="navmesh_town"]
+[sub_resource type="NavigationMesh" id="navmesh_plaza"]
 geometry_parsed_geometry_type = 1
-geometry_source_geometry_mode = 1
+geometry_source_geometry_mode = 0
+cell_size = 0.25
+cell_height = 0.2
+agent_height = 1.8
+agent_radius = 0.45
+agent_max_climb = 0.35
+
+[sub_resource type="NavigationMesh" id="navmesh_diner"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 0
+cell_size = 0.25
+cell_height = 0.2
+agent_height = 1.8
+agent_radius = 0.45
+agent_max_climb = 0.35
+
+[sub_resource type="NavigationMesh" id="navmesh_bank"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 0
+cell_size = 0.25
+cell_height = 0.2
+agent_height = 1.8
+agent_radius = 0.45
+agent_max_climb = 0.35
+
+[sub_resource type="NavigationMesh" id="navmesh_power"]
+geometry_parsed_geometry_type = 1
+geometry_source_geometry_mode = 0
 cell_size = 0.25
 cell_height = 0.2
 agent_height = 1.8
@@ -55,9 +86,25 @@ agent_max_climb = 0.35
 albedo_color = Color(0.20, 0.20, 0.22, 1)
 roughness = 0.90
 
+[sub_resource type="StandardMaterial3D" id="mat_exterior"]
+albedo_color = Color(0.14, 0.12, 0.11, 1)
+roughness = 0.96
+
 [sub_resource type="StandardMaterial3D" id="mat_concrete"]
 albedo_color = Color(0.40, 0.37, 0.33, 1)
 roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_floor_diner"]
+albedo_color = Color(0.30, 0.23, 0.20, 1)
+roughness = 0.82
+
+[sub_resource type="StandardMaterial3D" id="mat_floor_bank"]
+albedo_color = Color(0.28, 0.27, 0.26, 1)
+roughness = 0.80
+
+[sub_resource type="StandardMaterial3D" id="mat_floor_power"]
+albedo_color = Color(0.22, 0.26, 0.26, 1)
+roughness = 0.84
 
 [sub_resource type="StandardMaterial3D" id="mat_wall_diner"]
 albedo_color = Color(0.44, 0.30, 0.24, 1)
@@ -71,13 +118,26 @@ roughness = 0.86
 albedo_color = Color(0.28, 0.33, 0.32, 1)
 roughness = 0.86
 
-[sub_resource type="StandardMaterial3D" id="mat_perimeter"]
-albedo_color = Color(0.22, 0.20, 0.19, 1)
+[sub_resource type="StandardMaterial3D" id="mat_wall_plaza"]
+albedo_color = Color(0.25, 0.22, 0.21, 1)
+roughness = 0.92
+
+[sub_resource type="StandardMaterial3D" id="mat_roof"]
+albedo_color = Color(0.18, 0.16, 0.16, 1)
 roughness = 0.94
 
 [sub_resource type="StandardMaterial3D" id="mat_crate"]
 albedo_color = Color(0.48, 0.36, 0.22, 1)
 roughness = 0.84
+
+[sub_resource type="StandardMaterial3D" id="mat_counter"]
+albedo_color = Color(0.38, 0.28, 0.20, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="mat_generator"]
+albedo_color = Color(0.24, 0.30, 0.28, 1)
+metallic = 0.35
+roughness = 0.65
 
 [sub_resource type="StandardMaterial3D" id="mat_lava"]
 albedo_color = Color(1, 0.28, 0.04, 1)
@@ -86,56 +146,194 @@ emission = Color(1, 0.34, 0.06, 1)
 emission_energy_multiplier = 3.2
 roughness = 0.25
 
-[sub_resource type="BoxMesh" id="mesh_floor"]
-size = Vector3(44, 1, 44)
-
-[sub_resource type="BoxShape3D" id="shape_floor"]
-size = Vector3(44, 1, 44)
-
-[sub_resource type="BoxMesh" id="mesh_perim_ns"]
-size = Vector3(44, 5.5, 1)
-
-[sub_resource type="BoxShape3D" id="shape_perim_ns"]
-size = Vector3(44, 5.5, 1)
-
-[sub_resource type="BoxMesh" id="mesh_perim_ew"]
-size = Vector3(1, 5.5, 44)
-
-[sub_resource type="BoxShape3D" id="shape_perim_ew"]
-size = Vector3(1, 5.5, 44)
-
-[sub_resource type="BoxMesh" id="mesh_monument"]
-size = Vector3(5.0, 2.6, 5.0)
-
-[sub_resource type="BoxShape3D" id="shape_monument"]
-size = Vector3(5.0, 2.6, 5.0)
-
 [sub_resource type="BoxMesh" id="mesh_monument_top"]
 size = Vector3(2.2, 2.2, 2.2)
 
-[sub_resource type="BoxMesh" id="mesh_building_side"]
-size = Vector3(6.5, 6.2, 14.0)
-
-[sub_resource type="BoxShape3D" id="shape_building_side"]
-size = Vector3(6.5, 6.2, 14.0)
-
-[sub_resource type="BoxMesh" id="mesh_building_north"]
-size = Vector3(16.0, 6.5, 5.5)
-
-[sub_resource type="BoxShape3D" id="shape_building_north"]
-size = Vector3(16.0, 6.5, 5.5)
-
-[sub_resource type="BoxMesh" id="mesh_crate"]
-size = Vector3(1.8, 1.0, 1.8)
-
-[sub_resource type="BoxShape3D" id="shape_crate"]
-size = Vector3(1.8, 1.0, 1.8)
-
 [sub_resource type="BoxMesh" id="mesh_lava"]
-size = Vector3(10.0, 0.08, 1.9)
+size = Vector3(10, 0.08, 1.9)
 
 [sub_resource type="BoxShape3D" id="shape_lava"]
-size = Vector3(10.0, 0.9, 1.9)
+size = Vector3(10, 0.9, 1.9)
+
+[sub_resource type="BoxMesh" id="mesh_box_64p000_1p000_64p000"]
+size = Vector3(64, 1, 64)
+
+[sub_resource type="BoxShape3D" id="shape_box_64p000_1p000_64p000"]
+size = Vector3(64, 1, 64)
+
+[sub_resource type="BoxMesh" id="mesh_box_25p000_1p000_33p500"]
+size = Vector3(25, 1, 33.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_25p000_1p000_33p500"]
+size = Vector3(25, 1, 33.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_5p000_2p600_5p000"]
+size = Vector3(5, 2.6, 5)
+
+[sub_resource type="BoxShape3D" id="shape_box_5p000_2p600_5p000"]
+size = Vector3(5, 2.6, 5)
+
+[sub_resource type="BoxMesh" id="mesh_box_1p800_1p000_1p800"]
+size = Vector3(1.8, 1, 1.8)
+
+[sub_resource type="BoxShape3D" id="shape_box_1p800_1p000_1p800"]
+size = Vector3(1.8, 1, 1.8)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_1p900"]
+size = Vector3(0.5, 5.2, 1.9)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_1p900"]
+size = Vector3(0.5, 5.2, 1.9)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_2p750_2p200"]
+size = Vector3(0.5, 2.75, 2.2)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_2p750_2p200"]
+size = Vector3(0.5, 2.75, 2.2)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_8p300"]
+size = Vector3(0.5, 5.2, 8.3)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_8p300"]
+size = Vector3(0.5, 5.2, 8.3)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_2p300_3p200"]
+size = Vector3(0.5, 2.3, 3.2)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_2p300_3p200"]
+size = Vector3(0.5, 2.3, 3.2)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_17p900"]
+size = Vector3(0.5, 5.2, 17.9)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_17p900"]
+size = Vector3(0.5, 5.2, 17.9)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_12p400"]
+size = Vector3(0.5, 5.2, 12.4)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_12p400"]
+size = Vector3(0.5, 5.2, 12.4)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_10p800"]
+size = Vector3(0.5, 5.2, 10.8)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_10p800"]
+size = Vector3(0.5, 5.2, 10.8)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_4p900"]
+size = Vector3(0.5, 5.2, 4.9)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_4p900"]
+size = Vector3(0.5, 5.2, 4.9)
+
+[sub_resource type="BoxMesh" id="mesh_box_11p400_5p200_0p500"]
+size = Vector3(11.4, 5.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_11p400_5p200_0p500"]
+size = Vector3(11.4, 5.2, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_3p200_2p300_0p500"]
+size = Vector3(3.2, 2.3, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_3p200_2p300_0p500"]
+size = Vector3(3.2, 2.3, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_11p900_5p200_0p500"]
+size = Vector3(11.9, 5.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_11p900_5p200_0p500"]
+size = Vector3(11.9, 5.2, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_2p200_2p750_0p500"]
+size = Vector3(2.2, 2.75, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_2p200_2p750_0p500"]
+size = Vector3(2.2, 2.75, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_8p000_1p000_16p000"]
+size = Vector3(8, 1, 16)
+
+[sub_resource type="BoxShape3D" id="shape_box_8p000_1p000_16p000"]
+size = Vector3(8, 1, 16)
+
+[sub_resource type="BoxMesh" id="mesh_box_8p000_5p200_0p500"]
+size = Vector3(8, 5.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_8p000_5p200_0p500"]
+size = Vector3(8, 5.2, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_8p500_0p400_17p000"]
+size = Vector3(8.5, 0.4, 17)
+
+[sub_resource type="BoxShape3D" id="shape_box_8p500_0p400_17p000"]
+size = Vector3(8.5, 0.4, 17)
+
+[sub_resource type="BoxMesh" id="mesh_box_1p100_1p100_6p200"]
+size = Vector3(1.1, 1.1, 6.2)
+
+[sub_resource type="BoxShape3D" id="shape_box_1p100_1p100_6p200"]
+size = Vector3(1.1, 1.1, 6.2)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_2p900"]
+size = Vector3(0.5, 5.2, 2.9)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_2p900"]
+size = Vector3(0.5, 5.2, 2.9)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_5p800"]
+size = Vector3(0.5, 5.2, 5.8)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_5p800"]
+size = Vector3(0.5, 5.2, 5.8)
+
+[sub_resource type="BoxMesh" id="mesh_box_18p000_1p000_7p500"]
+size = Vector3(18, 1, 7.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_18p000_1p000_7p500"]
+size = Vector3(18, 1, 7.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_7p500"]
+size = Vector3(0.5, 5.2, 7.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_7p500"]
+size = Vector3(0.5, 5.2, 7.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_19p000_0p400_8p000"]
+size = Vector3(19, 0.4, 8)
+
+[sub_resource type="BoxShape3D" id="shape_box_19p000_0p400_8p000"]
+size = Vector3(19, 0.4, 8)
+
+[sub_resource type="BoxMesh" id="mesh_box_7p200_1p150_1p000"]
+size = Vector3(7.2, 1.15, 1)
+
+[sub_resource type="BoxShape3D" id="shape_box_7p200_1p150_1p000"]
+size = Vector3(7.2, 1.15, 1)
+
+[sub_resource type="BoxMesh" id="mesh_box_3p400_5p200_0p500"]
+size = Vector3(3.4, 5.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_3p400_5p200_0p500"]
+size = Vector3(3.4, 5.2, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_6p800_5p200_0p500"]
+size = Vector3(6.8, 5.2, 0.5)
+
+[sub_resource type="BoxShape3D" id="shape_box_6p800_5p200_0p500"]
+size = Vector3(6.8, 5.2, 0.5)
+
+[sub_resource type="BoxMesh" id="mesh_box_2p200_1p600_2p200"]
+size = Vector3(2.2, 1.6, 2.2)
+
+[sub_resource type="BoxShape3D" id="shape_box_2p200_1p600_2p200"]
+size = Vector3(2.2, 1.6, 2.2)
+
+[sub_resource type="BoxMesh" id="mesh_box_0p500_5p200_10p900"]
+size = Vector3(0.5, 5.2, 10.9)
+
+[sub_resource type="BoxShape3D" id="shape_box_0p500_5p200_10p900"]
+size = Vector3(0.5, 5.2, 10.9)
 
 [node name="TownPlazaGreybox" type="Node3D"]
 script = ExtResource("1_gm")
@@ -161,148 +359,672 @@ bounces = 2
 
 [node name="ReflectionProbe" type="ReflectionProbe" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
-size = Vector3(46, 12, 46)
+size = Vector3(56, 12, 56)
 interior = false
 
-[node name="NavigationRegion3D" type="NavigationRegion3D" parent="."]
-navigation_mesh = SubResource("navmesh_town")
-
-[node name="Floor" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+[node name="ExteriorGround" type="StaticBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.52, 0)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/Floor"]
-mesh = SubResource("mesh_floor")
+[node name="Mesh" type="MeshInstance3D" parent="ExteriorGround"]
+mesh = SubResource("mesh_box_64p000_1p000_64p000")
+surface_material_override/0 = SubResource("mat_exterior")
+
+[node name="Col" type="CollisionShape3D" parent="ExteriorGround"]
+shape = SubResource("shape_box_64p000_1p000_64p000")
+
+[node name="NavZones" type="Node3D" parent="."]
+
+[node name="NavPlaza" type="NavigationRegion3D" parent="NavZones"]
+navigation_mesh = SubResource("navmesh_plaza")
+navigation_layers = 1
+
+[node name="FloorPlaza" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 2.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/FloorPlaza"]
+mesh = SubResource("mesh_box_25p000_1p000_33p500")
 surface_material_override/0 = SubResource("mat_asphalt")
 
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/Floor"]
-shape = SubResource("shape_floor")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/FloorPlaza"]
+shape = SubResource("shape_box_25p000_1p000_33p500")
 
-[node name="PerimNorth" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, -22)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimNorth"]
-mesh = SubResource("mesh_perim_ns")
-surface_material_override/0 = SubResource("mat_perimeter")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimNorth"]
-shape = SubResource("shape_perim_ns")
-
-[node name="PerimSouth" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, 22)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimSouth"]
-mesh = SubResource("mesh_perim_ns")
-surface_material_override/0 = SubResource("mat_perimeter")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimSouth"]
-shape = SubResource("shape_perim_ns")
-
-[node name="PerimWest" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -22, 2.75, 0)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimWest"]
-mesh = SubResource("mesh_perim_ew")
-surface_material_override/0 = SubResource("mat_perimeter")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimWest"]
-shape = SubResource("shape_perim_ew")
-
-[node name="PerimEast" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 2.75, 0)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PerimEast"]
-mesh = SubResource("mesh_perim_ew")
-surface_material_override/0 = SubResource("mat_perimeter")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PerimEast"]
-shape = SubResource("shape_perim_ew")
-
-[node name="CentralMonument" type="StaticBody3D" parent="NavigationRegion3D"]
+[node name="CentralMonument" type="StaticBody3D" parent="NavZones/NavPlaza"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, 0)
 collision_layer = 1
 collision_mask = 0
 
-[node name="BaseMesh" type="MeshInstance3D" parent="NavigationRegion3D/CentralMonument"]
-mesh = SubResource("mesh_monument")
+[node name="BaseMesh" type="MeshInstance3D" parent="NavZones/NavPlaza/CentralMonument"]
+mesh = SubResource("mesh_box_5p000_2p600_5p000")
 surface_material_override/0 = SubResource("mat_concrete")
 
-[node name="TopMesh" type="MeshInstance3D" parent="NavigationRegion3D/CentralMonument"]
+[node name="TopMesh" type="MeshInstance3D" parent="NavZones/NavPlaza/CentralMonument"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0)
 mesh = SubResource("mesh_monument_top")
 surface_material_override/0 = SubResource("mat_concrete")
 
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/CentralMonument"]
-shape = SubResource("shape_monument")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/CentralMonument"]
+shape = SubResource("shape_box_5p000_2p600_5p000")
 
-[node name="DinerFacadeWest" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.9, 3.1, 0)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/DinerFacadeWest"]
-mesh = SubResource("mesh_building_side")
-surface_material_override/0 = SubResource("mat_wall_diner")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/DinerFacadeWest"]
-shape = SubResource("shape_building_side")
-
-[node name="PowerFacadeEast" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.9, 3.1, 0)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/PowerFacadeEast"]
-mesh = SubResource("mesh_building_side")
-surface_material_override/0 = SubResource("mat_wall_power")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/PowerFacadeEast"]
-shape = SubResource("shape_building_side")
-
-[node name="BankFacadeNorth" type="StaticBody3D" parent="NavigationRegion3D"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, -16.8)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/BankFacadeNorth"]
-mesh = SubResource("mesh_building_north")
-surface_material_override/0 = SubResource("mat_wall_bank")
-
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/BankFacadeNorth"]
-shape = SubResource("shape_building_north")
-
-[node name="CrateNW" type="StaticBody3D" parent="NavigationRegion3D"]
+[node name="CrateNW" type="StaticBody3D" parent="NavZones/NavPlaza"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.8, 0.5, -5.2)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/CrateNW"]
-mesh = SubResource("mesh_crate")
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/CrateNW"]
+mesh = SubResource("mesh_box_1p800_1p000_1p800")
 surface_material_override/0 = SubResource("mat_crate")
 
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/CrateNW"]
-shape = SubResource("shape_crate")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/CrateNW"]
+shape = SubResource("shape_box_1p800_1p000_1p800")
 
-[node name="CrateSE" type="StaticBody3D" parent="NavigationRegion3D"]
+[node name="CrateSE" type="StaticBody3D" parent="NavZones/NavPlaza"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 0.5, 5.2)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="NavigationRegion3D/CrateSE"]
-mesh = SubResource("mesh_crate")
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/CrateSE"]
+mesh = SubResource("mesh_box_1p800_1p000_1p800")
 surface_material_override/0 = SubResource("mat_crate")
 
-[node name="Col" type="CollisionShape3D" parent="NavigationRegion3D/CrateSE"]
-shape = SubResource("shape_crate")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/CrateSE"]
+shape = SubResource("shape_box_1p800_1p000_1p800")
+
+[node name="WallW_N" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 2.6, -13.05)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallW_N"]
+mesh = SubResource("mesh_box_0p500_5p200_1p900")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallW_N"]
+shape = SubResource("shape_box_0p500_5p200_1p900")
+
+[node name="WallW_WinHdr" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 3.825, -11)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallW_WinHdr"]
+mesh = SubResource("mesh_box_0p500_2p750_2p200")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallW_WinHdr"]
+shape = SubResource("shape_box_0p500_2p750_2p200")
+
+[node name="WallW_MidN" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 2.6, -5.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallW_MidN"]
+mesh = SubResource("mesh_box_0p500_5p200_8p300")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallW_MidN"]
+shape = SubResource("shape_box_0p500_5p200_8p300")
+
+[node name="WallW_DoorHdr" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 4.05, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallW_DoorHdr"]
+mesh = SubResource("mesh_box_0p500_2p300_3p200")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallW_DoorHdr"]
+shape = SubResource("shape_box_0p500_2p300_3p200")
+
+[node name="WallW_S" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.75, 2.6, 10.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallW_S"]
+mesh = SubResource("mesh_box_0p500_5p200_17p900")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallW_S"]
+shape = SubResource("shape_box_0p500_5p200_17p900")
+
+[node name="WallE_N" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.75, 2.6, -7.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallE_N"]
+mesh = SubResource("mesh_box_0p500_5p200_12p400")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallE_N"]
+shape = SubResource("shape_box_0p500_5p200_12p400")
+
+[node name="WallE_DoorHdr" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.75, 4.05, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallE_DoorHdr"]
+mesh = SubResource("mesh_box_0p500_2p300_3p200")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallE_DoorHdr"]
+shape = SubResource("shape_box_0p500_2p300_3p200")
+
+[node name="WallE_MidS" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.75, 2.6, 7)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallE_MidS"]
+mesh = SubResource("mesh_box_0p500_5p200_10p800")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallE_MidS"]
+shape = SubResource("shape_box_0p500_5p200_10p800")
+
+[node name="WallE_WinHdr" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.75, 3.825, 13.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallE_WinHdr"]
+mesh = SubResource("mesh_box_0p500_2p750_2p200")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallE_WinHdr"]
+shape = SubResource("shape_box_0p500_2p750_2p200")
+
+[node name="WallE_S" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.75, 2.6, 17.05)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallE_S"]
+mesh = SubResource("mesh_box_0p500_5p200_4p900")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallE_S"]
+shape = SubResource("shape_box_0p500_5p200_4p900")
+
+[node name="WallN_W" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.3, 2.6, -14.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallN_W"]
+mesh = SubResource("mesh_box_11p400_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallN_W"]
+shape = SubResource("shape_box_11p400_5p200_0p500")
+
+[node name="WallN_DoorHdr" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.05, -14.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallN_DoorHdr"]
+mesh = SubResource("mesh_box_3p200_2p300_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallN_DoorHdr"]
+shape = SubResource("shape_box_3p200_2p300_0p500")
+
+[node name="WallN_E" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.3, 2.6, -14.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallN_E"]
+mesh = SubResource("mesh_box_11p400_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallN_E"]
+shape = SubResource("shape_box_11p400_5p200_0p500")
+
+[node name="WallS_W" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.05, 2.6, 19.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallS_W"]
+mesh = SubResource("mesh_box_11p900_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_plaza")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallS_W"]
+shape = SubResource("shape_box_11p900_5p200_0p500")
+
+[node name="WallS_WinHdr" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.825, 19.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallS_WinHdr"]
+mesh = SubResource("mesh_box_2p200_2p750_0p500")
+surface_material_override/0 = SubResource("mat_wall_plaza")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallS_WinHdr"]
+shape = SubResource("shape_box_2p200_2p750_0p500")
+
+[node name="WallS_E" type="StaticBody3D" parent="NavZones/NavPlaza"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.05, 2.6, 19.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPlaza/WallS_E"]
+mesh = SubResource("mesh_box_11p900_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_plaza")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPlaza/WallS_E"]
+shape = SubResource("shape_box_11p900_5p200_0p500")
+
+[node name="NavDiner" type="NavigationRegion3D" parent="NavZones"]
+navigation_mesh = SubResource("navmesh_diner")
+navigation_layers = 2
+
+[node name="FloorDiner" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.5, -0.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/FloorDiner"]
+mesh = SubResource("mesh_box_8p000_1p000_16p000")
+surface_material_override/0 = SubResource("mat_floor_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/FloorDiner"]
+shape = SubResource("shape_box_8p000_1p000_16p000")
+
+[node name="DinerNorth" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 2.6, -8.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerNorth"]
+mesh = SubResource("mesh_box_8p000_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerNorth"]
+shape = SubResource("shape_box_8p000_5p200_0p500")
+
+[node name="DinerSouth" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 2.6, 8.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerSouth"]
+mesh = SubResource("mesh_box_8p000_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerSouth"]
+shape = SubResource("shape_box_8p000_5p200_0p500")
+
+[node name="DinerRoof" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.75, 5.2, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerRoof"]
+mesh = SubResource("mesh_box_8p500_0p400_17p000")
+surface_material_override/0 = SubResource("mat_roof")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerRoof"]
+shape = SubResource("shape_box_8p500_0p400_17p000")
+
+[node name="DinerCounter" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 0.55, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerCounter"]
+mesh = SubResource("mesh_box_1p100_1p100_6p200")
+surface_material_override/0 = SubResource("mat_counter")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerCounter"]
+shape = SubResource("shape_box_1p100_1p100_6p200")
+
+[node name="DinerW_N" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.75, 2.6, -6.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerW_N"]
+mesh = SubResource("mesh_box_0p500_5p200_2p900")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerW_N"]
+shape = SubResource("shape_box_0p500_5p200_2p900")
+
+[node name="DinerW_WinNHdr" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.75, 3.825, -4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerW_WinNHdr"]
+mesh = SubResource("mesh_box_0p500_2p750_2p200")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerW_WinNHdr"]
+shape = SubResource("shape_box_0p500_2p750_2p200")
+
+[node name="DinerW_Mid" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.75, 2.6, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerW_Mid"]
+mesh = SubResource("mesh_box_0p500_5p200_5p800")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerW_Mid"]
+shape = SubResource("shape_box_0p500_5p200_5p800")
+
+[node name="DinerW_WinSHdr" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.75, 3.825, 4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerW_WinSHdr"]
+mesh = SubResource("mesh_box_0p500_2p750_2p200")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerW_WinSHdr"]
+shape = SubResource("shape_box_0p500_2p750_2p200")
+
+[node name="DinerW_S" type="StaticBody3D" parent="NavZones/NavDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.75, 2.6, 6.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavDiner/DinerW_S"]
+mesh = SubResource("mesh_box_0p500_5p200_2p900")
+surface_material_override/0 = SubResource("mat_wall_diner")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavDiner/DinerW_S"]
+shape = SubResource("shape_box_0p500_5p200_2p900")
+
+[node name="NavBank" type="NavigationRegion3D" parent="NavZones"]
+navigation_mesh = SubResource("navmesh_bank")
+navigation_layers = 4
+
+[node name="FloorBank" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -17.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/FloorBank"]
+mesh = SubResource("mesh_box_18p000_1p000_7p500")
+surface_material_override/0 = SubResource("mat_floor_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/FloorBank"]
+shape = SubResource("shape_box_18p000_1p000_7p500")
+
+[node name="BankWest" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.25, 2.6, -18.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankWest"]
+mesh = SubResource("mesh_box_0p500_5p200_7p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankWest"]
+shape = SubResource("shape_box_0p500_5p200_7p500")
+
+[node name="BankEast" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.25, 2.6, -18.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankEast"]
+mesh = SubResource("mesh_box_0p500_5p200_7p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankEast"]
+shape = SubResource("shape_box_0p500_5p200_7p500")
+
+[node name="BankRoof" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankRoof"]
+mesh = SubResource("mesh_box_19p000_0p400_8p000")
+surface_material_override/0 = SubResource("mat_roof")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankRoof"]
+shape = SubResource("shape_box_19p000_0p400_8p000")
+
+[node name="BankCounter" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, -18)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankCounter"]
+mesh = SubResource("mesh_box_7p200_1p150_1p000")
+surface_material_override/0 = SubResource("mat_counter")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankCounter"]
+shape = SubResource("shape_box_7p200_1p150_1p000")
+
+[node name="BankN_W" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.3, 2.6, -21.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankN_W"]
+mesh = SubResource("mesh_box_3p400_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankN_W"]
+shape = SubResource("shape_box_3p400_5p200_0p500")
+
+[node name="BankN_WinWHdr" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 3.825, -21.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankN_WinWHdr"]
+mesh = SubResource("mesh_box_2p200_2p750_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankN_WinWHdr"]
+shape = SubResource("shape_box_2p200_2p750_0p500")
+
+[node name="BankN_Mid" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, -21.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankN_Mid"]
+mesh = SubResource("mesh_box_6p800_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankN_Mid"]
+shape = SubResource("shape_box_6p800_5p200_0p500")
+
+[node name="BankN_WinEHdr" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 3.825, -21.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankN_WinEHdr"]
+mesh = SubResource("mesh_box_2p200_2p750_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankN_WinEHdr"]
+shape = SubResource("shape_box_2p200_2p750_0p500")
+
+[node name="BankN_E" type="StaticBody3D" parent="NavZones/NavBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.3, 2.6, -21.75)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavBank/BankN_E"]
+mesh = SubResource("mesh_box_3p400_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_bank")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavBank/BankN_E"]
+shape = SubResource("shape_box_3p400_5p200_0p500")
+
+[node name="NavPower" type="NavigationRegion3D" parent="NavZones"]
+navigation_mesh = SubResource("navmesh_power")
+navigation_layers = 8
+
+[node name="FloorPower" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, -0.5, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/FloorPower"]
+mesh = SubResource("mesh_box_8p000_1p000_16p000")
+surface_material_override/0 = SubResource("mat_floor_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/FloorPower"]
+shape = SubResource("shape_box_8p000_1p000_16p000")
+
+[node name="PowerNorth" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 2.6, -8.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerNorth"]
+mesh = SubResource("mesh_box_8p000_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerNorth"]
+shape = SubResource("shape_box_8p000_5p200_0p500")
+
+[node name="PowerSouth" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 2.6, 8.25)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerSouth"]
+mesh = SubResource("mesh_box_8p000_5p200_0p500")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerSouth"]
+shape = SubResource("shape_box_8p000_5p200_0p500")
+
+[node name="PowerRoof" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.75, 5.2, 0)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerRoof"]
+mesh = SubResource("mesh_box_8p500_0p400_17p000")
+surface_material_override/0 = SubResource("mat_roof")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerRoof"]
+shape = SubResource("shape_box_8p500_0p400_17p000")
+
+[node name="PowerGenerator" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, 0.8, 3.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerGenerator"]
+mesh = SubResource("mesh_box_2p200_1p600_2p200")
+surface_material_override/0 = SubResource("mat_generator")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerGenerator"]
+shape = SubResource("shape_box_2p200_1p600_2p200")
+
+[node name="PowerE_N" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.75, 2.6, -6.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerE_N"]
+mesh = SubResource("mesh_box_0p500_5p200_2p900")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerE_N"]
+shape = SubResource("shape_box_0p500_5p200_2p900")
+
+[node name="PowerE_WinNHdr" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.75, 3.825, -4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerE_WinNHdr"]
+mesh = SubResource("mesh_box_0p500_2p750_2p200")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerE_WinNHdr"]
+shape = SubResource("shape_box_0p500_2p750_2p200")
+
+[node name="PowerE_S" type="StaticBody3D" parent="NavZones/NavPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.75, 2.6, 2.55)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavPower/PowerE_S"]
+mesh = SubResource("mesh_box_0p500_5p200_10p900")
+surface_material_override/0 = SubResource("mat_wall_power")
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavPower/PowerE_S"]
+shape = SubResource("shape_box_0p500_5p200_10p900")
+
+[node name="NavLinks" type="Node3D" parent="."]
+
+[node name="LinkDiner" type="NavigationLink3D" parent="NavLinks"]
+enabled = false
+bidirectional = true
+navigation_layers = 2
+start_position = Vector3(-11.6, 0, 0)
+end_position = Vector3(-13.6, 0, 0)
+
+[node name="LinkBank" type="NavigationLink3D" parent="NavLinks"]
+enabled = false
+bidirectional = true
+navigation_layers = 4
+start_position = Vector3(0, 0, -13.1)
+end_position = Vector3(0, 0, -15.1)
+
+[node name="LinkPower" type="NavigationLink3D" parent="NavLinks"]
+enabled = false
+bidirectional = true
+navigation_layers = 8
+start_position = Vector3(11.6, 0, 0)
+end_position = Vector3(13.6, 0, 0)
+
+[node name="PoweredLights" type="Node3D" parent="."]
+
+[node name="LightDiner" type="OmniLight3D" parent="PoweredLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.6, 4.2, 0.0)
+light_color = Color(0.95, 0.28, 0.16, 1)
+light_energy = 0.28
+shadow_enabled = false
+omni_range = 14.0
+
+[node name="LightBank" type="OmniLight3D" parent="PoweredLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 4.2, -17.8)
+light_color = Color(0.95, 0.28, 0.16, 1)
+light_energy = 0.28
+shadow_enabled = false
+omni_range = 16.0
+
+[node name="LightPower" type="OmniLight3D" parent="PoweredLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.6, 4.2, 0.0)
+light_color = Color(0.95, 0.28, 0.16, 1)
+light_energy = 0.28
+shadow_enabled = false
+omni_range = 14.0
+
+[node name="LightPlazaOverhead" type="OmniLight3D" parent="PoweredLights"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0, 6.8, 0.0)
+light_color = Color(0.95, 0.28, 0.16, 1)
+light_energy = 0.28
+shadow_enabled = false
+omni_range = 20.0
 
 [node name="LavaHazards" type="Node3D" parent="."]
 
@@ -325,7 +1047,7 @@ surface_material_override/0 = SubResource("mat_lava")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("shape_lava")
 
-[node name="LavaGlowNorth" type="OmniLight3D" parent="LavaHazards/LavaNorth"]
+[node name="LavaGlow" type="OmniLight3D" parent="LavaHazards/LavaNorth"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 light_color = Color(1, 0.36, 0.08, 1)
 light_energy = 1.8
@@ -351,7 +1073,7 @@ surface_material_override/0 = SubResource("mat_lava")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
 shape = SubResource("shape_lava")
 
-[node name="LavaGlowSouth" type="OmniLight3D" parent="LavaHazards/LavaSouth"]
+[node name="LavaGlow" type="OmniLight3D" parent="LavaHazards/LavaSouth"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 light_color = Color(1, 0.36, 0.08, 1)
 light_energy = 1.8
@@ -361,28 +1083,97 @@ omni_range = 10.0
 [node name="Interactables" type="Node3D" parent="."]
 
 [node name="MP5WallBuy" parent="Interactables" instance=ExtResource("8_wallbuy")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.6, 1.45, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.4, 1.45, 4.8)
 weapon_data = ExtResource("3_mp5")
 buy_cost = 1000
 ammo_cost = 500
 
+[node name="Doors" type="Node3D" parent="Interactables"]
+
+[node name="DoorDiner" parent="Interactables/Doors" instance=ExtResource("19_door")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.75, 1.45, 0)
+door_label = "Diner / Bar"
+cost = 750
+target_zone = &"diner"
+nav_link_path = NodePath("../../../NavLinks/LinkDiner")
+
+[node name="DoorBank" parent="Interactables/Doors" instance=ExtResource("19_door")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, -14.25)
+door_label = "Bank / Vault"
+cost = 1000
+target_zone = &"bank"
+nav_link_path = NodePath("../../../NavLinks/LinkBank")
+
+[node name="DoorPower" parent="Interactables/Doors" instance=ExtResource("19_door")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.75, 1.45, 0)
+door_label = "Power / Juggernog"
+cost = 1000
+target_zone = &"power_room"
+nav_link_path = NodePath("../../../NavLinks/LinkPower")
+
+[node name="Barricades" type="Node3D" parent="Interactables"]
+
+[node name="WinPlazaS" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 19.75)
+zone_id = &"plaza"
+initial_planks = 6
+
+[node name="WinPlazaNW" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.75, 0, -11)
+zone_id = &"plaza"
+initial_planks = 6
+
+[node name="WinPlazaSE" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.75, 0, 13.5)
+zone_id = &"plaza"
+initial_planks = 6
+
+[node name="WinDinerN" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -20.75, 0, -4)
+zone_id = &"diner"
+initial_planks = 6
+
+[node name="WinDinerS" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -20.75, 0, 4)
+zone_id = &"diner"
+initial_planks = 6
+
+[node name="WinBankW" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0, -21.75)
+zone_id = &"bank"
+initial_planks = 6
+
+[node name="WinBankE" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 0, -21.75)
+zone_id = &"bank"
+initial_planks = 6
+
+[node name="WinPowerN" parent="Interactables/Barricades" instance=ExtResource("20_barricade")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20.75, 0, -4)
+zone_id = &"power_room"
+initial_planks = 6
+
+[node name="PowerSwitch" parent="Interactables" instance=ExtResource("21_power")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 20.38, 1.45, 0)
+powered_light_paths = Array[NodePath]([NodePath("../../PoweredLights/LightDiner"), NodePath("../../PoweredLights/LightBank"), NodePath("../../PoweredLights/LightPower"), NodePath("../../PoweredLights/LightPlazaOverhead")])
+
 [node name="SignDiner" type="Label3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.55, 4.9, 0)
-text = "DINER / BAR (M2)"
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -12.45, 4.15, 0)
+text = "DINER / BAR"
 font_size = 56
 outline_size = 10
 modulate = Color(1, 0.72, 0.36, 1)
 
 [node name="SignPower" type="Label3D" parent="."]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.55, 4.9, 0)
-text = "POWER / JUGG (M2)"
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 12.45, 4.15, 0)
+text = "POWER / JUGG"
 font_size = 56
 outline_size = 10
 modulate = Color(0.7, 0.92, 0.88, 1)
 
 [node name="SignBank" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.1, -13.95)
-text = "BANK / VAULT (M2)"
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.15, -13.95)
+text = "BANK / VAULT"
 font_size = 56
 outline_size = 10
 modulate = Color(0.95, 0.92, 0.84, 1)
@@ -390,31 +1181,8 @@ modulate = Color(0.95, 0.92, 0.84, 1)
 [node name="PlayerSpawn" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 14.5)
 
-[node name="ZombieSpawns" type="Node3D" parent="."]
-
-[node name="Spawn01" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.1, -14.5)
-
-[node name="Spawn02" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.1, -14.5)
-
-[node name="Spawn03" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 0.1, 14.5)
-
-[node name="Spawn04" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 0.1, 14.5)
-
-[node name="Spawn05" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.0, 0.1, -10.0)
-
-[node name="Spawn06" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.0, 0.1, -10.0)
-
-[node name="Spawn07" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0.1, 19.0)
-
-[node name="Spawn08" type="Marker3D" parent="ZombieSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0.1, 19.0)
+[node name="ZoneManager" type="Node" parent="."]
+script = ExtResource("18_zonemgr")
 
 [node name="PoolManager" type="Node" parent="."]
 script = ExtResource("10_pool")
