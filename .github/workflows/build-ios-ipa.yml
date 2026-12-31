@@ -104,6 +104,33 @@ jobs:
           "${GODOT}" --version
           "${GODOT}" --headless --path . --import --quit
 
+      - name: Select Xcode 26 (iOS 26 SDK)
+        run: |
+          XCODE_APP="$(python3 - <<'PY'
+          import glob, os, re, sys
+          seen = set()
+          candidates = []
+          for p in glob.glob("/Applications/Xcode_26*.app"):
+              real = os.path.realpath(p)
+              if real in seen or not os.path.isdir(os.path.join(real, "Contents/Developer")):
+                  continue
+              seen.add(real)
+              m = re.search(r"Xcode_(\d+(?:\.\d+)*)\.app$", os.path.basename(real))
+              if m:
+                  ver = tuple(int(x) for x in m.group(1).split("."))
+                  candidates.append((ver, real))
+          if not candidates:
+              sys.stderr.write("No Xcode 26.x installation found under /Applications/Xcode_26*.app\n")
+              sys.exit(1)
+          candidates.sort(key=lambda item: item[0])
+          print(candidates[-1][1])
+          PY
+          )"
+          echo "Selected Xcode: ${XCODE_APP}"
+          sudo xcode-select -s "${XCODE_APP}/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
       - name: Export iOS Xcode project
         run: |
           GODOT="${HOME}/godot-bin/${GODOT_VERSION}/Godot.app/Contents/MacOS/Godot"
