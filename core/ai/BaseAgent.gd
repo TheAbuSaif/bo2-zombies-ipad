@@ -23,7 +23,7 @@ var _hitbox_rids: Array[RID] = []
 func _ready() -> void:
 	add_to_group(&"enemies")
 	collision_layer = 4
-	collision_mask = 7
+	collision_mask = 3
 	_cache_hitbox_rids(self)
 
 
@@ -79,7 +79,7 @@ func recompute_nav_target() -> void:
 	nav_agent.target_position = target_node.global_position
 
 
-func step_navigation_movement(delta: float, speed_override: float = -1.0) -> void:
+func step_navigation_movement(delta: float, speed_override: float = -1.0, extra_horiz_vel: Vector3 = Vector3.ZERO) -> void:
 	var speed: float = speed_override if speed_override >= 0.0 else move_speed
 	var desired_dir := Vector3.ZERO
 
@@ -94,8 +94,14 @@ func step_navigation_movement(delta: float, speed_override: float = -1.0) -> voi
 		if to_steer.length_squared() > 0.01:
 			desired_dir = to_steer.normalized()
 
-	velocity.x = desired_dir.x * speed
-	velocity.z = desired_dir.z * speed
+	var combined_horiz := desired_dir * speed + Vector3(extra_horiz_vel.x, 0.0, extra_horiz_vel.z)
+	var max_horiz_speed: float = maxf(speed * 1.15, speed + 0.5)
+	if combined_horiz.length() > max_horiz_speed:
+		combined_horiz = combined_horiz.normalized() * max_horiz_speed
+
+	velocity.x = combined_horiz.x
+	velocity.z = combined_horiz.z
+	velocity.y = minf(velocity.y, 0.0)
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 	elif velocity.y < 0.0:
@@ -106,3 +112,4 @@ func step_navigation_movement(delta: float, speed_override: float = -1.0) -> voi
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * turn_speed, 0.0, 1.0))
 
 	move_and_slide()
+	velocity.y = minf(velocity.y, 0.0)

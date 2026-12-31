@@ -13,6 +13,7 @@ signal regen_completed()
 @export var regen_delay: float = 4.0
 @export var regen_rate: float = 45.0
 @export var is_player_health: bool = false
+@export var hit_invuln_duration: float = 0.0
 @export var owner_entity: Node = null
 
 var current_health: float = 100.0
@@ -20,6 +21,7 @@ var is_dead: bool = false
 var lethal_intercept: Callable = Callable()
 var _time_since_damage: float = 999.0
 var _is_regenerating: bool = false
+var _hit_invuln_timer: float = 0.0
 
 
 func _ready() -> void:
@@ -35,6 +37,7 @@ func reset_health(new_max: float = -1.0) -> void:
 	is_dead = false
 	_time_since_damage = 999.0
 	_is_regenerating = false
+	_hit_invuln_timer = 0.0
 	health_changed.emit(current_health, max_health)
 	if is_player_health:
 		EventBus.player_health_changed.emit(current_health, max_health)
@@ -57,10 +60,17 @@ func set_max_health(new_max: float, heal_delta: bool = true) -> void:
 func apply_damage(event: DamageEvent) -> bool:
 	if is_dead or event == null or event.amount <= 0.0:
 		return false
+	if hit_invuln_duration > 0.0 and _hit_invuln_timer > 0.0:
+		return false
 
 	current_health = maxf(current_health - event.amount, 0.0)
 	_time_since_damage = 0.0
 	_is_regenerating = false
+	if hit_invuln_duration > 0.0:
+		if event.damage_type == &"lava":
+			_hit_invuln_timer = minf(hit_invuln_duration, 0.45)
+		else:
+			_hit_invuln_timer = hit_invuln_duration
 
 	damaged.emit(event, current_health, max_health)
 	health_changed.emit(current_health, max_health)
@@ -93,6 +103,8 @@ func apply_damage(event: DamageEvent) -> bool:
 
 
 func _process(delta: float) -> void:
+	if _hit_invuln_timer > 0.0:
+		_hit_invuln_timer = maxf(_hit_invuln_timer - delta, 0.0)
 	if not regen_enabled or is_dead or current_health >= max_health:
 		_is_regenerating = false
 		return

@@ -57,6 +57,7 @@ regen_enabled = true
 regen_delay = 4.0
 regen_rate = 45.0
 is_player_health = true
+hit_invuln_duration = 0.6
 
 [node name="WeaponManager" type="Node" parent="."]
 script = ExtResource("6_wm")

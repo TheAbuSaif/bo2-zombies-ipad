@@ -3,10 +3,10 @@ extends BaseAgent
 ## Pooled BO2 Zombie enemy extending core BaseAgent.
 ## Supports barricade approach/tear/vault flow and drop-in Mixamo Skeleton3D via MixamoRigAdapter.
 
-@export var attack_damage: float = 50.0
+@export var attack_damage: float = 34.0
 @export var attack_range: float = 1.70
-@export var attack_windup_sec: float = 0.36
-@export var attack_cooldown_sec: float = 1.15
+@export var attack_windup_sec: float = 0.42
+@export var attack_cooldown_sec: float = 1.30
 @export var death_duration_sec: float = 1.05
 @export var barricade_tear_interval_sec: float = 1.15
 @export var vault_duration_sec: float = 0.65
@@ -172,6 +172,30 @@ func _face_world_pos(world_pos: Vector3, delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, target_yaw, clampf(delta * turn_speed, 0.0, 1.0))
 
 
+func _compute_horde_separation() -> Vector3:
+	const SEP_RADIUS: float = 0.78
+	const SEP_RADIUS_SQ: float = SEP_RADIUS * SEP_RADIUS
+	const MAX_SEP_SPEED: float = 1.9
+	var push := Vector3.ZERO
+	var my_pos: Vector3 = global_position
+	for node: Node in get_tree().get_nodes_in_group(&"zombies"):
+		if node == self or not (node is ZombieAgent):
+			continue
+		var peer: ZombieAgent = node as ZombieAgent
+		if not peer.is_active or peer._is_vaulting or peer.state_machine.current_state_id == &"dead":
+			continue
+		var diff: Vector3 = my_pos - peer.global_position
+		diff.y = 0.0
+		var dist_sq: float = diff.length_squared()
+		if dist_sq > 0.0001 and dist_sq < SEP_RADIUS_SQ:
+			var dist: float = sqrt(dist_sq)
+			var strength: float = (SEP_RADIUS - dist) / SEP_RADIUS
+			push += (diff / dist) * (strength * MAX_SEP_SPEED)
+	if push.length() > MAX_SEP_SPEED:
+		push = push.normalized() * MAX_SEP_SPEED
+	return push
+
+
 func _try_deal_attack_damage() -> void:
 	if target_node == null or not is_instance_valid(target_node):
 		return
@@ -326,7 +350,7 @@ class _ChaseState extends AIState:
 		if z._attack_cooldown <= 0.0 and z._distance_to_target_horiz() <= z.attack_range:
 			state_machine.transition_to(&"attack")
 			return
-		z.step_navigation_movement(delta)
+		z.step_navigation_movement(delta, -1.0, z._compute_horde_separation())
 		if z.rig_adapter != null:
 			z.rig_adapter.update_pose(delta, z.move_speed)
 
@@ -348,7 +372,7 @@ class _AttackState extends AIState:
 			return
 		_timer += delta
 		# Slow step during windup while facing player.
-		z.step_navigation_movement(delta, z.move_speed * 0.25)
+		z.step_navigation_movement(delta, z.move_speed * 0.25, z._compute_horde_separation() * 0.35)
 		if z.rig_adapter != null:
 			z.rig_adapter.update_pose(delta, z.move_speed)
 		if not _struck and _timer >= z.attack_windup_sec:

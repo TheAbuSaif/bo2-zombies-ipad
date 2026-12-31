@@ -130,7 +130,7 @@ func _try_spawn_one() -> void:
 		_nav_controller,
 		_pool_manager,
 		barricade,
-		_zone_manager.unlocked_nav_layers
+		1
 	)
 	remaining_to_spawn -= 1
 	alive_count += 1

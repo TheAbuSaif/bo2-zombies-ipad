@@ -66,7 +66,7 @@ func unlock_zone(zone_id: StringName) -> void:
 	for node: Node in get_tree().get_nodes_in_group(&"zombies"):
 		var nav_agent: NavigationAgent3D = node.get_node_or_null("NavigationAgent3D") as NavigationAgent3D
 		if nav_agent != null:
-			nav_agent.navigation_layers = unlocked_nav_layers
+			nav_agent.navigation_layers = 1
 	zone_unlocked.emit(zone_id, unlocked_nav_layers)
 
 

@@ -54,7 +54,8 @@ size = Vector3(0.16, 0.72, 0.18)
 
 [node name="ZombieAgent" type="CharacterBody3D"]
 collision_layer = 4
-collision_mask = 7
+collision_mask = 3
+floor_max_angle = 0.610865
 script = ExtResource("1_zombie")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
