@@ -102,6 +102,8 @@ func bind_player(player: FPSController) -> void:
 
 
 func set_capture_prompt_visible(show_prompt: bool) -> void:
+	if not show_prompt and _capture_btn != null:
+		_capture_btn.release_focus()
 	_capture_prompt.visible = show_prompt
 
 

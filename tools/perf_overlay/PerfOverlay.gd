@@ -102,9 +102,18 @@ func _refresh_text() -> void:
 		native_size.x,
 		native_size.y,
 	])
-	lines.append("Backend: %s / Mobile  |  Draws: %d  |  Prims: %d" % [
+	var backend_line: String = "Backend: %s / Mobile  |  Draws: %d  |  Prims: %d" % [
 		_driver_name, draw_calls, primitives
-	])
+	]
+	if GameSettings.has_ios_mouse_lock():
+		backend_line += "  |  Lock: OS=%s Req=%s Mouse=%s" % [
+			"YES" if GameSettings.is_pointer_locked() else "NO",
+			"YES" if GameSettings.is_pointer_lock_requested() else "NO",
+			"YES" if GameSettings.is_external_mouse_connected() else "NO",
+		]
+	elif OS.get_name() == "iOS":
+		backend_line += "  |  GCMouseLock: OFF"
+	lines.append(backend_line)
 	lines.append("[color=%s]RAM: %.1f MB  |  VRAM: %.1f MB  |  Est: %.1f / %.0f MB[/color]" % [
 		mem_color, ram_mb, vram_mb, total_mb, GameSettings.RAM_HARD_CEILING_MB
 	])

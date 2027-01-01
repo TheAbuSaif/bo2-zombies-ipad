@@ -61,6 +61,11 @@ func set_pointer_locked(locked: bool) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if locked else Input.MOUSE_MODE_VISIBLE
 
 
+func reassert_pointer_lock() -> void:
+	if has_ios_mouse_lock():
+		_ios_mouse_lock.call(&"reassert_pointer_lock")
+
+
 func is_pointer_locked() -> bool:
 	if has_ios_mouse_lock():
 		return bool(_ios_mouse_lock.call(&"is_pointer_locked"))
