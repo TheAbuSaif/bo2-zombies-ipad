@@ -33,12 +33,22 @@ var _repair_progress: float = 0.0
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"barricade_windows")
+	add_to_group(&"proximity_hold_interactables")
 	_plank_meshes.clear()
 	if _planks_root != null:
 		for child: Node in _planks_root.get_children():
 			if child is MeshInstance3D:
 				_plank_meshes.append(child as MeshInstance3D)
 	reset_barricade()
+
+
+func can_proximity_interact(actor: Node) -> bool:
+	if planks_remaining >= MAX_PLANKS or not (actor is Node3D):
+		return false
+	var local_pos: Vector3 = to_local((actor as Node3D).global_position)
+	if local_pos.z < -0.20 or absf(local_pos.y) > 1.6:
+		return false
+	return Vector2(local_pos.x, local_pos.z).length() <= 2.75
 
 
 func reset_barricade() -> void:

@@ -107,6 +107,19 @@ func _process(delta: float) -> void:
 		_spawn_timer = wave_config.spawn_interval_sec * rate_scale
 
 
+var insta_kill_active: bool = false
+
+
+func get_active_zombies() -> Array[ZombieAgent]:
+	var result: Array[ZombieAgent] = []
+	for node: Node in get_tree().get_nodes_in_group(&"zombies"):
+		if node is ZombieAgent:
+			var z: ZombieAgent = node as ZombieAgent
+			if z.is_active and z.state_machine.current_state_id != &"dead":
+				result.append(z)
+	return result
+
+
 func _try_spawn_one() -> void:
 	if _zone_manager == null:
 		return
@@ -119,8 +132,7 @@ func _try_spawn_one() -> void:
 	var zombie: ZombieAgent = node as ZombieAgent
 	var barricade: BarricadeWindow = _pick_barricade(barricades)
 	var hp: float = wave_config.get_health_for_round(current_round)
-	var spd_range: Vector2 = wave_config.get_speed_range_for_round(current_round)
-	var speed: float = randf_range(spd_range.x, spd_range.y)
+	var speed: float = wave_config.roll_speed_for_round(current_round)
 
 	zombie.spawn_zombie(
 		barricade.get_spawn_position(),
@@ -132,6 +144,8 @@ func _try_spawn_one() -> void:
 		barricade,
 		1
 	)
+	if zombie.health_component != null:
+		zombie.health_component.damage_taken_multiplier = 1000.0 if insta_kill_active else 1.0
 	remaining_to_spawn -= 1
 	alive_count += 1
 	zombies_remaining_changed.emit(remaining_to_spawn + alive_count)

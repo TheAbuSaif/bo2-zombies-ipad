@@ -239,6 +239,62 @@ func take_active_weapon() -> Dictionary:
 	return removed
 
 
+func save_loadout_snapshot() -> Dictionary:
+	var saved_slots: Array[Dictionary] = []
+	for s: Dictionary in slots:
+		saved_slots.append({
+			"data": s["data"],
+			"mag": int(s["mag"]),
+			"reserve": int(s["reserve"]),
+		})
+	return {
+		"slots": saved_slots,
+		"active_slot": active_slot,
+	}
+
+
+func restore_loadout_snapshot(snap: Dictionary) -> void:
+	if snap.is_empty():
+		return
+	cancel_reload()
+	slots.clear()
+	var saved_slots: Array = snap.get("slots", [])
+	for s: Variant in saved_slots:
+		if s is Dictionary:
+			var d: Dictionary = s as Dictionary
+			slots.append({
+				"data": d["data"],
+				"mag": int(d["mag"]),
+				"reserve": int(d["reserve"]),
+			})
+	active_slot = clampi(int(snap.get("active_slot", 0)), 0, max(slots.size() - 1, 0))
+	ads_alpha = 0.0
+	_is_ads = false
+	_recoil.reset()
+	_rebuild_viewmodel()
+	_emit_active_state()
+
+
+func equip_temporary_weapon(data: WeaponData) -> void:
+	if data == null:
+		return
+	cancel_reload()
+	_cooking_frag = false
+	EventBus.frag_cook_changed.emit(false, 0.0)
+	slots.clear()
+	slots.append({
+		"data": data,
+		"mag": data.mag_size,
+		"reserve": data.max_reserve,
+	})
+	active_slot = 0
+	ads_alpha = 0.0
+	_is_ads = false
+	_recoil.reset()
+	_rebuild_viewmodel()
+	_emit_active_state()
+
+
 func cancel_reload() -> void:
 	if _reloading:
 		_reloading = false

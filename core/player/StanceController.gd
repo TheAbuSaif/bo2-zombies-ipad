@@ -25,6 +25,7 @@ const DIVE_LAND_RECOVERY_SEC: float = 0.30
 const HEIGHT_LERP_SPEED: float = 13.0
 
 var stance: Stance = Stance.STANDING
+var is_locked_prone: bool = false
 var _body: CharacterBody3D = null
 var _collider: CollisionShape3D = null
 var _capsule: CapsuleShape3D = null
@@ -45,6 +46,7 @@ func setup(body: CharacterBody3D, collider: CollisionShape3D, headroom_cast: Sha
 
 func reset() -> void:
 	stance = Stance.STANDING
+	is_locked_prone = false
 	_dive_recovery_timer = 0.0
 	_dive_air_started = false
 	if _capsule != null:
@@ -53,6 +55,19 @@ func reset() -> void:
 	if _camera_rig != null:
 		_camera_rig.base_eye_height = EYE_STANDING
 	_emit_stance()
+
+
+func set_locked_prone(locked: bool) -> void:
+	is_locked_prone = locked
+	if locked:
+		stance = Stance.PRONE
+		_dive_recovery_timer = 0.0
+		_dive_air_started = false
+		_emit_stance()
+	else:
+		if not try_stand_up():
+			stance = Stance.CROUCHING if can_stand_to(HEIGHT_CROUCH) else Stance.PRONE
+			_emit_stance()
 
 
 func get_speed_multiplier() -> float:
@@ -113,6 +128,8 @@ func trigger_dolphin_dive(forward_dir: Vector3) -> Vector3:
 
 
 func try_stand_up() -> bool:
+	if is_locked_prone:
+		return false
 	if stance == Stance.STANDING:
 		return true
 	if stance == Stance.DOLPHIN_DIVE:
@@ -128,7 +145,9 @@ func physics_update(delta: float, is_on_floor: bool, input: InputHandler) -> voi
 	if _dive_recovery_timer > 0.0:
 		_dive_recovery_timer = maxf(_dive_recovery_timer - delta, 0.0)
 
-	if stance == Stance.DOLPHIN_DIVE:
+	if is_locked_prone:
+		stance = Stance.PRONE
+	elif stance == Stance.DOLPHIN_DIVE:
 		if not is_on_floor:
 			_dive_air_started = true
 		elif _dive_air_started:

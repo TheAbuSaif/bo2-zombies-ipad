@@ -373,8 +373,19 @@ func update_pose(delta: float, move_speed: float) -> void:
 
 		&"crawl":
 			_anim_phase += delta * 3.8
-			_visual_rig.position = _base_rig_pos + Vector3(0.0, -0.58, 0.0)
-			_visual_rig.rotation = Vector3(deg_to_rad(-62.0), sin(_anim_phase) * deg_to_rad(5.0), 0.0)
+			_visual_rig.position = _base_rig_pos
+			_visual_rig.rotation = Vector3(0.0, sin(_anim_phase) * deg_to_rad(5.0), 0.0)
+			if _head_anchor != null:
+				_head_anchor.position = Vector3(0.0, 0.50, -0.34)
+			if _torso_anchor != null:
+				_torso_anchor.position = Vector3(0.0, 0.42, 0.0)
+				_torso_anchor.rotation = Vector3(deg_to_rad(-72.0), 0.0, 0.0)
+			if _limb_anchor != null:
+				_limb_anchor.position = Vector3(0.0, 0.24, 0.34)
+			if _arm_l != null:
+				_arm_l.rotation.x = deg_to_rad(18.0 + sin(_anim_phase) * 26.0)
+			if _arm_r != null:
+				_arm_r.rotation.x = deg_to_rad(18.0 - sin(_anim_phase) * 26.0)
 
 		&"swipe":
 			_anim_phase += delta * 10.5

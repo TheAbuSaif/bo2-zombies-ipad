@@ -24,10 +24,12 @@ extends CharacterBody3D
 @onready var _headroom_cast: ShapeCast3D = $HeadroomCast
 
 var is_sprinting: bool = false
+var is_downed: bool = false
 var controls_enabled: bool = true
 
 var _sprint_recovery_timer: float = 0.0
 var _last_interact_prompt: String = ""
+var _active_hold_target: Node3D = null
 var _last_look_delta: Vector2 = Vector2.ZERO
 var _was_grounded: bool = true
 var _prev_vertical_vel: float = 0.0
@@ -49,10 +51,21 @@ func setup_world(pool_manager: PoolManager) -> void:
 	weapon_manager.setup(camera_rig.camera, camera_rig.viewmodel_mount, self, pool_manager)
 
 
+func set_downed_state(downed: bool) -> void:
+	is_downed = downed
+	if downed:
+		is_sprinting = false
+		_active_hold_target = null
+		_set_interact_prompt("")
+	stance_controller.set_locked_prone(downed)
+
+
 func reset_player(spawn_xform: Transform3D, starter_weapon: WeaponData) -> void:
 	global_transform = spawn_xform
 	velocity = Vector3.ZERO
 	is_sprinting = false
+	is_downed = false
+	_active_hold_target = null
 	_sprint_recovery_timer = 0.0
 	_was_grounded = true
 	_prev_vertical_vel = 0.0
@@ -124,7 +137,7 @@ func _physics_process(delta: float) -> void:
 	input_handler.is_sprinting_on_ground = is_sprinting and grounded
 
 	# Handle Jump (also stands up from crouch/prone if headroom clear).
-	if input_handler.jump_just_pressed and grounded and not stance_controller.is_diving():
+	if not is_downed and input_handler.jump_just_pressed and grounded and not stance_controller.is_diving():
 		if stance_controller.stance != StanceController.Stance.STANDING:
 			stance_controller.try_stand_up()
 		else:
@@ -132,7 +145,7 @@ func _physics_process(delta: float) -> void:
 			grounded = false
 
 	# Handle Dolphin Dive trigger (hold crouch while sprinting on ground).
-	if input_handler.dolphin_dive_triggered and is_sprinting and grounded:
+	if not is_downed and input_handler.dolphin_dive_triggered and is_sprinting and grounded:
 		is_sprinting = false
 		weapon_manager.cancel_reload()
 		var forward_dir: Vector3 = -global_basis.z
@@ -144,7 +157,8 @@ func _physics_process(delta: float) -> void:
 
 	# Sprint evaluation (BO2 rules: forward movement, standing, no ADS, no reload, no melee).
 	var wants_sprint: bool = (
-		input_handler.sprint_held
+		not is_downed
+		and input_handler.sprint_held
 		and input_handler.move_input.y > 0.35
 		and not input_handler.ads_held
 		and not weapon_manager.is_reloading()
@@ -214,14 +228,14 @@ func _physics_process(delta: float) -> void:
 
 	# Weapons & Quick-Knife melee.
 	var can_act: bool = stance_controller.can_fire_or_reload() and not melee_controller.is_meleeing()
-	if input_handler.melee_just_pressed and not stance_controller.is_diving():
+	if not is_downed and input_handler.melee_just_pressed and not stance_controller.is_diving():
 		weapon_manager.cancel_reload()
 		melee_controller.try_melee(camera_rig.camera, self, input_handler.move_input)
 	else:
 		var can_fire_now: bool = can_act and not is_sprinting and _sprint_recovery_timer <= 0.0
 		weapon_manager.physics_update(delta, input_handler, can_fire_now, can_act)
 
-	# Interact raycast ([F]).
+	# Interact raycast ([F]) + look-away proximity hold repair.
 	_update_interaction(delta)
 
 	# Clear latched one-shot triggers after physics consumption.
@@ -229,8 +243,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_interaction(delta: float) -> void:
+	if is_downed:
+		_active_hold_target = null
+		_set_interact_prompt("")
+		return
 	if camera_rig.camera == null or get_world_3d() == null:
 		return
+
 	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
 	var origin: Vector3 = camera_rig.camera.global_position
 	var forward: Vector3 = -camera_rig.camera.global_basis.z
@@ -240,20 +259,63 @@ func _update_interaction(delta: float) -> void:
 	query.exclude = [get_rid()]
 
 	var hit: Dictionary = space_state.intersect_ray(query)
-	var prompt: String = ""
-	var target: Object = null
+	var ray_target: Object = null
+	var ray_prompt: String = ""
 	if not hit.is_empty():
 		var col: Object = hit.get("collider", null)
 		if col != null and col.has_method(&"get_interact_prompt"):
-			target = col
-			prompt = String(col.call(&"get_interact_prompt", self))
+			ray_target = col
+			ray_prompt = String(col.call(&"get_interact_prompt", self))
 
-	_set_interact_prompt(prompt)
+	# Continue holding an active repair target even when looking away, while nearby.
+	if input_handler.interact_held and _active_hold_target != null and is_instance_valid(_active_hold_target):
+		if global_position.distance_to(_active_hold_target.global_position) <= 3.05:
+			var hold_prompt: String = String(_active_hold_target.call(&"get_interact_prompt", self))
+			if not hold_prompt.is_empty():
+				_set_interact_prompt(hold_prompt)
+				_active_hold_target.call(&"interact_hold", self, delta)
+				return
+		_active_hold_target = null
+	elif not input_handler.interact_held:
+		_active_hold_target = null
 
-	if target != null and input_handler.interact_just_pressed and target.has_method(&"interact"):
-		target.call(&"interact", self)
-	if target != null and input_handler.interact_held and target.has_method(&"interact_hold"):
-		target.call(&"interact_hold", self, delta)
+	if ray_target != null:
+		_set_interact_prompt(ray_prompt)
+		if input_handler.interact_just_pressed and ray_target.has_method(&"interact"):
+			ray_target.call(&"interact", self)
+		if input_handler.interact_held and ray_target.has_method(&"interact_hold") and not ray_prompt.is_empty():
+			if ray_target is Node3D and (ray_target as Node3D).is_in_group(&"proximity_hold_interactables"):
+				_active_hold_target = ray_target as Node3D
+			ray_target.call(&"interact_hold", self, delta)
+		return
+
+	# Proximity hold fallback (e.g., repairing a nearby barricade while looking sideways/back).
+	var prox_target: Node3D = _find_nearest_proximity_hold_target()
+	if prox_target != null:
+		var prox_prompt: String = String(prox_target.call(&"get_interact_prompt", self))
+		_set_interact_prompt(prox_prompt)
+		if input_handler.interact_held and not prox_prompt.is_empty():
+			_active_hold_target = prox_target
+			prox_target.call(&"interact_hold", self, delta)
+		return
+
+	_set_interact_prompt("")
+
+
+func _find_nearest_proximity_hold_target() -> Node3D:
+	var best: Node3D = null
+	var best_dist: float = 999.0
+	for node: Node in get_tree().get_nodes_in_group(&"proximity_hold_interactables"):
+		if not (node is Node3D):
+			continue
+		var n3: Node3D = node as Node3D
+		if not n3.has_method(&"can_proximity_interact") or not bool(n3.call(&"can_proximity_interact", self)):
+			continue
+		var d: float = global_position.distance_to(n3.global_position)
+		if d < best_dist:
+			best_dist = d
+			best = n3
+	return best
 
 
 func _set_interact_prompt(prompt: String) -> void:

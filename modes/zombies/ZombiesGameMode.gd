@@ -12,12 +12,17 @@ extends Node3D
 @export var mustang_grenade_scene: PackedScene = null
 @export var frag_grenade_scene: PackedScene = null
 @export var explosion_vfx_scene: PackedScene = null
+@export var powerup_pickup_scene: PackedScene = null
 
 @onready var _nav_zones: Node3D = $NavZones
 @onready var _player_spawn: Marker3D = $PlayerSpawn
 @onready var _zone_manager: ZoneManager = $ZoneManager
 @onready var _box_manager: MysteryBoxManager = $MysteryBoxManager
+@onready var _perk_manager: PerkManager = $PerkManager
+@onready var _powerup_manager: PowerUpManager = $PowerUpManager
 @onready var _pack_a_punch: PackAPunch = $Interactables/PackAPunch
+@onready var _lava_north: HazardZone = $LavaHazards/LavaNorth
+@onready var _lava_south: HazardZone = $LavaHazards/LavaSouth
 @onready var _pool_manager: PoolManager = $PoolManager
 @onready var _nav_controller: StaggeredNavController = $StaggeredNavController
 @onready var _points_manager: PointsManager = $PointsManager
@@ -56,11 +61,15 @@ func _ready() -> void:
 		_pool_manager.register_pool(&"frag_grenade", frag_grenade_scene, 8)
 	if explosion_vfx_scene != null:
 		_pool_manager.register_pool(&"explosion_vfx", explosion_vfx_scene, 12)
+	if powerup_pickup_scene != null:
+		_pool_manager.register_pool(&"powerup_pickup", powerup_pickup_scene, 6)
 
 	_player.setup_world(_pool_manager)
 	_base_hud.bind_player(_player)
 	_zone_manager.refresh_barricades()
 	_wave_director.setup(_pool_manager, _nav_controller, _player, _zone_manager)
+	_perk_manager.setup(_player, _wave_director)
+	_powerup_manager.setup(_pool_manager, _player, _points_manager, _wave_director, _box_manager)
 
 	# Wire signals.
 	_player.input_handler.pointer_lock_changed.connect(_on_pointer_lock_changed)
@@ -75,6 +84,16 @@ func _ready() -> void:
 	_zone_manager.power_state_changed.connect(_on_power_state_changed)
 	_box_manager.box_relocated.connect(_on_box_relocated)
 	_pack_a_punch.weapon_upgraded.connect(_on_weapon_upgraded)
+	_perk_manager.perks_changed.connect(_on_perks_changed)
+	_perk_manager.revive_state_changed.connect(_on_revive_state_changed)
+	_perk_manager.perk_purchased.connect(_on_perk_purchased)
+	_powerup_manager.powerup_collected.connect(_on_powerup_collected)
+	_powerup_manager.nuke_triggered.connect(_on_nuke_triggered)
+	_powerup_manager.active_timers_changed.connect(_on_powerup_timers_changed)
+	if _lava_north != null:
+		_lava_north.entity_entered_hazard.connect(_on_lava_entity_entered)
+	if _lava_south != null:
+		_lava_south.entity_entered_hazard.connect(_on_lava_entity_entered)
 	_wave_director.round_started.connect(_on_round_started)
 	_wave_director.zombies_remaining_changed.connect(_on_zombies_remaining_changed)
 
@@ -109,6 +128,8 @@ func _reset_match_state() -> void:
 	_box_manager.reset()
 	_pack_a_punch.reset_machine()
 	_points_manager.reset()
+	_perk_manager.reset()
+	_powerup_manager.reset()
 	_zombies_hud.reset_ui()
 	_player.reset_player(_player_spawn.global_transform, starter_weapon)
 
@@ -176,8 +197,39 @@ func _on_weapon_upgraded(display_name: String) -> void:
 	_zombies_hud.show_banner("UPGRADED: %s" % display_name.to_upper(), Color(0.32, 1.0, 0.92, 1.0), 2.6)
 
 
+func _on_perks_changed(owned: Array[PerkData]) -> void:
+	_zombies_hud.update_perks(owned)
+
+
+func _on_revive_state_changed(is_downed: bool, progress: float) -> void:
+	_zombies_hud.update_revive_state(is_downed, progress)
+
+
+func _on_perk_purchased(perk: PerkData) -> void:
+	if perk != null:
+		_zombies_hud.show_banner("%s!" % perk.display_name.to_upper(), perk.badge_color, 2.0)
+
+
+func _on_powerup_collected(_type: int, display_name: String, color: Color) -> void:
+	_zombies_hud.show_banner(display_name, color, 2.2)
+
+
+func _on_nuke_triggered() -> void:
+	_zombies_hud.trigger_nuke_flash()
+
+
+func _on_powerup_timers_changed(timers: Dictionary) -> void:
+	_zombies_hud.update_powerup_timers(timers)
+
+
+func _on_lava_entity_entered(entity: Node, _hazard_type: StringName) -> void:
+	if entity is ZombieAgent:
+		(entity as ZombieAgent).ignite_from_lava()
+
+
 func _on_round_started(round_num: int) -> void:
 	_points_manager.on_round_started(round_num)
+	_powerup_manager.on_round_started(round_num)
 	_zombies_hud.set_round(round_num)
 	if round_num > 1:
 		_player.weapon_manager.add_frags(2)
@@ -200,16 +252,20 @@ func _on_entity_killed(entity: Node, damage_event: RefCounted) -> void:
 		return
 	_kills += 1
 	var ev: DamageEvent = damage_event as DamageEvent
-	if ev != null:
-		if ev.damage_type == &"melee":
-			_points_manager.add_points(PointsManager.MELEE_KILL_POINTS, &"melee_kill")
-		elif ev.is_headshot:
-			_headshots += 1
-			_points_manager.add_points(PointsManager.HEADSHOT_KILL_POINTS, &"headshot_kill")
+	var is_nuke_kill: bool = ev != null and ev.damage_type == &"nuke"
+	if not is_nuke_kill:
+		if ev != null:
+			if ev.damage_type == &"melee":
+				_points_manager.add_points(PointsManager.MELEE_KILL_POINTS, &"melee_kill")
+			elif ev.is_headshot:
+				_headshots += 1
+				_points_manager.add_points(PointsManager.HEADSHOT_KILL_POINTS, &"headshot_kill")
+			else:
+				_points_manager.add_points(PointsManager.BODY_KILL_POINTS, &"body_kill")
 		else:
 			_points_manager.add_points(PointsManager.BODY_KILL_POINTS, &"body_kill")
-	else:
-		_points_manager.add_points(PointsManager.BODY_KILL_POINTS, &"body_kill")
+		if entity is Node3D:
+			_powerup_manager.on_zombie_killed((entity as Node3D).global_position, false)
 	_wave_director.notify_zombie_killed()
 
 

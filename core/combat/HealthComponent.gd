@@ -18,6 +18,7 @@ signal regen_completed()
 
 var current_health: float = 100.0
 var is_dead: bool = false
+var damage_taken_multiplier: float = 1.0
 var lethal_intercept: Callable = Callable()
 var _time_since_damage: float = 999.0
 var _is_regenerating: bool = false
@@ -35,6 +36,7 @@ func reset_health(new_max: float = -1.0) -> void:
 		max_health = new_max
 	current_health = max_health
 	is_dead = false
+	damage_taken_multiplier = 1.0
 	_time_since_damage = 999.0
 	_is_regenerating = false
 	_hit_invuln_timer = 0.0
@@ -63,7 +65,8 @@ func apply_damage(event: DamageEvent) -> bool:
 	if hit_invuln_duration > 0.0 and _hit_invuln_timer > 0.0:
 		return false
 
-	current_health = maxf(current_health - event.amount, 0.0)
+	var final_amount: float = event.amount * maxf(damage_taken_multiplier, 0.0)
+	current_health = maxf(current_health - final_amount, 0.0)
 	_time_since_damage = 0.0
 	_is_regenerating = false
 	if hit_invuln_duration > 0.0:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ui/ZombiesHUD.gd" id="1_zhud"]
 
@@ -33,6 +33,22 @@ content_margin_left = 32.0
 content_margin_top = 26.0
 content_margin_right = 32.0
 content_margin_bottom = 26.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_revive"]
+bg_color = Color(0.06, 0.08, 0.11, 0.86)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.28, 0.82, 0.98, 0.92)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
 
 [node name="ZombiesHUD" type="CanvasLayer"]
 layer = 25
@@ -92,6 +108,34 @@ theme_override_font_sizes/font_size = 28
 text = "500"
 horizontal_alignment = 2
 
+[node name="PerkRow" type="HBoxContainer" parent="."]
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -246.0
+offset_right = 340.0
+offset_bottom = -200.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="PowerUpRow" type="HBoxContainer" parent="."]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -92.0
+offset_right = 240.0
+offset_bottom = -42.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 12
+alignment = 1
+
 [node name="PopupLayer" type="Control" parent="."]
 layout_mode = 3
 anchors_preset = 2
@@ -103,6 +147,42 @@ offset_right = 335.0
 offset_bottom = -136.0
 grow_vertical = 0
 mouse_filter = 2
+
+[node name="RevivePanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = 48.0
+offset_right = 180.0
+offset_bottom = 128.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_revive")
+
+[node name="VBox" type="VBoxContainer" parent="RevivePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="RevivePanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 20
+text = "QUICK REVIVING..."
+horizontal_alignment = 1
+
+[node name="ReviveBar" type="ProgressBar" parent="RevivePanel/VBox"]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+mouse_filter = 2
+max_value = 1.0
+show_percentage = false
 
 [node name="GameOverPanel" type="PanelContainer" parent="."]
 visible = false
@@ -161,3 +241,13 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_font_sizes/font_size = 34
 text = "POWER ACTIVATED"
 horizontal_alignment = 1
+
+[node name="NukeFlash" type="ColorRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(1, 0.96, 0.82, 1)

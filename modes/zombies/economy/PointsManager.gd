@@ -12,6 +12,7 @@ const MELEE_KILL_POINTS: int = 130
 const REPAIR_POINTS: int = 10
 
 var points: int = START_POINTS
+var points_multiplier: int = 1
 var _current_round: int = 1
 var _round_repair_earned: int = 0
 
@@ -22,6 +23,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	points = START_POINTS
+	points_multiplier = 1
 	_current_round = 1
 	_round_repair_earned = 0
 	points_changed.emit(points, 0, &"reset")
@@ -55,8 +57,11 @@ func can_afford(cost: int) -> bool:
 func add_points(amount: int, reason: StringName = &"") -> void:
 	if amount == 0:
 		return
-	points = max(points + amount, 0)
-	points_changed.emit(points, amount, reason)
+	var final_amount: int = amount
+	if amount > 0 and reason != &"box_refund":
+		final_amount = amount * max(points_multiplier, 1)
+	points = max(points + final_amount, 0)
+	points_changed.emit(points, final_amount, reason)
 
 
 func try_spend(cost: int, reason: StringName = &"purchase") -> bool:

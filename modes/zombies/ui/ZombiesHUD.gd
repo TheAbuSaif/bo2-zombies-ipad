@@ -11,6 +11,11 @@ const POPUP_LIFETIME_SEC: float = 0.85
 @onready var _round_label: Label = $RoundMargin/RoundLabel
 @onready var _zombies_left_label: Label = $RoundMargin/ZombiesLeftLabel
 @onready var _points_label: Label = $PointsPanel/PointsLabel
+@onready var _perk_row: HBoxContainer = $PerkRow
+@onready var _powerup_row: HBoxContainer = $PowerUpRow
+@onready var _revive_panel: PanelContainer = $RevivePanel
+@onready var _revive_bar: ProgressBar = $RevivePanel/VBox/ReviveBar
+@onready var _nuke_flash: ColorRect = $NukeFlash
 @onready var _popup_layer: Control = $PopupLayer
 @onready var _game_over_panel: PanelContainer = $GameOverPanel
 @onready var _stats_label: Label = $GameOverPanel/VBox/StatsLabel
@@ -21,6 +26,7 @@ var _popups: Array[Dictionary] = []
 var _round_pulse: float = 0.0
 var _banner_timer: float = 0.0
 var _banner_duration: float = 2.6
+var _nuke_flash_alpha: float = 0.0
 var _popup_rng := RandomNumberGenerator.new()
 
 
@@ -28,6 +34,8 @@ func _ready() -> void:
 	_popup_rng.randomize()
 	_game_over_panel.visible = false
 	_banner_label.visible = false
+	_revive_panel.visible = false
+	_nuke_flash.modulate.a = 0.0
 	_restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	_allocate_popup_pool()
 
@@ -54,6 +62,12 @@ func reset_ui() -> void:
 	_game_over_panel.visible = false
 	_banner_label.visible = false
 	_banner_timer = 0.0
+	_revive_panel.visible = false
+	_revive_bar.value = 0.0
+	_nuke_flash_alpha = 0.0
+	_nuke_flash.modulate.a = 0.0
+	_clear_container(_perk_row)
+	_clear_container(_powerup_row)
 	_round_label.text = "1"
 	_zombies_left_label.text = ""
 	_points_label.text = "500"
@@ -61,6 +75,78 @@ func reset_ui() -> void:
 	for p: Dictionary in _popups:
 		p["timer"] = 0.0
 		(p["label"] as Label).visible = false
+
+
+func _clear_container(container: Node) -> void:
+	if container == null:
+		return
+	for child: Node in container.get_children():
+		child.queue_free()
+
+
+func _make_badge(text: String, accent: Color, min_width: float) -> PanelContainer:
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(min_width, 38.0)
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(accent.r * 0.25, accent.g * 0.25, accent.b * 0.25, 0.88)
+	style.border_width_left = 2
+	style.border_width_top = 2
+	style.border_width_right = 2
+	style.border_width_bottom = 2
+	style.border_color = accent
+	style.corner_radius_top_left = 5
+	style.corner_radius_top_right = 5
+	style.corner_radius_bottom_right = 5
+	style.corner_radius_bottom_left = 5
+	style.content_margin_left = 8.0
+	style.content_margin_right = 8.0
+	style.content_margin_top = 4.0
+	style.content_margin_bottom = 4.0
+	panel.add_theme_stylebox_override("panel", style)
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92, 1.0))
+	panel.add_child(lbl)
+	return panel
+
+
+func update_perks(owned: Array[PerkData]) -> void:
+	_clear_container(_perk_row)
+	for perk: PerkData in owned:
+		if perk == null:
+			continue
+		_perk_row.add_child(_make_badge(perk.short_badge, perk.badge_color, 52.0))
+
+
+func update_powerup_timers(timers: Dictionary) -> void:
+	_clear_container(_powerup_row)
+	for key: Variant in timers.keys():
+		var time_left: float = float(timers[key])
+		if time_left <= 0.0:
+			continue
+		var info: Dictionary = PowerUpData.get_info(int(key))
+		var badge_text: String = "%s %ds" % [String(info["badge"]), ceili(time_left)]
+		var col: Color = info["color"] as Color
+		var badge: PanelContainer = _make_badge(badge_text, col, 86.0)
+		if time_left < 5.0:
+			var blink: float = 0.45 + 0.55 * absf(sin(Time.get_ticks_msec() * 0.012))
+			badge.modulate.a = blink
+		_powerup_row.add_child(badge)
+
+
+func update_revive_state(is_downed: bool, progress: float) -> void:
+	_revive_panel.visible = is_downed
+	_revive_bar.value = clampf(progress, 0.0, 1.0)
+
+
+func trigger_nuke_flash() -> void:
+	_nuke_flash_alpha = 0.88
+	_nuke_flash.modulate.a = _nuke_flash_alpha
 
 
 func set_round(round_num: int) -> void:
@@ -80,6 +166,7 @@ func on_points_changed(total: int, delta: int) -> void:
 
 
 func show_game_over(rounds_survived: int, kills: int, headshots: int) -> void:
+	_revive_panel.visible = false
 	_stats_label.text = "Survived %d %s\nKills: %d   |   Headshots: %d" % [
 		rounds_survived,
 		"Round" if rounds_survived == 1 else "Rounds",
@@ -121,6 +208,10 @@ func show_banner(text: String, color: Color = Color(1.0, 0.85, 0.35, 1.0), durat
 
 
 func _process(delta: float) -> void:
+	if _nuke_flash_alpha > 0.0:
+		_nuke_flash_alpha = maxf(_nuke_flash_alpha - delta * 1.15, 0.0)
+		_nuke_flash.modulate.a = _nuke_flash_alpha
+
 	if _banner_timer > 0.0:
 		_banner_timer -= delta
 		if _banner_timer <= 0.0:

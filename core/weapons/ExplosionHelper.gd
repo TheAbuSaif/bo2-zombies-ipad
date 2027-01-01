@@ -13,7 +13,8 @@ static func detonate(
 		weapon_id: StringName,
 		pool_manager: PoolManager,
 		self_damage_scale: float = 0.12,
-		fx_color: Color = Color(1.0, 0.52, 0.14, 1.0)
+		fx_color: Color = Color(1.0, 0.52, 0.14, 1.0),
+		max_player_damage: float = 28.0
 ) -> Dictionary:
 	var result: Dictionary = {
 		"hit": false,
@@ -71,14 +72,17 @@ static func detonate(
 		var dist: float = origin.distance_to(target_center)
 		var falloff: float = lerpf(1.0, 0.30, clampf(dist / maxf(radius, 0.1), 0.0, 1.0))
 		var dmg: float = max_damage * falloff
+		var is_player_body: bool = body.is_in_group(&"player")
 		if body == shooter:
-			dmg = minf(dmg * self_damage_scale, 28.0)
+			dmg = minf(dmg * self_damage_scale, max_player_damage)
+		elif is_player_body:
+			dmg = minf(dmg, max_player_damage)
 
 		var ev := DamageEvent.create(dmg, &"explosive", shooter, weapon_id)
 		ev.hit_position = target_center
 		var killed: bool = hc.apply_damage(ev)
 
-		if body != shooter:
+		if body != shooter and not is_player_body:
 			enemy_hit = true
 			if killed:
 				enemy_killed = true

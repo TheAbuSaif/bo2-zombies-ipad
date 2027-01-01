@@ -157,11 +157,12 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 
 	if (input.scroll) {
 		input.scroll.yAxis.valueChangedHandler = nil;
-		input.scroll.valueChangedHandler = ^(GCControllerDirectionPad * /*dpad*/, float /*xValue*/, float yValue) {
-			if (fabsf(yValue) > 0.001f) {
+		input.scroll.valueChangedHandler = ^(GCControllerDirectionPad * /*dpad*/, float xValue, float yValue) {
+			float delta = (fabsf(yValue) >= fabsf(xValue)) ? yValue : xValue;
+			if (fabsf(delta) > 0.001f) {
 				os_unfair_lock_lock(&g_lock);
 				if (g_pointer_lock_requested) {
-					g_scroll_y += yValue;
+					g_scroll_y += delta;
 				}
 				os_unfair_lock_unlock(&g_lock);
 			}
@@ -338,10 +339,11 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	}
 	CGPoint tr = [pan translationInView:pan.view];
 	[pan setTranslation:CGPointZero inView:pan.view];
-	if (fabs(tr.y) > 0.5) {
+	double delta = (fabs(tr.y) >= fabs(tr.x)) ? tr.y : tr.x;
+	if (fabs(delta) > 0.5) {
 		os_unfair_lock_lock(&g_lock);
 		if (g_pointer_lock_requested) {
-			g_scroll_y += (float)(tr.y / 12.0);
+			g_scroll_y += (float)(delta / 12.0);
 		}
 		os_unfair_lock_unlock(&g_lock);
 	}

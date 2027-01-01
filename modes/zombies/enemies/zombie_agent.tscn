@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/enemies/ZombieAgent.gd" id="1_zombie"]
 [ext_resource type="Script" path="res://core/combat/HealthComponent.gd" id="2_hp"]
@@ -51,6 +51,17 @@ size = Vector3(0.13, 0.14, 0.54)
 
 [sub_resource type="BoxMesh" id="mesh_leg"]
 size = Vector3(0.16, 0.72, 0.18)
+
+[sub_resource type="StandardMaterial3D" id="mat_fire"]
+shading_mode = 0
+transparency = 1
+albedo_color = Color(1, 0.36, 0.06, 0.52)
+
+[sub_resource type="SphereMesh" id="mesh_fire"]
+radius = 0.44
+height = 0.92
+radial_segments = 10
+rings = 5
 
 [node name="ZombieAgent" type="CharacterBody3D"]
 collision_layer = 4
@@ -127,6 +138,12 @@ surface_material_override/0 = SubResource("mat_skin")
 transform = Transform3D(1, 0, 0, 0, 0.990268, 0.139173, 0, -0.139173, 0.990268, 0.30, 0.18, -0.26)
 mesh = SubResource("mesh_arm")
 surface_material_override/0 = SubResource("mat_skin")
+
+[node name="FireAura" type="MeshInstance3D" parent="VisualRig/TorsoAnchor"]
+visible = false
+cast_shadow = 0
+mesh = SubResource("mesh_fire")
+surface_material_override/0 = SubResource("mat_fire")
 
 [node name="TorsoHitbox" type="Area3D" parent="VisualRig/TorsoAnchor" node_paths=PackedStringArray("health_component", "owner_entity")]
 collision_layer = 8

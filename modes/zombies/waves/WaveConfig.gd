@@ -37,9 +37,33 @@ func get_zombie_count_for_round(round_num: int) -> int:
 			return int(round(24.0 + float(round_num - 5) * 4.5))
 
 
+func roll_speed_for_round(round_num: int) -> float:
+	# Authentic BO2 probabilistic tier system (zombie_move_speed_multiplier = 8):
+	# score = (round - 1) * 8 + randi_range(0, 35)
+	#   0..40  -> WALK    (1.25 - 1.60 m/s)
+	#  41..70  -> RUN     (2.45 - 3.10 m/s)
+	#  71+     -> SPRINT  (3.65 - 4.25 m/s, slower than player forward walk 5.4 m/s)
+	# High-round super-sprinters (R25+) gradually introduce 4.45 - 4.95 m/s threats.
+	if round_num <= 1:
+		return randf_range(1.25, 1.60)
+	if round_num >= 25:
+		var super_chance: float = clampf(float(round_num - 24) * 0.018, 0.0, 0.55)
+		if randf() < super_chance:
+			return randf_range(4.45, 4.95)
+	var base_score: int = (round_num - 1) * 8
+	var score: int = base_score + randi_range(0, 35)
+	if score <= 40:
+		return randf_range(1.25, 1.60)
+	if score <= 70:
+		return randf_range(2.45, 3.10)
+	return randf_range(3.65, 4.25)
+
+
 func get_speed_range_for_round(round_num: int) -> Vector2:
-	if round_num <= 2:
-		return Vector2(2.0, 2.55) # Walkers
-	if round_num <= 4:
-		return Vector2(3.0, 3.95) # Shamblers / Joggers
-	return Vector2(4.45, 5.45) # Runners / Sprinters
+	if round_num <= 1:
+		return Vector2(1.25, 1.60)
+	if round_num <= 5:
+		return Vector2(1.25, 3.10)
+	if round_num < 25:
+		return Vector2(2.45, 4.25)
+	return Vector2(3.65, 4.95)

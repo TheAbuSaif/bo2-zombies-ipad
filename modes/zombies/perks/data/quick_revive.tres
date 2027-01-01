@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PerkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/perks/PerkData.gd" id="1_pd"]
+
+[resource]
+script = ExtResource("1_pd")
+perk_id = &"quick_revive"
+display_name = "Quick Revive"
+short_badge = "QR"
+cost = 500
+requires_power = false
+max_purchases_per_match = 3
+badge_color = Color(0.22, 0.84, 1.0, 1)
+jingle_sfx_key = &"perk_revive"

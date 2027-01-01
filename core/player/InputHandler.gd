@@ -162,9 +162,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if _is_captured and mb.pressed:
-			if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
 				_pending_desktop_scroll = 1
-			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_WHEEL_RIGHT:
 				_pending_desktop_scroll = -1
 		return
 

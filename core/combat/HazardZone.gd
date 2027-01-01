@@ -3,9 +3,12 @@ extends Area3D
 ## Periodic damage-over-time zone (used for Town molten lava cracks and future hazards).
 ## Uses Physics Layer 6 (bit 32) monitoring Player (bit 2) and EnemyBody (bit 4).
 
+signal entity_entered_hazard(entity: Node, hazard_type: StringName)
+
 const ENTRY_GRACE_SEC: float = 0.16
 
 @export var damage_per_tick: float = 20.0
+@export var enemy_damage_per_tick: float = 0.0
 @export var tick_interval: float = 0.55
 @export var damage_type: StringName = &"lava"
 @export var affect_players: bool = true
@@ -29,6 +32,7 @@ func _on_body_entered(body: Node3D) -> void:
 		return
 	if not _occupants.has(body):
 		_occupants[body] = ENTRY_GRACE_SEC
+		entity_entered_hazard.emit(body, damage_type)
 
 
 func _on_body_exited(body: Node3D) -> void:
@@ -65,12 +69,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _apply_tick(body: Node) -> void:
+	var is_player: bool = body.is_in_group(&"player")
+	var dmg: float = damage_per_tick if is_player else enemy_damage_per_tick
+	if dmg <= 0.0:
+		return
 	var hc: HealthComponent = body.get_node_or_null("HealthComponent") as HealthComponent
 	if hc == null or hc.is_dead:
 		return
-	var ev := DamageEvent.create(damage_per_tick, damage_type, self, damage_type)
+	var ev := DamageEvent.create(dmg, damage_type, self, damage_type)
 	if body is Node3D:
 		ev.hit_position = (body as Node3D).global_position
 	hc.apply_damage(ev)
-	if body.is_in_group(&"player"):
+	if is_player:
 		AudioManager.play_2d(&"lava_sizzle", -6.0, randf_range(0.92, 1.08))

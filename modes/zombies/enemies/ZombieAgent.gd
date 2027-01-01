@@ -1,7 +1,11 @@
 class_name ZombieAgent
 extends BaseAgent
 ## Pooled BO2 Zombie enemy extending core BaseAgent.
-## Supports barricade approach/tear/vault flow and drop-in Mixamo Skeleton3D via MixamoRigAdapter.
+## Supports barricade approach/tear/vault flow, Explosive Crawlers,
+## Lava-Ignited exploding zombies, downed-player respect, and drop-in Mixamo rigs.
+
+const STAND_COLLIDER_HEIGHT: float = 1.78
+const CRAWL_COLLIDER_HEIGHT: float = 0.80
 
 @export var attack_damage: float = 34.0
 @export var attack_range: float = 1.70
@@ -16,9 +20,12 @@ extends BaseAgent
 @onready var _head_hitbox: HitboxComponent = $VisualRig/HeadAnchor/HeadHitbox
 @onready var _torso_hitbox: HitboxComponent = $VisualRig/TorsoAnchor/TorsoHitbox
 @onready var _limb_hitbox: HitboxComponent = $VisualRig/LimbAnchor/LimbHitbox
+@onready var _fire_aura: MeshInstance3D = $VisualRig/TorsoAnchor/FireAura
 
 var pool_manager: PoolManager = null
 var assigned_barricade: BarricadeWindow = null
+var is_crawler: bool = false
+var is_ignited: bool = false
 
 var _attack_cooldown: float = 0.0
 var _hit_flash_timer: float = 0.0
@@ -28,6 +35,8 @@ var _tear_timer: float = 0.0
 var _vault_progress: float = 0.0
 var _vault_points: Dictionary = {}
 var _is_vaulting: bool = false
+var _last_damage_event: DamageEvent = null
+var _fire_pulse_phase: float = 0.0
 
 
 func _ready() -> void:
@@ -35,6 +44,8 @@ func _ready() -> void:
 	add_to_group(&"zombies")
 	if rig_adapter != null:
 		rig_adapter.setup(visual_rig, _head_hitbox, _torso_hitbox, _limb_hitbox)
+	if _fire_aura != null:
+		_fire_aura.visible = false
 	if health_component != null:
 		health_component.damaged.connect(_on_damaged)
 		health_component.died.connect(_on_died)
@@ -59,12 +70,18 @@ func spawn_zombie(
 ) -> void:
 	_cleanup_barricade_claims()
 	pool_manager = p_pool_manager
+	is_crawler = false
+	is_ignited = false
+	_last_damage_event = null
 	_attack_cooldown = 0.0
 	_hit_flash_timer = 0.0
 	_death_timer = 0.0
 	_tear_timer = 0.0
 	_vault_progress = 0.0
 	_is_vaulting = false
+	_restore_standing_collider()
+	if _fire_aura != null:
+		_fire_aura.visible = false
 	_set_hitboxes_enabled(true)
 	if nav_agent != null:
 		nav_agent.navigation_layers = nav_layers_mask
@@ -97,10 +114,46 @@ func spawn_zombie(
 func on_pool_release() -> void:
 	_cleanup_barricade_claims()
 	super.on_pool_release()
+	is_crawler = false
+	is_ignited = false
+	_last_damage_event = null
+	_restore_standing_collider()
+	if _fire_aura != null:
+		_fire_aura.visible = false
+	if health_component != null:
+		health_component.damage_taken_multiplier = 1.0
 	_set_hitboxes_enabled(false)
 	_is_vaulting = false
 	if rig_adapter != null:
 		rig_adapter.reset_pose()
+
+
+func become_crawler() -> void:
+	if is_crawler or not is_active or _is_vaulting or state_machine.current_state_id == &"dead":
+		return
+	is_crawler = true
+	move_speed = randf_range(0.92, 1.15)
+	if body_collider != null and body_collider.shape is CapsuleShape3D:
+		(body_collider.shape as CapsuleShape3D).height = CRAWL_COLLIDER_HEIGHT
+		body_collider.position.y = CRAWL_COLLIDER_HEIGHT * 0.5
+	if rig_adapter != null:
+		rig_adapter.play_state(&"crawl")
+
+
+func ignite_from_lava() -> void:
+	if is_ignited or not is_active or state_machine.current_state_id == &"dead":
+		return
+	is_ignited = true
+	_fire_pulse_phase = randf() * TAU
+	if _fire_aura != null:
+		_fire_aura.visible = true
+	AudioManager.play_3d(&"lava_sizzle", global_position, -9.0, randf_range(0.9, 1.15), 18.0)
+
+
+func _restore_standing_collider() -> void:
+	if body_collider != null and body_collider.shape is CapsuleShape3D:
+		(body_collider.shape as CapsuleShape3D).height = STAND_COLLIDER_HEIGHT
+		body_collider.position.y = STAND_COLLIDER_HEIGHT * 0.5
 
 
 func _cleanup_barricade_claims() -> void:
@@ -118,11 +171,17 @@ func _set_hitboxes_enabled(enabled: bool) -> void:
 
 
 func _get_locomotion_clip() -> StringName:
-	if move_speed < 2.7:
+	if is_crawler:
+		return &"crawl"
+	if move_speed < 2.0:
 		return &"walk"
-	if move_speed < 4.1:
+	if move_speed < 3.4:
 		return &"shamble"
 	return &"run"
+
+
+func _is_target_downed() -> bool:
+	return target_node != null and is_instance_valid(target_node) and bool(target_node.get("is_downed"))
 
 
 func _physics_process(delta: float) -> void:
@@ -132,6 +191,10 @@ func _physics_process(delta: float) -> void:
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	if _hit_flash_timer > 0.0:
 		_hit_flash_timer = maxf(_hit_flash_timer - delta, 0.0)
+	if is_ignited and _fire_aura != null:
+		_fire_pulse_phase += delta * 14.0
+		var s: float = 0.92 + sin(_fire_pulse_phase) * 0.14
+		_fire_aura.scale = Vector3(s, 1.0 + cos(_fire_pulse_phase * 1.3) * 0.15, s)
 	state_machine.physics_step(delta)
 
 
@@ -197,7 +260,7 @@ func _compute_horde_separation() -> Vector3:
 
 
 func _try_deal_attack_damage() -> void:
-	if target_node == null or not is_instance_valid(target_node):
+	if target_node == null or not is_instance_valid(target_node) or _is_target_downed():
 		return
 	if _distance_to_target_horiz() > attack_range + 0.55:
 		return
@@ -210,13 +273,18 @@ func _try_deal_attack_damage() -> void:
 	AudioManager.play_3d(&"zombie_attack", global_position, -4.0, randf_range(0.9, 1.1))
 
 
-func _on_damaged(_event: DamageEvent, _cur: float, _max: float) -> void:
+func _on_damaged(event: DamageEvent, cur: float, _max: float) -> void:
+	_last_damage_event = event
 	_hit_flash_timer = 0.08
-	if rig_adapter != null and state_machine.current_state_id != &"dead":
+	if not is_crawler and cur > 0.0 and not _is_vaulting and event != null and event.damage_type == &"explosive":
+		become_crawler()
+	elif rig_adapter != null and state_machine.current_state_id != &"dead":
 		rig_adapter.apply_hit_flinch()
 
 
-func _on_died(_event: DamageEvent) -> void:
+func _on_died(event: DamageEvent) -> void:
+	if event != null:
+		_last_damage_event = event
 	if state_machine.current_state_id == &"dead":
 		return
 	state_machine.transition_to(&"dead")
@@ -237,7 +305,6 @@ class _BarricadeApproachState extends AIState:
 				z.nav_controller.register_agent(z)
 			state_machine.transition_to(&"chase")
 			return
-		# Re-attempt claiming an open window slot if currently waiting at QueuePoint.
 		z._claimed_slot_pos = z.assigned_barricade.claim_slot(z)
 		var dist: float = z._step_direct_toward(z._claimed_slot_pos, delta)
 		if z.rig_adapter != null:
@@ -347,7 +414,16 @@ class _ChaseState extends AIState:
 			return
 		if z.target_node == null or not is_instance_valid(z.target_node):
 			return
-		if z._attack_cooldown <= 0.0 and z._distance_to_target_horiz() <= z.attack_range:
+		if z._is_target_downed():
+			var d: float = z._distance_to_target_horiz()
+			if d <= 2.8:
+				z.velocity.x = 0.0
+				z.velocity.z = 0.0
+				z._face_world_pos(z.target_node.global_position, delta)
+				if z.rig_adapter != null:
+					z.rig_adapter.update_pose(delta, 0.2)
+				return
+		elif z._attack_cooldown <= 0.0 and z._distance_to_target_horiz() <= z.attack_range:
 			state_machine.transition_to(&"attack")
 			return
 		z.step_navigation_movement(delta, -1.0, z._compute_horde_separation())
@@ -363,15 +439,17 @@ class _AttackState extends AIState:
 		_timer = 0.0
 		_struck = false
 		var z: ZombieAgent = agent as ZombieAgent
-		if z != null and z.rig_adapter != null:
+		if z != null and z.rig_adapter != null and not z.is_crawler:
 			z.rig_adapter.play_state(&"swipe")
 
 	func physics_update(delta: float) -> void:
 		var z: ZombieAgent = agent as ZombieAgent
 		if z == null:
 			return
+		if z._is_target_downed():
+			state_machine.transition_to(&"chase")
+			return
 		_timer += delta
-		# Slow step during windup while facing player.
 		z.step_navigation_movement(delta, z.move_speed * 0.25, z._compute_horde_separation() * 0.35)
 		if z.rig_adapter != null:
 			z.rig_adapter.update_pose(delta, z.move_speed)
@@ -389,6 +467,25 @@ class _DeadState extends AIState:
 		if z == null:
 			return
 		z._cleanup_barricade_claims()
+		if z.is_ignited:
+			var ev: DamageEvent = z._last_damage_event
+			var suppress_explosion: bool = ev != null and (ev.is_headshot or ev.damage_type == &"nuke")
+			if not suppress_explosion:
+				ExplosionHelper.detonate(
+					z.get_world_3d(),
+					z.global_position + Vector3(0.0, 0.9, 0.0),
+					2.7,
+					110.0,
+					z,
+					&"lava_zombie",
+					z.pool_manager,
+					0.0,
+					Color(1.0, 0.36, 0.06, 1.0),
+					24.0
+				)
+			z.is_ignited = false
+		if z._fire_aura != null:
+			z._fire_aura.visible = false
 		z._death_timer = z.death_duration_sec
 		z._set_hitboxes_enabled(false)
 		if z.body_collider != null:

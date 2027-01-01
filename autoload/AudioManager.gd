@@ -113,6 +113,15 @@ func _build_placeholder_sfx() -> void:
 	_placeholder_sfx[&"box_jingle"] = _synth_arpeggio(1.2, [523.25, 659.25, 783.99, 1046.5, 783.99, 659.25])
 	_placeholder_sfx[&"box_teddy"] = _synth_arpeggio(0.9, [311.13, 277.18, 246.94, 196.0])
 	_placeholder_sfx[&"pap_upgrade"] = _synth_arpeggio(1.1, [261.63, 392.0, 523.25, 659.25, 783.99, 1046.5])
+	_placeholder_sfx[&"perk_jugg"] = _synth_arpeggio(0.85, [293.66, 369.99, 440.0, 587.33])
+	_placeholder_sfx[&"perk_revive"] = _synth_arpeggio(0.85, [329.63, 415.30, 493.88, 659.25])
+	_placeholder_sfx[&"perk_speed"] = _synth_arpeggio(0.70, [392.0, 493.88, 587.33, 783.99, 987.77])
+	_placeholder_sfx[&"perk_dtap"] = _synth_arpeggio(0.78, [349.23, 440.0, 523.25, 698.46])
+	_placeholder_sfx[&"powerup_spawn"] = _synth_arpeggio(0.45, [659.25, 987.77, 1318.51])
+	_placeholder_sfx[&"powerup_pickup"] = _synth_arpeggio(0.55, [523.25, 659.25, 783.99, 1046.5])
+	_placeholder_sfx[&"nuke_boom"] = _synth_explosion(1.25)
+	_placeholder_sfx[&"player_down"] = _synth_arpeggio(0.80, [293.66, 246.94, 207.65, 164.81])
+	_placeholder_sfx[&"player_revive"] = _synth_arpeggio(0.75, [261.63, 329.63, 392.0, 523.25])
 
 
 func _make_wav(samples: PackedFloat32Array) -> AudioStreamWAV:

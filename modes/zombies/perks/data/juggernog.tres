@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="PerkData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://modes/zombies/perks/PerkData.gd" id="1_pd"]
+
+[resource]
+script = ExtResource("1_pd")
+perk_id = &"juggernog"
+display_name = "Juggernog"
+short_badge = "JUG"
+cost = 2500
+requires_power = true
+max_purchases_per_match = 0
+badge_color = Color(0.95, 0.18, 0.16, 1)
+jingle_sfx_key = &"perk_jugg"
