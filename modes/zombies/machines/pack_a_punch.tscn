@@ -1,6 +1,7 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/machines/PackAPunch.gd" id="1_pap"]
+[ext_resource type="Material" path="res://assets/environment/materials/mat_rusted_metal.tres" id="2_metal"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(2.2, 2.4, 1.6)
@@ -8,26 +9,40 @@ size = Vector3(2.2, 2.4, 1.6)
 [sub_resource type="BoxShape3D" id="BoxShape3D_body"]
 size = Vector3(1.85, 2.35, 0.95)
 
-[sub_resource type="StandardMaterial3D" id="mat_cabinet"]
-albedo_color = Color(0.20, 0.24, 0.30, 1)
-metallic = 0.62
-roughness = 0.38
-
 [sub_resource type="StandardMaterial3D" id="mat_slot"]
 shading_mode = 0
-albedo_color = Color(0.18, 0.88, 1, 1)
+albedo_color = Color(0.22, 0.95, 1, 1)
 
 [sub_resource type="StandardMaterial3D" id="mat_bulb_off"]
 albedo_color = Color(0.95, 0.16, 0.12, 1)
 emission_enabled = true
 emission = Color(1, 0.18, 0.12, 1)
-emission_energy_multiplier = 2.0
+emission_energy_multiplier = 2.6
+
+[sub_resource type="StandardMaterial3D" id="mat_accent_orange"]
+shading_mode = 0
+albedo_color = Color(1, 0.56, 0.12, 1)
 
 [sub_resource type="BoxMesh" id="mesh_cabinet"]
-size = Vector3(1.85, 2.35, 0.95)
+size = Vector3(1.85, 2.25, 0.95)
+
+[sub_resource type="BoxMesh" id="mesh_marquee"]
+size = Vector3(1.96, 0.34, 1.02)
 
 [sub_resource type="BoxMesh" id="mesh_slot"]
 size = Vector3(1.15, 0.28, 0.14)
+
+[sub_resource type="CylinderMesh" id="mesh_pipe"]
+top_radius = 0.085
+bottom_radius = 0.085
+height = 2.35
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="mesh_cog"]
+top_radius = 0.32
+bottom_radius = 0.32
+height = 0.12
+radial_segments = 8
 
 [sub_resource type="SphereMesh" id="mesh_bulb"]
 radius = 0.12
@@ -57,9 +72,35 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
 shape = SubResource("BoxShape3D_body")
 
 [node name="CabinetMesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.125, 0)
 mesh = SubResource("mesh_cabinet")
-surface_material_override/0 = SubResource("mat_cabinet")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="Marquee" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.38, 0)
+mesh = SubResource("mesh_marquee")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="MarqueeStrip" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.38, 0.50)
+cast_shadow = 0
+mesh = SubResource("mesh_slot")
+surface_material_override/0 = SubResource("mat_accent_orange")
+
+[node name="ExhaustL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 1.48, -0.10)
+mesh = SubResource("mesh_pipe")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="ExhaustR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 1.48, -0.10)
+mesh = SubResource("mesh_pipe")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="CogMesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 2.75, 0)
+mesh = SubResource("mesh_cog")
+surface_material_override/0 = ExtResource("2_metal")
 
 [node name="IntakeSlot" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, 0.45)
@@ -68,10 +109,17 @@ mesh = SubResource("mesh_slot")
 surface_material_override/0 = SubResource("mat_slot")
 
 [node name="StatusBulb" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.50, 0.15)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.95, 0.15)
 cast_shadow = 0
 mesh = SubResource("mesh_bulb")
 surface_material_override/0 = SubResource("mat_bulb_off")
+
+[node name="PaPGlow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.55, 1.15)
+light_color = Color(0.20, 0.85, 1, 1)
+light_energy = 0.25
+shadow_enabled = false
+omni_range = 10.0
 
 [node name="MachineLabel" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.92, 0.52)

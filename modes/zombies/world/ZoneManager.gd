@@ -11,6 +11,7 @@ const ZONE_NAV_BITS: Dictionary = {
 	&"diner": 2,
 	&"bank": 4,
 	&"power_room": 8,
+	&"alley": 16,
 }
 
 var unlocked_nav_layers: int = 1

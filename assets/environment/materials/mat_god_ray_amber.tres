@@ -1,0 +1,9 @@
+[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+
+[ext_resource type="Shader" path="res://assets/environment/shaders/god_ray.gdshader" id="1_sh"]
+
+[resource]
+shader = ExtResource("1_sh")
+shader_parameter/ray_color = Color(1, 0.50, 0.16, 1)
+shader_parameter/opacity = 0.18
+shader_parameter/rim_power = 1.8

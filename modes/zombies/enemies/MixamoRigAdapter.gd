@@ -6,6 +6,16 @@ extends Node
 ## Falls back cleanly to the articulated placeholder rig when Mixamo files are absent.
 
 const MIXAMO_DIR: String = "res://modes/zombies/enemies/assets/mixamo/"
+const CHARACTER_STEMS: Array[String] = [
+	"zombie_character",
+	"zombie_character_2",
+	"zombie_character_3",
+	"zombie_character_4",
+	"zombie_character_5",
+	"zombie_character_6",
+	"zombie_character_7",
+	"zombie_character_8",
+]
 const CLIP_NAMES: Array[StringName] = [
 	&"walk",
 	&"shamble",
@@ -26,10 +36,12 @@ const CHAR_EXTENSIONS: Array[String] = [".glb", ".fbx"]
 const CLIP_EXTENSIONS: Array[String] = [".glb", ".fbx", ".res", ".tres"]
 
 static var _cache_checked: bool = false
-static var _cached_char_scene: PackedScene = null
-static var _cached_anim_lib: AnimationLibrary = null
+static var _cached_variants: Array[Dictionary] = []
+static var _shared_eye_mesh: SphereMesh = null
+static var _shared_eye_mat: StandardMaterial3D = null
 
 var has_mixamo_rig: bool = false
+var variant_index: int = 0
 
 var _visual_rig: Node3D = null
 var _base_rig_pos: Vector3 = Vector3.ZERO
@@ -76,57 +88,41 @@ func setup(
 			_leg_r = _limb_anchor.get_node_or_null("LegR") as Node3D
 
 	_ensure_cache_loaded()
-	if _cached_char_scene != null and _visual_rig != null:
-		_bind_mixamo_rig(head_hb, torso_hb, limb_hb)
+	if not _cached_variants.is_empty() and _visual_rig != null:
+		var slot_idx: int = get_parent().get_index() if get_parent() != null else 0
+		variant_index = posmod(slot_idx, _cached_variants.size())
+		_bind_mixamo_rig(_cached_variants[variant_index], head_hb, torso_hb, limb_hb)
+
+
+static func get_variant_count() -> int:
+	_ensure_cache_loaded()
+	return _cached_variants.size()
+
+
+static func _ensure_eye_resources() -> void:
+	if _shared_eye_mesh == null:
+		_shared_eye_mesh = SphereMesh.new()
+		_shared_eye_mesh.radius = 0.015
+		_shared_eye_mesh.height = 0.030
+		_shared_eye_mesh.radial_segments = 6
+		_shared_eye_mesh.rings = 4
+	if _shared_eye_mat == null:
+		_shared_eye_mat = StandardMaterial3D.new()
+		_shared_eye_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_shared_eye_mat.albedo_color = Color(1.0, 0.58, 0.08, 1.0)
+		_shared_eye_mat.emission_enabled = true
+		_shared_eye_mat.emission = Color(1.0, 0.52, 0.06, 1.0)
+		_shared_eye_mat.emission_energy_multiplier = 4.2
 
 
 static func _ensure_cache_loaded() -> void:
 	if _cache_checked:
 		return
 	_cache_checked = true
+	_cached_variants.clear()
 
-	var char_path: String = ""
-	for ext: String in CHAR_EXTENSIONS:
-		var candidate: String = MIXAMO_DIR + "zombie_character" + ext
-		if ResourceLoader.exists(candidate):
-			char_path = candidate
-			break
-
-	if char_path.is_empty():
-		return
-
-	var loaded_res: Resource = ResourceLoader.load(char_path)
-	if not (loaded_res is PackedScene):
-		return
-	_cached_char_scene = loaded_res as PackedScene
-
-	var lib := AnimationLibrary.new()
-
-	# First check any animations embedded inside zombie_character itself.
-	var temp_instance: Node = _cached_char_scene.instantiate()
-	var temp_skel: Skeleton3D = null
-	var skel_rel_path: String = ""
-	if temp_instance != null:
-		temp_skel = _find_node_of_type(temp_instance, "Skeleton3D") as Skeleton3D
-		if temp_skel != null:
-			skel_rel_path = _get_relative_node_path(temp_instance, temp_skel)
-		var embedded_ap: AnimationPlayer = _find_node_of_type(temp_instance, "AnimationPlayer") as AnimationPlayer
-		if embedded_ap != null:
-			for anim_name: StringName in embedded_ap.get_animation_list():
-				var normalized: StringName = _normalize_clip_name(String(anim_name))
-				if CLIP_NAMES.has(normalized) and not lib.has_animation(normalized):
-					var anim: Animation = embedded_ap.get_animation(anim_name)
-					if anim != null:
-						var dup: Animation = anim.duplicate() as Animation
-						if temp_skel != null and not skel_rel_path.is_empty():
-							_remap_animation_tracks(dup, skel_rel_path, temp_skel)
-						if LOOPING_CLIPS.has(normalized):
-							dup.loop_mode = Animation.LOOP_LINEAR
-						else:
-							dup.loop_mode = Animation.LOOP_NONE
-						lib.add_animation(normalized, dup)
-
-	# Then load standalone clip files (overriding embedded clips of the same name).
+	# Load the 7 shared raw animation clips once.
+	var raw_clips: Dictionary = {}
 	for clip_name: StringName in CLIP_NAMES:
 		for ext: String in CLIP_EXTENSIONS:
 			var clip_path: String = MIXAMO_DIR + String(clip_name) + ext
@@ -135,22 +131,70 @@ static func _ensure_cache_loaded() -> void:
 			var clip_res: Resource = ResourceLoader.load(clip_path)
 			var anim: Animation = _extract_animation(clip_res)
 			if anim != null:
-				var dup: Animation = anim.duplicate() as Animation
-				if temp_skel != null and not skel_rel_path.is_empty():
-					_remap_animation_tracks(dup, skel_rel_path, temp_skel)
-				if LOOPING_CLIPS.has(clip_name):
-					dup.loop_mode = Animation.LOOP_LINEAR
-				else:
-					dup.loop_mode = Animation.LOOP_NONE
-				if lib.has_animation(clip_name):
-					lib.remove_animation(clip_name)
-				lib.add_animation(clip_name, dup)
+				raw_clips[clip_name] = anim
 				break
 
-	if temp_instance != null:
-		temp_instance.queue_free()
+	# Auto-discover all Mixamo character meshes and build a per-variant remapped AnimationLibrary.
+	for stem: String in CHARACTER_STEMS:
+		var char_path: String = ""
+		for ext: String in CHAR_EXTENSIONS:
+			var candidate: String = MIXAMO_DIR + stem + ext
+			if ResourceLoader.exists(candidate):
+				char_path = candidate
+				break
+		if char_path.is_empty():
+			continue
 
-	_cached_anim_lib = lib
+		var loaded_res: Resource = ResourceLoader.load(char_path)
+		if not (loaded_res is PackedScene):
+			continue
+		var char_scene: PackedScene = loaded_res as PackedScene
+		var lib := AnimationLibrary.new()
+
+		var temp_instance: Node = char_scene.instantiate()
+		var temp_skel: Skeleton3D = null
+		var skel_rel_path: String = ""
+		if temp_instance != null:
+			temp_skel = _find_node_of_type(temp_instance, "Skeleton3D") as Skeleton3D
+			if temp_skel != null:
+				skel_rel_path = _get_relative_node_path(temp_instance, temp_skel)
+
+			# First include any matching embedded clips inside the character file itself.
+			var embedded_ap: AnimationPlayer = _find_node_of_type(temp_instance, "AnimationPlayer") as AnimationPlayer
+			if embedded_ap != null:
+				for anim_name: StringName in embedded_ap.get_animation_list():
+					var normalized: StringName = _normalize_clip_name(String(anim_name))
+					if CLIP_NAMES.has(normalized) and not lib.has_animation(normalized):
+						var emb_anim: Animation = embedded_ap.get_animation(anim_name)
+						if emb_anim != null:
+							var emb_dup: Animation = emb_anim.duplicate() as Animation
+							if temp_skel != null and not skel_rel_path.is_empty():
+								_remap_animation_tracks(emb_dup, skel_rel_path, temp_skel)
+							emb_dup.loop_mode = Animation.LOOP_LINEAR if LOOPING_CLIPS.has(normalized) else Animation.LOOP_NONE
+							lib.add_animation(normalized, emb_dup)
+
+		# Override with shared standalone Mixamo clips remapped onto this character's skeleton.
+		for clip_key: Variant in raw_clips.keys():
+			var clip_name: StringName = clip_key as StringName
+			var src_anim: Animation = raw_clips[clip_name] as Animation
+			if src_anim == null:
+				continue
+			var dup: Animation = src_anim.duplicate() as Animation
+			if temp_skel != null and not skel_rel_path.is_empty():
+				_remap_animation_tracks(dup, skel_rel_path, temp_skel)
+			dup.loop_mode = Animation.LOOP_LINEAR if LOOPING_CLIPS.has(clip_name) else Animation.LOOP_NONE
+			if lib.has_animation(clip_name):
+				lib.remove_animation(clip_name)
+			lib.add_animation(clip_name, dup)
+
+		if temp_instance != null:
+			temp_instance.queue_free()
+
+		_cached_variants.append({
+			"scene": char_scene,
+			"anim_lib": lib,
+			"path": char_path,
+		})
 
 
 static func _get_relative_node_path(ancestor: Node, target: Node) -> String:
@@ -174,8 +218,17 @@ static func _normalize_bone_key(raw_name: String) -> String:
 	var colon_idx: int = clean.rfind(":")
 	if colon_idx >= 0:
 		clean = clean.substr(colon_idx + 1)
-	if clean.begins_with("mixamorig_"):
-		clean = clean.substr(10)
+	if clean.begins_with("mixamorig"):
+		var idx: int = 9
+		while idx < clean.length():
+			var ch: int = clean.unicode_at(idx)
+			if ch >= 48 and ch <= 57:
+				idx += 1
+			else:
+				break
+		if idx < clean.length() and clean.unicode_at(idx) == 95: # '_'
+			idx += 1
+		clean = clean.substr(idx)
 	return clean
 
 
@@ -255,11 +308,16 @@ static func _find_node_of_type(root: Node, type_name: String) -> Node:
 
 
 func _bind_mixamo_rig(
+		variant: Dictionary,
 		head_hb: HitboxComponent,
 		torso_hb: HitboxComponent,
 		limb_hb: HitboxComponent
 ) -> void:
-	var char_inst: Node = _cached_char_scene.instantiate()
+	var char_scene: PackedScene = variant.get("scene") as PackedScene
+	var anim_lib: AnimationLibrary = variant.get("anim_lib") as AnimationLibrary
+	if char_scene == null:
+		return
+	var char_inst: Node = char_scene.instantiate()
 	if char_inst == null:
 		return
 	char_inst.name = "MixamoCharacter"
@@ -279,9 +337,11 @@ func _bind_mixamo_rig(
 	# Attach BoneAttachment3D hitboxes by case-insensitive suffix match.
 	var skeleton: Skeleton3D = _find_node_of_type(char_inst, "Skeleton3D") as Skeleton3D
 	if skeleton != null:
-		_attach_hitbox_to_bone(skeleton, head_hb, ["head", "neck"], Vector3.ZERO)
+		var head_attach: BoneAttachment3D = _attach_hitbox_to_bone(skeleton, head_hb, ["head", "neck"], Vector3.ZERO)
 		var torso_attach: BoneAttachment3D = _attach_hitbox_to_bone(skeleton, torso_hb, ["spine2", "spine1", "upperchest", "chest", "spine"], Vector3.ZERO)
 		_attach_hitbox_to_bone(skeleton, limb_hb, ["hips", "pelvis", "leftupleg", "rightupleg"], Vector3(0.0, -0.45, 0.0))
+		if head_attach != null:
+			_attach_glowing_eyes(head_attach)
 		if torso_attach != null and _torso_anchor != null:
 			var fire_aura: Node3D = _torso_anchor.get_node_or_null("FireAura") as Node3D
 			if fire_aura != null:
@@ -289,7 +349,7 @@ func _bind_mixamo_rig(
 				fire_aura.transform = Transform3D(Basis.IDENTITY, Vector3.ZERO)
 
 	# Wire AnimationPlayer + AnimationTree (BlendTree -> TimeScale -> output).
-	if _cached_anim_lib != null and _cached_anim_lib.get_animation_list().size() > 0:
+	if anim_lib != null and anim_lib.get_animation_list().size() > 0:
 		var ap: AnimationPlayer = _find_node_of_type(char_inst, "AnimationPlayer") as AnimationPlayer
 		if ap == null:
 			ap = AnimationPlayer.new()
@@ -300,16 +360,16 @@ func _bind_mixamo_rig(
 		ap.root_node = ap.get_path_to(char_inst)
 		if ap.has_animation_library(&"mixamo"):
 			ap.remove_animation_library(&"mixamo")
-		ap.add_animation_library(&"mixamo", _cached_anim_lib)
+		ap.add_animation_library(&"mixamo", anim_lib)
 
-		var fallback_clip: StringName = _cached_anim_lib.get_animation_list()[0]
-		if _cached_anim_lib.has_animation(&"walk"):
+		var fallback_clip: StringName = anim_lib.get_animation_list()[0]
+		if anim_lib.has_animation(&"walk"):
 			fallback_clip = &"walk"
 
 		var sm := AnimationNodeStateMachine.new()
 		_available_clips.clear()
 		for clip_name: StringName in CLIP_NAMES:
-			var target_clip: StringName = clip_name if _cached_anim_lib.has_animation(clip_name) else fallback_clip
+			var target_clip: StringName = clip_name if anim_lib.has_animation(clip_name) else fallback_clip
 			var anim_node := AnimationNodeAnimation.new()
 			anim_node.animation = StringName("mixamo/" + String(target_clip))
 			sm.add_node(clip_name, anim_node)
@@ -349,6 +409,18 @@ func _bind_mixamo_rig(
 			_state_playback.start(&"walk", true)
 
 	has_mixamo_rig = true
+
+
+func _attach_glowing_eyes(head_attach: BoneAttachment3D) -> void:
+	_ensure_eye_resources()
+	for side: int in [-1, 1]:
+		var eye := MeshInstance3D.new()
+		eye.name = "EyeGlowL" if side < 0 else "EyeGlowR"
+		eye.mesh = _shared_eye_mesh
+		eye.material_override = _shared_eye_mat
+		eye.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		eye.position = Vector3(float(side) * 0.032, 0.088, 0.095)
+		head_attach.add_child(eye)
 
 
 func _attach_hitbox_to_bone(

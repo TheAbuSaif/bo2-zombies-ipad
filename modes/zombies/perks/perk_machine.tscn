@@ -1,6 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/perks/PerkMachine.gd" id="1_pm"]
+[ext_resource type="Material" path="res://assets/environment/materials/mat_rusted_metal.tres" id="2_metal"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(1.6, 2.4, 1.5)
@@ -9,10 +10,29 @@ size = Vector3(1.6, 2.4, 1.5)
 size = Vector3(1.25, 2.35, 0.85)
 
 [sub_resource type="BoxMesh" id="mesh_cabinet"]
-size = Vector3(1.25, 2.35, 0.85)
+size = Vector3(1.25, 2.15, 0.85)
+
+[sub_resource type="BoxMesh" id="mesh_arch"]
+size = Vector3(1.32, 0.36, 0.90)
 
 [sub_resource type="BoxMesh" id="mesh_sign"]
-size = Vector3(1.05, 0.56, 0.12)
+size = Vector3(1.06, 0.56, 0.10)
+
+[sub_resource type="BoxMesh" id="mesh_rail"]
+size = Vector3(0.08, 2.38, 0.12)
+
+[sub_resource type="BoxMesh" id="mesh_recess"]
+size = Vector3(0.92, 0.36, 0.12)
+
+[sub_resource type="CylinderMesh" id="mesh_bottle"]
+top_radius = 0.04
+bottom_radius = 0.06
+height = 0.22
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="mat_recess"]
+albedo_color = Color(0.05, 0.05, 0.06, 1)
+roughness = 0.85
 
 [node name="PerkMachine" type="Area3D"]
 collision_layer = 16
@@ -33,8 +53,48 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
 shape = SubResource("BoxShape3D_body")
 
 [node name="CabinetMesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.175, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.075, 0)
 mesh = SubResource("mesh_cabinet")
+
+[node name="ArchTop" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.26, 0)
+mesh = SubResource("mesh_arch")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="TrimRailL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 1.19, 0.42)
+mesh = SubResource("mesh_rail")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="TrimRailR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 1.19, 0.42)
+mesh = SubResource("mesh_rail")
+surface_material_override/0 = ExtResource("2_metal")
+
+[node name="DispenseRecess" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0.39)
+mesh = SubResource("mesh_recess")
+surface_material_override/0 = SubResource("mat_recess")
+
+[node name="BottleWindow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0.39)
+mesh = SubResource("mesh_recess")
+surface_material_override/0 = SubResource("mat_recess")
+
+[node name="Bottle0" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.24, 1.04, 0.44)
+cast_shadow = 0
+mesh = SubResource("mesh_bottle")
+
+[node name="Bottle1" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.04, 0.44)
+cast_shadow = 0
+mesh = SubResource("mesh_bottle")
+
+[node name="Bottle2" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.24, 1.04, 0.44)
+cast_shadow = 0
+mesh = SubResource("mesh_bottle")
 
 [node name="SignMesh" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, 0.42)
@@ -42,7 +102,14 @@ cast_shadow = 0
 mesh = SubResource("mesh_sign")
 
 [node name="MachineLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.32, 0.48)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, 0.48)
 text = "PERK\n2500"
 font_size = 34
 outline_size = 8
+
+[node name="SpillLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.65, 1.15)
+light_color = Color(1, 0.4, 0.4, 1)
+light_energy = 1.9
+shadow_enabled = false
+omni_range = 9.0

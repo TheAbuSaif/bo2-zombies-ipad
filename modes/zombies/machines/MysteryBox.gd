@@ -18,6 +18,8 @@ const TEDDY_DELAY_SEC: float = 2.2
 @onready var _display_label: Label3D = $WeaponDisplay/DisplayLabel
 @onready var _box_label: Label3D = $BoxLabel
 @onready var _base_collider: CollisionShape3D = $BaseBody/CollisionShape3D
+@onready var _box_glow: OmniLight3D = $BoxGlow
+@onready var _glow_seam: MeshInstance3D = $GlowSeam
 
 var _state: BoxState = BoxState.INACTIVE
 var _state_timer: float = 0.0
@@ -117,10 +119,14 @@ func _process(delta: float) -> void:
 	if _state == BoxState.INACTIVE or _state == BoxState.IDLE:
 		if _lid_pivot != null:
 			_lid_pivot.rotation.x = lerpf(_lid_pivot.rotation.x, 0.0, clampf(delta * 8.0, 0.0, 1.0))
+		if _box_glow != null and _state == BoxState.IDLE:
+			_box_glow.light_energy = 1.65 + sin(Time.get_ticks_msec() * 0.004) * 0.35
 		return
 
 	if _lid_pivot != null:
 		_lid_pivot.rotation.x = lerpf(_lid_pivot.rotation.x, deg_to_rad(-78.0), clampf(delta * 9.0, 0.0, 1.0))
+	if _box_glow != null:
+		_box_glow.light_energy = 2.8 + sin(Time.get_ticks_msec() * 0.012) * 0.45
 
 	_state_timer -= delta
 	var mgr: MysteryBoxManager = _get_manager()
@@ -175,6 +181,10 @@ func _apply_visual_state() -> void:
 		_base_collider.set_deferred(&"disabled", not is_active)
 	if _sky_beam != null:
 		_sky_beam.visible = is_active
+	if _box_glow != null:
+		_box_glow.visible = is_active
+	if _glow_seam != null:
+		_glow_seam.visible = is_active
 	if _box_label != null:
 		var mgr: MysteryBoxManager = _get_manager()
 		var cost: int = mgr.get_current_cost() if mgr != null else 950

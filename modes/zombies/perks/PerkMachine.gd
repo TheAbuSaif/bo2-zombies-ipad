@@ -10,6 +10,8 @@ extends Interactable
 @onready var _sign_mesh: MeshInstance3D = $SignMesh
 @onready var _label: Label3D = $MachineLabel
 @onready var _body_collider: CollisionShape3D = $CabinetBody/CollisionShape3D
+@onready var _spill_light: OmniLight3D = $SpillLight
+@onready var _bottles: Array[MeshInstance3D] = [$Bottle0, $Bottle1, $Bottle2]
 
 var _mat_cabinet := StandardMaterial3D.new()
 var _mat_sign := StandardMaterial3D.new()
@@ -18,8 +20,8 @@ var _mat_sign := StandardMaterial3D.new()
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"perk_machines")
-	_mat_cabinet.roughness = 0.50
-	_mat_cabinet.metallic = 0.35
+	_mat_cabinet.roughness = 0.48
+	_mat_cabinet.metallic = 0.42
 	_mat_sign.emission_enabled = true
 
 	var zm: ZoneManager = get_tree().get_first_node_in_group(&"zone_manager") as ZoneManager
@@ -97,18 +99,27 @@ func _refresh_visuals() -> void:
 		_body_collider.set_deferred(&"disabled", exhausted)
 	set_deferred(&"monitorable", not exhausted)
 	if exhausted:
+		if _spill_light != null:
+			_spill_light.visible = false
 		return
 
 	var powered: bool = _is_powered()
 	var col: Color = perk_data.badge_color
-	_mat_cabinet.albedo_color = col * (0.62 if powered else 0.28)
-	_mat_sign.albedo_color = col if powered else Color(0.22, 0.22, 0.24, 1)
+	_mat_cabinet.albedo_color = col * (0.58 if powered else 0.24)
+	_mat_sign.albedo_color = col if powered else Color(0.18, 0.18, 0.20, 1)
 	_mat_sign.emission = col
-	_mat_sign.emission_energy_multiplier = 2.2 if powered else 0.15
+	_mat_sign.emission_energy_multiplier = 3.2 if powered else 0.18
 	if _body_mesh != null:
 		_body_mesh.set_surface_override_material(0, _mat_cabinet)
 	if _sign_mesh != null:
 		_sign_mesh.set_surface_override_material(0, _mat_sign)
+	for b: MeshInstance3D in _bottles:
+		if b != null:
+			b.set_surface_override_material(0, _mat_sign)
+	if _spill_light != null:
+		_spill_light.visible = true
+		_spill_light.light_color = col
+		_spill_light.light_energy = 2.6 if powered else 0.18
 	if _label != null:
 		if not powered:
 			_label.text = "%s\n(POWER OFF)" % perk_data.display_name.to_upper()

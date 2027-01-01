@@ -8,8 +8,8 @@ config_version=5
 
 config/name="BO2 Zombies"
 config/description="Native iPad Pro M1 3D FPS Zombies vertical slice (Godot 4.8-stable Mobile/Metal)"
-config/version="0.2.0-milestone2c"
-run/main_scene="res://modes/zombies/maps/town_plaza/town_plaza_greybox.tscn"
+config/version="0.3.0-milestone3a"
+run/main_scene="res://modes/zombies/maps/town_plaza/town_plaza.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"
 

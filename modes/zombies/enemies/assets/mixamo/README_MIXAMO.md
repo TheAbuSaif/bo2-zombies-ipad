@@ -1,22 +1,32 @@
-# Mixamo Zombie Drop-In Pipeline
+# Mixamo Zombie Drop-In Pipeline (Multi-Character Pool)
 
 Drop exported Mixamo files into this directory (`res://modes/zombies/enemies/assets/mixamo/`).
-`MixamoRigAdapter.gd` detects them automatically via `ResourceLoader.exists()` (safe for exported iOS `.pck` builds), binds `BoneAttachment3D` hitboxes (`HeadHitbox`, `TorsoHitbox`, `LimbHitbox`), and drives an `AnimationTree` state machine with zero code edits.
+`MixamoRigAdapter.gd` detects them automatically via `ResourceLoader.exists()` (safe for exported iOS `.pck` builds), binds `BoneAttachment3D` hitboxes (`HeadHitbox`, `TorsoHitbox`, `LimbHitbox`), adds glowing amber HDR eyes onto the head bone, and drives a shared `AnimationTree` (`BlendTree` -> `TimeScale` -> `output`) state machine with zero code edits.
 
 Until files are placed here, `zombie_agent.tscn` runs on the articulated procedural placeholder rig so all gameplay states are immediately playable.
 
+## Multi-Character Variety
+
+The 24-zombie pool auto-discovers up to 8 character meshes and pre-assigns them round-robin at startup (zero runtime allocation hitches):
+
+- `zombie_character.fbx` (or `.glb`) — active (*Yaku Zombie*)
+- `zombie_character_2.fbx` (or `.glb`) — active (*Zombie Girl*)
+- `zombie_character_3.fbx` (or `.glb`) — active (*Fuz Zombie*)
+- `zombie_character_4.fbx` … `zombie_character_8.fbx` — optional future drops
+
+All characters automatically share the single set of 7 animation clips below; `MixamoRigAdapter.gd` normalizes bone prefixes (`mixamorig:`, `mixamorig1:`, `mixamorig_`) and remaps every track onto each character's own `Skeleton3D`.
+
 ## Export Checklist
 
-### 1. Base Character Mesh
-- Pick any Mixamo zombie character (e.g., *Prisoner B Styperek*, *Warzombie F Pedroso*, or *Zombie Girl*).
-- Download **T-Pose**:
-  - Format: **FBX Binary (`.fbx`)** *(or convert to `.glb` in Blender — `.glb` is slightly faster to import)*
+### 1. Base Character Mesh(es)
+- Pick any Mixamo zombie character(s) and download **T-Pose**:
+  - Format: **FBX Binary (`.fbx`)** *(or `.glb`)*
   - Skin: **With Skin**
   - Frames per Second: **30**
   - Keyframe Reduction: **None**
-- Save as: `zombie_character.fbx` *(or `zombie_character.glb`)*
+- Save as `zombie_character.fbx`, `zombie_character_2.fbx`, `zombie_character_3.fbx`, etc.
 
-### 2. Animation Clips (Download with the SAME character selected)
+### 2. Shared Animation Clips (Download once, Without Skin)
 - Format: **FBX Binary (`.fbx`)** *(or `.glb`)*
 - Skin: **Without Skin**
 - Frames per Second: **30**
@@ -34,10 +44,10 @@ Until files are placed here, `zombie_agent.tscn` runs on the articulated procedu
 | `death.fbx` / `.glb` | *Zombie Death* | OFF |
 
 ## Bone Resolution
-`MixamoRigAdapter.gd` strips `mixamorig:` / `mixamorig_` prefixes and matches bones case-insensitively:
-- **Head Hitbox:** `head`, `neck`
-- **Torso Hitbox:** `spine2`, `spine1`, `upperchest`, `chest`, `spine`
+`MixamoRigAdapter.gd` strips `mixamorig` / `mixamorigN:` / `mixamorig_` prefixes and matches bones case-insensitively:
+- **Head Hitbox + Glowing Eyes:** `head`, `neck`
+- **Torso Hitbox + Lava FireAura:** `spine2`, `spine1`, `upperchest`, `chest`, `spine`
 - **Limb Hitbox:** `hips`, `pelvis`, `leftupleg`, `rightupleg`
 
 ## Memory Note (iPad Pro M1)
-Keep character diffuse/normal textures ≤ `1024×1024` (ASTC-compressed automatically on iOS export) to keep all 24 pooled zombies well inside the unified RAM budget.
+All textures are ASTC-compressed automatically on iOS export (`import_etc2_astc = true`). Current 3 characters (`Yaku Zombie`, `Zombie Girl`, `Fuz Zombie`) embed `2048×2048` PNGs — if combined RAM/VRAM approaches the 1.5 GB active target after adding environment PBR maps, downscale embedded textures to `1024×1024` (or set `process/size_limit = 1024` on `.import`).

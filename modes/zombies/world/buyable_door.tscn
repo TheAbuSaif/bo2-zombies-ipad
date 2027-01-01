@@ -1,6 +1,7 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/world/BuyableDoor.gd" id="1_door"]
+[ext_resource type="Material" path="res://assets/environment/materials/mat_wood_planks.tres" id="2_wood"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(3.2, 2.8, 0.9)
@@ -8,15 +9,11 @@ size = Vector3(3.2, 2.8, 0.9)
 [sub_resource type="BoxShape3D" id="BoxShape3D_blocker"]
 size = Vector3(3.2, 2.9, 0.45)
 
-[sub_resource type="StandardMaterial3D" id="mat_debris"]
-albedo_color = Color(0.32, 0.24, 0.17, 1)
-roughness = 0.90
-
 [sub_resource type="StandardMaterial3D" id="mat_hazard"]
-albedo_color = Color(0.88, 0.62, 0.14, 1)
+albedo_color = Color(0.92, 0.62, 0.14, 1)
 emission_enabled = true
-emission = Color(0.75, 0.45, 0.08, 1)
-emission_energy_multiplier = 0.45
+emission = Color(0.85, 0.48, 0.08, 1)
+emission_energy_multiplier = 0.85
 roughness = 0.62
 
 [sub_resource type="BoxMesh" id="mesh_plank_wide"]
@@ -49,27 +46,27 @@ shape = SubResource("BoxShape3D_blocker")
 [node name="PlankLow" type="MeshInstance3D" parent="DoorVisual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.78, 0)
 mesh = SubResource("mesh_plank_wide")
-surface_material_override/0 = SubResource("mat_debris")
+surface_material_override/0 = ExtResource("2_wood")
 
 [node name="PlankMid" type="MeshInstance3D" parent="DoorVisual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.10, 0)
 mesh = SubResource("mesh_plank_wide")
-surface_material_override/0 = SubResource("mat_debris")
+surface_material_override/0 = ExtResource("2_wood")
 
 [node name="PlankHigh" type="MeshInstance3D" parent="DoorVisual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
 mesh = SubResource("mesh_plank_wide")
-surface_material_override/0 = SubResource("mat_debris")
+surface_material_override/0 = ExtResource("2_wood")
 
 [node name="DiagA" type="MeshInstance3D" parent="DoorVisual"]
 transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 0, -0.05, 0.08)
 mesh = SubResource("mesh_plank_diag")
-surface_material_override/0 = SubResource("mat_debris")
+surface_material_override/0 = ExtResource("2_wood")
 
 [node name="DiagB" type="MeshInstance3D" parent="DoorVisual"]
 transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 0, -0.05, -0.08)
 mesh = SubResource("mesh_plank_diag")
-surface_material_override/0 = SubResource("mat_debris")
+surface_material_override/0 = ExtResource("2_wood")
 
 [node name="HazardStripe" type="MeshInstance3D" parent="DoorVisual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)

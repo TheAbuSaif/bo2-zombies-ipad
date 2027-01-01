@@ -1,6 +1,8 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/machines/MysteryBox.gd" id="1_box"]
+[ext_resource type="Material" path="res://assets/environment/materials/mat_wood_planks.tres" id="2_wood"]
+[ext_resource type="Material" path="res://assets/environment/materials/mat_rusted_metal.tres" id="3_metal"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_interact"]
 size = Vector3(2.4, 1.8, 1.4)
@@ -8,19 +10,15 @@ size = Vector3(2.4, 1.8, 1.4)
 [sub_resource type="BoxShape3D" id="BoxShape3D_base"]
 size = Vector3(2.1, 0.86, 0.88)
 
-[sub_resource type="StandardMaterial3D" id="mat_crate"]
-albedo_color = Color(0.36, 0.22, 0.12, 1)
-roughness = 0.82
-
-[sub_resource type="StandardMaterial3D" id="mat_trim"]
-albedo_color = Color(0.68, 0.56, 0.24, 1)
-metallic = 0.65
-roughness = 0.38
-
 [sub_resource type="StandardMaterial3D" id="mat_beam"]
 shading_mode = 0
+blend_mode = 1
 transparency = 1
-albedo_color = Color(0.38, 0.88, 1, 0.26)
+albedo_color = Color(0.32, 0.82, 1, 0.24)
+
+[sub_resource type="StandardMaterial3D" id="mat_seam"]
+shading_mode = 0
+albedo_color = Color(1, 0.72, 0.22, 1)
 
 [sub_resource type="BoxMesh" id="mesh_base"]
 size = Vector3(2.1, 0.72, 0.88)
@@ -28,10 +26,16 @@ size = Vector3(2.1, 0.72, 0.88)
 [sub_resource type="BoxMesh" id="mesh_lid"]
 size = Vector3(2.12, 0.18, 0.90)
 
+[sub_resource type="BoxMesh" id="mesh_strap"]
+size = Vector3(0.12, 0.78, 0.92)
+
+[sub_resource type="BoxMesh" id="mesh_seam"]
+size = Vector3(1.96, 0.05, 0.82)
+
 [sub_resource type="CylinderMesh" id="mesh_beam"]
-top_radius = 0.45
+top_radius = 0.55
 bottom_radius = 0.22
-height = 38.0
+height = 46.0
 radial_segments = 10
 
 [sub_resource type="BoxMesh" id="mesh_preview"]
@@ -58,7 +62,23 @@ shape = SubResource("BoxShape3D_base")
 [node name="BaseMesh" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 mesh = SubResource("mesh_base")
-surface_material_override/0 = SubResource("mat_crate")
+surface_material_override/0 = ExtResource("2_wood")
+
+[node name="StrapL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.78, 0.38, 0)
+mesh = SubResource("mesh_strap")
+surface_material_override/0 = ExtResource("3_metal")
+
+[node name="StrapR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 0.38, 0)
+mesh = SubResource("mesh_strap")
+surface_material_override/0 = ExtResource("3_metal")
+
+[node name="GlowSeam" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+cast_shadow = 0
+mesh = SubResource("mesh_seam")
+surface_material_override/0 = SubResource("mat_seam")
 
 [node name="LidPivot" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.44)
@@ -66,13 +86,34 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.44)
 [node name="LidMesh" type="MeshInstance3D" parent="LidPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.09, 0.44)
 mesh = SubResource("mesh_lid")
-surface_material_override/0 = SubResource("mat_trim")
+surface_material_override/0 = ExtResource("2_wood")
+
+[node name="QMarkL" type="Label3D" parent="LidPivot"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.48, 0.20, 0.44)
+text = "?"
+font_size = 76
+outline_size = 8
+modulate = Color(1, 0.78, 0.18, 1)
+
+[node name="QMarkR" type="Label3D" parent="LidPivot"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.48, 0.20, 0.44)
+text = "?"
+font_size = 76
+outline_size = 8
+modulate = Color(1, 0.78, 0.18, 1)
 
 [node name="SkyBeam" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 19.0, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 23.0, 0)
 cast_shadow = 0
 mesh = SubResource("mesh_beam")
 surface_material_override/0 = SubResource("mat_beam")
+
+[node name="BoxGlow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.15, 0)
+light_color = Color(1, 0.72, 0.24, 1)
+light_energy = 1.9
+shadow_enabled = false
+omni_range = 8.0
 
 [node name="WeaponDisplay" type="Node3D" parent="."]
 visible = false

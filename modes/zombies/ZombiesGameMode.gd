@@ -21,8 +21,7 @@ extends Node3D
 @onready var _perk_manager: PerkManager = $PerkManager
 @onready var _powerup_manager: PowerUpManager = $PowerUpManager
 @onready var _pack_a_punch: PackAPunch = $Interactables/PackAPunch
-@onready var _lava_north: HazardZone = $LavaHazards/LavaNorth
-@onready var _lava_south: HazardZone = $LavaHazards/LavaSouth
+@onready var _lava_hazards: Node3D = $LavaHazards
 @onready var _pool_manager: PoolManager = $PoolManager
 @onready var _nav_controller: StaggeredNavController = $StaggeredNavController
 @onready var _points_manager: PointsManager = $PointsManager
@@ -90,10 +89,10 @@ func _ready() -> void:
 	_powerup_manager.powerup_collected.connect(_on_powerup_collected)
 	_powerup_manager.nuke_triggered.connect(_on_nuke_triggered)
 	_powerup_manager.active_timers_changed.connect(_on_powerup_timers_changed)
-	if _lava_north != null:
-		_lava_north.entity_entered_hazard.connect(_on_lava_entity_entered)
-	if _lava_south != null:
-		_lava_south.entity_entered_hazard.connect(_on_lava_entity_entered)
+	if _lava_hazards != null:
+		for child: Node in _lava_hazards.get_children():
+			if child is HazardZone:
+				(child as HazardZone).entity_entered_hazard.connect(_on_lava_entity_entered)
 	_wave_director.round_started.connect(_on_round_started)
 	_wave_director.zombies_remaining_changed.connect(_on_zombies_remaining_changed)
 

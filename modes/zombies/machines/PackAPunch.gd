@@ -15,6 +15,8 @@ const GRAB_WINDOW_SEC: float = 12.0
 @onready var _machine_label: Label3D = $MachineLabel
 @onready var _preview_root: Node3D = $WeaponPreview
 @onready var _preview_label: Label3D = $WeaponPreview/PreviewLabel
+@onready var _cog_mesh: MeshInstance3D = $CogMesh
+@onready var _pap_glow: OmniLight3D = $PaPGlow
 
 var _state: PaPState = PaPState.IDLE
 var _state_timer: float = 0.0
@@ -29,12 +31,12 @@ func _ready() -> void:
 	_mat_off.albedo_color = Color(0.95, 0.16, 0.12, 1)
 	_mat_off.emission_enabled = true
 	_mat_off.emission = Color(1.0, 0.18, 0.12, 1)
-	_mat_off.emission_energy_multiplier = 2.0
+	_mat_off.emission_energy_multiplier = 2.6
 
 	_mat_on.albedo_color = Color(0.24, 0.92, 1.0, 1)
 	_mat_on.emission_enabled = true
 	_mat_on.emission = Color(0.24, 0.88, 1.0, 1)
-	_mat_on.emission_energy_multiplier = 2.6
+	_mat_on.emission_energy_multiplier = 3.2
 
 	var zm: ZoneManager = _get_zone_manager()
 	if zm != null and not zm.power_state_changed.is_connected(_on_power_changed):
@@ -111,6 +113,10 @@ func interact(actor: Node) -> bool:
 
 
 func _process(delta: float) -> void:
+	var zm: ZoneManager = _get_zone_manager()
+	var powered: bool = zm != null and zm.power_is_on
+	if powered and _cog_mesh != null:
+		_cog_mesh.rotation.y += delta * (4.5 if _state == PaPState.UPGRADING else 0.75)
 	if _state == PaPState.IDLE:
 		return
 	_state_timer -= delta
@@ -132,6 +138,9 @@ func _refresh_visuals() -> void:
 	var powered: bool = zm != null and zm.power_is_on
 	if _status_bulb != null:
 		_status_bulb.set_surface_override_material(0, _mat_on if powered else _mat_off)
+	if _pap_glow != null:
+		_pap_glow.light_color = Color(0.20, 0.85, 1.0, 1.0) if powered else Color(1.0, 0.20, 0.12, 1.0)
+		_pap_glow.light_energy = (3.4 if _state == PaPState.UPGRADING else 2.5) if powered else 0.35
 	if _machine_label != null:
 		if not powered:
 			_machine_label.text = "PACK-A-PUNCH\n(POWER OFF)"

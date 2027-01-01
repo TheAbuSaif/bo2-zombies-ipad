@@ -161,7 +161,7 @@ func _pick_barricade(barricades: Array[BarricadeWindow]) -> BarricadeWindow:
 		var score: float = float(candidate.get_open_slot_count()) * 10.0
 		if _target != null:
 			var dist: float = candidate.global_position.distance_to(_target.global_position)
-			if dist > 8.0 and dist < 26.0:
+			if dist > 8.0 and dist < 36.0:
 				score += 5.0
 			elif dist <= 5.0:
 				score -= 8.0
