@@ -4,10 +4,18 @@ extends Interactable
 ## Respects requires_power (Quick Revive works immediately in solo before Power ON)
 ## and vanishes once max_purchases_per_match is exhausted.
 
+const PERK_SIGN_TEXTURES: Dictionary = {
+	&"juggernog": preload("res://assets/environment/textures/perk_juggernog.png"),
+	&"speed_cola": preload("res://assets/environment/textures/perk_speed_cola.png"),
+	&"double_tap_ii": preload("res://assets/environment/textures/perk_double_tap.png"),
+	&"quick_revive": preload("res://assets/environment/textures/perk_quick_revive.png"),
+}
+
 @export var perk_data: PerkData = null
 
 @onready var _body_mesh: MeshInstance3D = $CabinetMesh
 @onready var _sign_mesh: MeshInstance3D = $SignMesh
+@onready var _sign_graphic: MeshInstance3D = $SignGraphic
 @onready var _label: Label3D = $MachineLabel
 @onready var _body_collider: CollisionShape3D = $CabinetBody/CollisionShape3D
 @onready var _spill_light: OmniLight3D = $SpillLight
@@ -15,6 +23,8 @@ extends Interactable
 
 var _mat_cabinet := StandardMaterial3D.new()
 var _mat_sign := StandardMaterial3D.new()
+var _mat_graphic := StandardMaterial3D.new()
+var _mat_bottle := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -23,6 +33,10 @@ func _ready() -> void:
 	_mat_cabinet.roughness = 0.48
 	_mat_cabinet.metallic = 0.42
 	_mat_sign.emission_enabled = true
+	_mat_bottle.emission_enabled = true
+	_mat_graphic.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_graphic.roughness = 0.28
+	_mat_graphic.emission_enabled = true
 
 	var zm: ZoneManager = get_tree().get_first_node_in_group(&"zone_manager") as ZoneManager
 	if zm != null and not zm.power_state_changed.is_connected(_on_power_changed):
@@ -108,14 +122,29 @@ func _refresh_visuals() -> void:
 	_mat_cabinet.albedo_color = col * (0.58 if powered else 0.24)
 	_mat_sign.albedo_color = col if powered else Color(0.18, 0.18, 0.20, 1)
 	_mat_sign.emission = col
-	_mat_sign.emission_energy_multiplier = 3.2 if powered else 0.18
+	_mat_sign.emission_energy_multiplier = 0.85 if powered else 0.08
+	_mat_bottle.albedo_color = col if powered else Color(0.18, 0.18, 0.20, 1)
+	_mat_bottle.emission = col
+	_mat_bottle.emission_energy_multiplier = 3.2 if powered else 0.18
 	if _body_mesh != null:
 		_body_mesh.set_surface_override_material(0, _mat_cabinet)
 	if _sign_mesh != null:
 		_sign_mesh.set_surface_override_material(0, _mat_sign)
+	var sign_tex: Texture2D = PERK_SIGN_TEXTURES.get(perk_data.perk_id, null)
+	if _sign_graphic != null:
+		if sign_tex != null:
+			_sign_graphic.visible = true
+			_mat_graphic.albedo_texture = sign_tex
+			_mat_graphic.emission_texture = sign_tex
+			_mat_graphic.albedo_color = Color.WHITE if powered else Color(0.32, 0.32, 0.36, 1.0)
+			_mat_graphic.emission = Color.WHITE
+			_mat_graphic.emission_energy_multiplier = 2.4 if powered else 0.12
+			_sign_graphic.set_surface_override_material(0, _mat_graphic)
+		else:
+			_sign_graphic.visible = false
 	for b: MeshInstance3D in _bottles:
 		if b != null:
-			b.set_surface_override_material(0, _mat_sign)
+			b.set_surface_override_material(0, _mat_bottle)
 	if _spill_light != null:
 		_spill_light.visible = true
 		_spill_light.light_color = col

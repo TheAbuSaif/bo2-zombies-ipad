@@ -10,6 +10,7 @@ enum PaPState { IDLE, UPGRADING, READY }
 const UPGRADE_COST: int = 5000
 const UPGRADE_TIME_SEC: float = 3.5
 const GRAB_WINDOW_SEC: float = 12.0
+const MARQUEE_TEX: Texture2D = preload("res://assets/environment/textures/sign_pack_a_punch.png")
 
 @onready var _status_bulb: MeshInstance3D = $StatusBulb
 @onready var _machine_label: Label3D = $MachineLabel
@@ -17,12 +18,14 @@ const GRAB_WINDOW_SEC: float = 12.0
 @onready var _preview_label: Label3D = $WeaponPreview/PreviewLabel
 @onready var _cog_mesh: MeshInstance3D = $CogMesh
 @onready var _pap_glow: OmniLight3D = $PaPGlow
+@onready var _marquee_sign: MeshInstance3D = $MarqueeSign
 
 var _state: PaPState = PaPState.IDLE
 var _state_timer: float = 0.0
 var _upgraded_weapon: WeaponData = null
 var _mat_off := StandardMaterial3D.new()
 var _mat_on := StandardMaterial3D.new()
+var _mat_marquee := StandardMaterial3D.new()
 
 
 func _ready() -> void:
@@ -37,6 +40,15 @@ func _ready() -> void:
 	_mat_on.emission_enabled = true
 	_mat_on.emission = Color(0.24, 0.88, 1.0, 1)
 	_mat_on.emission_energy_multiplier = 3.2
+
+	_mat_marquee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mat_marquee.albedo_texture = MARQUEE_TEX
+	_mat_marquee.emission_enabled = true
+	_mat_marquee.emission_texture = MARQUEE_TEX
+	_mat_marquee.emission = Color.WHITE
+	_mat_marquee.roughness = 0.35
+	if _marquee_sign != null:
+		_marquee_sign.set_surface_override_material(0, _mat_marquee)
 
 	var zm: ZoneManager = _get_zone_manager()
 	if zm != null and not zm.power_state_changed.is_connected(_on_power_changed):
@@ -141,6 +153,16 @@ func _refresh_visuals() -> void:
 	if _pap_glow != null:
 		_pap_glow.light_color = Color(0.20, 0.85, 1.0, 1.0) if powered else Color(1.0, 0.20, 0.12, 1.0)
 		_pap_glow.light_energy = (3.4 if _state == PaPState.UPGRADING else 2.5) if powered else 0.35
+	if _marquee_sign != null:
+		_mat_marquee.albedo_color = Color.WHITE if powered else Color(0.35, 0.35, 0.38, 1.0)
+		if not powered:
+			_mat_marquee.emission_energy_multiplier = 0.14
+		elif _state == PaPState.UPGRADING:
+			_mat_marquee.emission_energy_multiplier = 3.4
+		elif _state == PaPState.READY:
+			_mat_marquee.emission_energy_multiplier = 2.8
+		else:
+			_mat_marquee.emission_energy_multiplier = 2.2
 	if _machine_label != null:
 		if not powered:
 			_machine_label.text = "PACK-A-PUNCH\n(POWER OFF)"

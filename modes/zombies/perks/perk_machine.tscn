@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/perks/PerkMachine.gd" id="1_pm"]
 [ext_resource type="Material" path="res://assets/environment/materials/mat_rusted_metal.tres" id="2_metal"]
@@ -17,6 +17,9 @@ size = Vector3(1.32, 0.36, 0.90)
 
 [sub_resource type="BoxMesh" id="mesh_sign"]
 size = Vector3(1.06, 0.56, 0.10)
+
+[sub_resource type="QuadMesh" id="mesh_sign_graphic"]
+size = Vector2(1.14, 0.57)
 
 [sub_resource type="BoxMesh" id="mesh_rail"]
 size = Vector3(0.08, 2.38, 0.12)
@@ -100,6 +103,11 @@ mesh = SubResource("mesh_bottle")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, 0.42)
 cast_shadow = 0
 mesh = SubResource("mesh_sign")
+
+[node name="SignGraphic" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, 0.476)
+cast_shadow = 0
+mesh = SubResource("mesh_sign_graphic")
 
 [node name="MachineLabel" type="Label3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.44, 0.48)

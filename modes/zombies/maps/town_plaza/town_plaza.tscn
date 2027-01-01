@@ -1,4 +1,4 @@
-[gd_scene load_steps=258 format=3]
+[gd_scene load_steps=260 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
@@ -62,6 +62,7 @@
 [ext_resource type="Material" path="res://assets/environment/materials/mat_god_ray_cool.tres" id="60_ray_cool"]
 [ext_resource type="Material" path="res://assets/environment/materials/mat_decal_scorch.tres" id="61_scorch"]
 [ext_resource type="Material" path="res://assets/environment/materials/mat_decal_blood.tres" id="62_blood"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/sign_diner_neon.png" id="63_diner_neon"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("45_sky_sh")
@@ -132,8 +133,14 @@ shading_mode = 0
 albedo_color = Color(1, 0.76, 0.34, 1)
 
 [sub_resource type="StandardMaterial3D" id="mat_neon_diner"]
-shading_mode = 0
-albedo_color = Color(1, 0.28, 0.14, 1)
+transparency = 1
+cull_mode = 2
+albedo_texture = ExtResource("63_diner_neon")
+roughness = 0.32
+emission_enabled = true
+emission = Color(1, 0.94, 0.88, 1)
+emission_energy_multiplier = 2.6
+emission_texture = ExtResource("63_diner_neon")
 
 [sub_resource type="StandardMaterial3D" id="mat_neon_bank"]
 shading_mode = 0
@@ -172,6 +179,9 @@ scale_max = 1.5
 [sub_resource type="QuadMesh" id="mesh_ember"]
 size = Vector2(0.14, 0.14)
 material = SubResource("mat_ember")
+
+[sub_resource type="QuadMesh" id="qm_4p80_2p40"]
+size = Vector2(4.8, 2.4)
 
 [sub_resource type="BoxMesh" id="bm_120p00_1p00_120p00"]
 size = Vector3(120, 1, 120)
@@ -2744,9 +2754,9 @@ mesh = SubResource("bm_1p40_0p06_0p18")
 surface_material_override/0 = ExtResource("52_wood")
 
 [node name="NeonDiner" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.6, 4.8, 0)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18.62, 4.75, 0)
 cast_shadow = 0
-mesh = SubResource("bm_0p14_0p36_4p80")
+mesh = SubResource("qm_4p80_2p40")
 surface_material_override/0 = SubResource("mat_neon_diner")
 
 [node name="NeonBank" type="MeshInstance3D" parent="EnvDressing"]
@@ -2853,6 +2863,54 @@ surface_material_override/0 = ExtResource("62_blood")
 
 [node name="Decal15" type="MeshInstance3D" parent="EnvDressing"]
 transform = Transform3D(0.965926, -0.258819, 1.58481e-17, 0, 6.12323e-17, 1, -0.258819, -0.965926, 5.91459e-17, -5, 4.02, -21)
+cast_shadow = 0
+mesh = SubResource("qm_2p20_2p20")
+surface_material_override/0 = ExtResource("62_blood")
+
+[node name="WallDecal0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18.72, 1.65, -5.5)
+cast_shadow = 0
+mesh = SubResource("qm_3p20_3p20")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="WallDecal1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.28, 1.45, -4.5)
+cast_shadow = 0
+mesh = SubResource("qm_2p20_2p20")
+surface_material_override/0 = ExtResource("62_blood")
+
+[node name="WallDecal2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18.72, 1.45, 3.6)
+cast_shadow = 0
+mesh = SubResource("qm_2p20_2p20")
+surface_material_override/0 = ExtResource("62_blood")
+
+[node name="WallDecal3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 1.75, -17.72)
+cast_shadow = 0
+mesh = SubResource("qm_3p20_3p20")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="WallDecal4" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 1.45, -17.72)
+cast_shadow = 0
+mesh = SubResource("qm_2p20_2p20")
+surface_material_override/0 = ExtResource("62_blood")
+
+[node name="WallDecal5" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 9.5, 1.55, -18.28)
+cast_shadow = 0
+mesh = SubResource("qm_2p20_2p20")
+surface_material_override/0 = ExtResource("62_blood")
+
+[node name="WallDecal6" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.72, 1.7, -5.8)
+cast_shadow = 0
+mesh = SubResource("qm_3p20_3p20")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="WallDecal7" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -4.8, 1.55, -31.28)
 cast_shadow = 0
 mesh = SubResource("qm_2p20_2p20")
 surface_material_override/0 = ExtResource("62_blood")
@@ -3433,13 +3491,6 @@ perk_data = ExtResource("40_jugg")
 
 [node name="PowerSwitch" parent="Interactables" instance=ExtResource("21_power")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 31.55, 1.45, 2.0)
-
-[node name="SignDiner" type="Label3D" parent="."]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -18.55, 4.15, 0.0)
-text = "DINER / BAR"
-font_size = 64
-outline_size = 12
-modulate = Color(1, 0.62, 0.28, 1)
 
 [node name="SignPower" type="Label3D" parent="."]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.55, 4.15, 0.0)
