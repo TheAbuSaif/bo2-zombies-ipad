@@ -40,6 +40,7 @@ var _vault_points: Dictionary = {}
 var _is_vaulting: bool = false
 var _last_damage_event: DamageEvent = null
 var _fire_pulse_phase: float = 0.0
+var _groan_timer: float = 4.0
 
 
 func _ready() -> void:
@@ -100,6 +101,7 @@ func spawn_zombie(
 	_tear_timer = 0.0
 	_vault_progress = 0.0
 	_is_vaulting = false
+	_groan_timer = randf_range(3.2, 9.5)
 	_restore_standing_collider()
 	_set_fire_aura_active(false)
 	_set_hitboxes_enabled(true)
@@ -165,7 +167,7 @@ func ignite_from_lava() -> void:
 	is_ignited = true
 	_fire_pulse_phase = randf() * TAU
 	_set_fire_aura_active(true)
-	AudioManager.play_3d(&"lava_sizzle", global_position, -9.0, randf_range(0.9, 1.15), 18.0)
+	AudioManager.play_3d(&"sfx_lava_sizzle", global_position, -9.0, randf_range(0.9, 1.15), 18.0)
 
 
 func _restore_standing_collider() -> void:
@@ -212,6 +214,12 @@ func _physics_process(delta: float) -> void:
 	if is_ignited and _fire_light != null:
 		_fire_pulse_phase += delta * 14.0
 		_fire_light.light_energy = 1.65 + sin(_fire_pulse_phase) * 0.45 + cos(_fire_pulse_phase * 2.3) * 0.25
+	if state_machine.current_state_id != &"dead":
+		_groan_timer -= delta
+		if _groan_timer <= 0.0:
+			_groan_timer = randf_range(5.5, 13.0)
+			if _distance_to_target_horiz() <= 24.0:
+				AudioManager.play_zombie_vocal(&"groan", global_position, -8.5)
 	state_machine.physics_step(delta)
 
 
@@ -287,7 +295,7 @@ func _try_deal_attack_damage() -> void:
 	var ev := DamageEvent.create(attack_damage, &"zombie_melee", self, &"zombie")
 	ev.hit_position = target_node.global_position
 	target_hc.apply_damage(ev)
-	AudioManager.play_3d(&"zombie_attack", global_position, -4.0, randf_range(0.9, 1.1))
+	AudioManager.play_zombie_vocal(&"attack", global_position, -4.0)
 
 
 func _on_damaged(event: DamageEvent, cur: float, _max: float) -> void:
@@ -511,7 +519,7 @@ class _DeadState extends AIState:
 		if z.rig_adapter != null:
 			var is_hs: bool = z._last_damage_event != null and z._last_damage_event.is_headshot
 			z.rig_adapter.play_death(z.is_crawler, is_hs)
-		AudioManager.play_3d(&"zombie_death", z.global_position, -5.0, randf_range(0.85, 1.15))
+		AudioManager.play_zombie_vocal(&"death", z.global_position, -4.5)
 
 	func physics_update(delta: float) -> void:
 		var z: ZombieAgent = agent as ZombieAgent

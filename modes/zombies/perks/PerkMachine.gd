@@ -97,7 +97,7 @@ func interact(_actor: Node) -> bool:
 	if not _is_powered() or mgr.has_perk(perk_data.perk_id) or mgr.is_machine_exhausted(perk_data):
 		AudioManager.play_2d(&"buy_deny", -5.0, 1.0)
 		return false
-	var bought: bool = mgr.try_buy_perk(perk_data, pm)
+	var bought: bool = mgr.try_buy_perk(perk_data, pm, global_position)
 	if bought:
 		_refresh_visuals()
 	return bought

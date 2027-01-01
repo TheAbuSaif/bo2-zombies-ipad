@@ -216,6 +216,42 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :CADisableMinimumFrameDurationOnPhone" "${PLIST}"
           /usr/libexec/PlistBuddy -c "Print :UIRequiresFullScreen" "${PLIST}"
 
+      - name: Populate AAA iOS AppIcon asset catalog
+        run: |
+          SRC_ICON="assets/ui/app_icon_1024.png"
+          ICONSET="build/ios/${APP_NAME}/Images.xcassets/AppIcon.appiconset"
+          if [ -f "${SRC_ICON}" ] && [ -d "${ICONSET}" ]; then
+            echo "Populating AppIcon.appiconset from ${SRC_ICON}"
+            python3 - "${SRC_ICON}" "${ICONSET}" <<'PY'
+          import json, os, subprocess, sys
+          src, iconset = sys.argv[1], sys.argv[2]
+          cpath = os.path.join(iconset, "Contents.json")
+          if not os.path.isfile(cpath):
+              sys.exit(0)
+          with open(cpath, "r") as f:
+              data = json.load(f)
+          for entry in data.get("images", []):
+              size_str = entry.get("size", "")
+              scale_str = entry.get("scale", "1x")
+              if "x" not in size_str:
+                  continue
+              w = float(size_str.split("x")[0])
+              sc = float(scale_str.replace("x", ""))
+              px = int(round(w * sc))
+              fname = entry.get("filename") or f"Icon-{px}.png"
+              entry["filename"] = fname
+              out_path = os.path.join(iconset, fname)
+              subprocess.run(
+                  ["sips", "-s", "format", "png", "-z", str(px), str(px), src, "--out", out_path],
+                  check=True,
+                  stdout=subprocess.DEVNULL,
+              )
+          with open(cpath, "w") as f:
+              json.dump(data, f, indent=2)
+          print(f"Generated all AppIcon sizes in {iconset}")
+          PY
+          fi
+
       - name: Build unsigned arm64 iOS app
         run: |
           xcodebuild \

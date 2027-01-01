@@ -73,7 +73,7 @@ func get_purchases_remaining(perk: PerkData) -> int:
 	return maxi(perk.max_purchases_per_match - int(_purchase_counts.get(perk.perk_id, 0)), 0)
 
 
-func try_buy_perk(perk: PerkData, pm: PointsManager) -> bool:
+func try_buy_perk(perk: PerkData, pm: PointsManager, machine_pos: Vector3 = Vector3.ZERO) -> bool:
 	if perk == null or pm == null or _is_downed:
 		return false
 	if has_perk(perk.perk_id) or is_machine_exhausted(perk):
@@ -85,7 +85,11 @@ func try_buy_perk(perk: PerkData, pm: PointsManager) -> bool:
 	_owned_perks.append(perk)
 	_purchase_counts[perk.perk_id] = int(_purchase_counts.get(perk.perk_id, 0)) + 1
 	_apply_perk_effects()
-	AudioManager.play_2d(perk.jingle_sfx_key, -3.5, 1.0)
+	AudioManager.play_2d(&"sfx_perk_drink", -3.0, 1.0)
+	if machine_pos != Vector3.ZERO:
+		AudioManager.play_music_3d(perk.jingle_sfx_key, machine_pos, -1.5, 32.0)
+	else:
+		AudioManager.play_music(perk.jingle_sfx_key, -3.0, true)
 	perk_purchased.emit(perk)
 	perks_changed.emit(_owned_perks)
 	if is_machine_exhausted(perk):

@@ -99,12 +99,14 @@ func interact(actor: Node) -> bool:
 		_state_timer = ROLL_DURATION_SEC
 		_cycle_timer = 0.0
 		_apply_visual_state()
-		AudioManager.play_3d(&"box_jingle", global_position, -3.5, 1.0, 32.0)
+		AudioManager.play_3d(&"sfx_box_open", global_position, -3.0, 1.0, 28.0)
+		AudioManager.play_music_3d(&"mystery_box_jingle", global_position, -2.0, 34.0)
 		return true
 
 	if _state == BoxState.READY and _rolled_weapon != null:
 		wm.give_or_replace_weapon(_rolled_weapon)
-		AudioManager.play_2d(&"buy_confirm", -4.0, 1.15)
+		AudioManager.play_2d(&"sfx_buy_chaching", -4.0, 1.08)
+		AudioManager.play_3d(&"sfx_box_close", global_position, -3.5, 1.0, 26.0)
 		_rolled_weapon = null
 		_state = BoxState.IDLE
 		_apply_visual_state()
@@ -149,7 +151,7 @@ func _process(delta: float) -> void:
 				var pm: PointsManager = get_tree().get_first_node_in_group(&"points_manager") as PointsManager
 				if pm != null:
 					pm.add_points(_paid_cost, &"box_refund")
-				AudioManager.play_3d(&"box_teddy", global_position, -2.5, 1.0, 38.0)
+				AudioManager.play_announcer(&"box_teddy", -2.5)
 				_apply_visual_state()
 			else:
 				_state = BoxState.READY
@@ -160,6 +162,7 @@ func _process(delta: float) -> void:
 			_weapon_display.position.y = lerpf(1.48, 0.62, clampf((1.0 - _state_timer / GRAB_WINDOW_SEC) * 0.4, 0.0, 0.4))
 			_weapon_display.rotation.y += delta * 1.4
 		if _state_timer <= 0.0:
+			AudioManager.play_3d(&"sfx_box_close", global_position, -3.5, 1.0, 26.0)
 			_rolled_weapon = null
 			_state = BoxState.IDLE
 			_apply_visual_state()
@@ -168,6 +171,7 @@ func _process(delta: float) -> void:
 			_weapon_display.position.y += delta * 1.35
 			_weapon_display.rotation.y += delta * 5.0
 		if _state_timer <= 0.0:
+			AudioManager.play_3d(&"sfx_box_close", global_position, -3.5, 0.9, 26.0)
 			_state = BoxState.IDLE
 			_apply_visual_state()
 			if mgr != null:

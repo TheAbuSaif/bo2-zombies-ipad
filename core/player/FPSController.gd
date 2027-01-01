@@ -33,6 +33,7 @@ var _active_hold_target: Node3D = null
 var _last_look_delta: Vector2 = Vector2.ZERO
 var _was_grounded: bool = true
 var _prev_vertical_vel: float = 0.0
+var _step_dist_accum: float = 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -69,6 +70,7 @@ func reset_player(spawn_xform: Transform3D, starter_weapon: WeaponData) -> void:
 	_sprint_recovery_timer = 0.0
 	_was_grounded = true
 	_prev_vertical_vel = 0.0
+	_step_dist_accum = 0.0
 	controls_enabled = true
 	input_handler.allow_capture = true
 	input_handler.reset_ads_toggle()
@@ -133,9 +135,26 @@ func _physics_process(delta: float) -> void:
 
 	var grounded: bool = is_on_floor()
 
-	# Detect normal landing dip (non-dive).
-	if grounded and not _was_grounded and not stance_controller.is_diving() and _prev_vertical_vel < -4.5:
-		camera_rig.add_landing_dip(clampf(_prev_vertical_vel * 0.014, -0.14, -0.04))
+	# Detect landing dip + fall thud SFX (including 2nd-floor drop-downs!).
+	if grounded and not _was_grounded and _prev_vertical_vel < -4.2:
+		if not stance_controller.is_diving():
+			camera_rig.add_landing_dip(clampf(_prev_vertical_vel * 0.016, -0.18, -0.05))
+		var thud_strength: float = clampf((-_prev_vertical_vel - 4.2) / 9.0, 0.0, 1.0)
+		AudioManager.play_2d(&"sfx_fall_thud", lerpf(-11.0, -3.5, thud_strength), _rng.randf_range(0.92, 1.08))
+		if thud_strength > 0.35:
+			camera_rig.add_shake(thud_strength * 0.32)
+
+	# Surface-aware BO2 footsteps synced to ground travel distance.
+	if grounded and not stance_controller.is_diving() and not stance_controller.is_dive_sliding():
+		var hspeed: float = Vector2(velocity.x, velocity.z).length()
+		if hspeed > 0.75:
+			_step_dist_accum += hspeed * delta
+			var stride: float = 2.65 if is_sprinting else (1.55 if stance_controller.stance != StanceController.Stance.STANDING else 2.15)
+			if _step_dist_accum >= stride:
+				_step_dist_accum -= stride
+				AudioManager.play_footstep(_is_standing_on_wood(), is_sprinting)
+		else:
+			_step_dist_accum = minf(_step_dist_accum, 0.8)
 
 	# Inform InputHandler before reading stance triggers.
 	input_handler.is_sprinting_on_ground = is_sprinting and grounded
@@ -335,10 +354,35 @@ func _set_interact_prompt(prompt: String) -> void:
 		EventBus.interact_prompt_changed.emit(prompt)
 
 
+func _is_standing_on_wood() -> bool:
+	if global_position.y > 2.2:
+		return true
+	if get_world_3d() == null:
+		return false
+	var space_state: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	var origin: Vector3 = global_position + Vector3(0.0, 0.25, 0.0)
+	var query := PhysicsRayQueryParameters3D.create(origin, origin + Vector3(0.0, -0.75, 0.0), 1)
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.exclude = [get_rid()]
+	var hit: Dictionary = space_state.intersect_ray(query)
+	if hit.is_empty():
+		return false
+	var col: Object = hit.get("collider", null)
+	if col is Node:
+		var n: String = (col as Node).name.to_lower()
+		if n.contains("wood") or n.contains("stair") or n.contains("balcony") or n.contains("floor2") or n.contains("plank") or n.contains("diner") or n.contains("porch"):
+			return true
+	return false
+
+
 func _on_player_damaged(event: DamageEvent, _cur_hp: float, _max_hp: float) -> void:
 	var roll_sign: float = -1.0 if _rng.randf() < 0.5 else 1.0
 	if event.damage_type == &"lava":
-		camera_rig.add_trauma_punch(1.8, roll_sign * 1.4)
+		camera_rig.add_trauma_punch(2.0, roll_sign * 1.8, 0.22)
+	elif event.damage_type == &"explosive":
+		camera_rig.add_trauma_punch(5.5, roll_sign * 6.2, 0.58)
+		AudioManager.play_2d(&"player_hurt", -2.0, _rng.randf_range(0.88, 1.02))
 	else:
-		camera_rig.add_trauma_punch(4.5, roll_sign * 5.0)
-		AudioManager.play_2d(&"player_hurt", -2.5, _rng.randf_range(0.92, 1.08))
+		camera_rig.add_trauma_punch(5.2, roll_sign * 6.4, 0.48)
+		AudioManager.play_2d(&"player_hurt", -2.0, _rng.randf_range(0.92, 1.08))

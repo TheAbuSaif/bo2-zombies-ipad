@@ -1,8 +1,9 @@
 class_name WeaponManager
 extends Node
 ## Manages player weapon slots (max 2), firing cadence, hitscan & projectile firing,
-## shell-by-shell & mag reloads, ADS blending, cookable Frag grenades,
-## Pack-a-Punch camo/SFX, Mystery Box/PaP slot helpers, and Perk modifier hooks.
+## staged BO2 reload audio/animations (mag out -> mag in -> bolt rack / shell-by-shell),
+## ADS blending, visible cookable M67 Frag grenade viewmodel, Pack-a-Punch camo & harmonic
+## laser-pew layer, heavy gunfire camera shake, and Perk modifier hooks.
 
 const MAX_SLOTS: int = 2
 const FRAG_FUSE_SEC: float = 4.0
@@ -10,6 +11,7 @@ const MAX_FRAGS: int = 4
 const START_FRAGS: int = 2
 const HANDS_SCENE: PackedScene = preload("res://core/weapons/hands/fps_hands.tscn")
 const KNIFE_SCENE: PackedScene = preload("res://core/weapons/viewmodels/vm_combat_knife.tscn")
+const FRAG_VM_SCENE: PackedScene = preload("res://core/weapons/viewmodels/vm_frag_grenade.tscn")
 
 static var _pap_camo_mat: ShaderMaterial = null
 
@@ -17,7 +19,7 @@ var slots: Array[Dictionary] = []
 var active_slot: int = 0
 var ads_alpha: float = 0.0
 
-# Mode-agnostic modifier hooks (used by Perks in Sub-Phase 2C).
+# Mode-agnostic modifier hooks (used by Perks).
 var reload_speed_multiplier: float = 1.0
 var fire_rate_multiplier: float = 1.0
 var bullets_per_shot: int = 1
@@ -26,6 +28,7 @@ var bullets_per_shot: int = 1
 var frag_count: int = START_FRAGS
 var _cooking_frag: bool = false
 var _frag_cook_elapsed: float = 0.0
+var _frag_duck_alpha: float = 0.0
 
 var _camera: Camera3D = null
 var _viewmodel_mount: Node3D = null
@@ -33,6 +36,7 @@ var _shooter: Node3D = null
 var _pool_manager: PoolManager = null
 var _current_vm: WeaponViewmodel = null
 var _knife_vm: KnifeViewmodel = null
+var _frag_vm: FragViewmodel = null
 var _recoil := RecoilController.new()
 
 var _fire_cooldown: float = 0.0
@@ -41,8 +45,10 @@ var _reloading: bool = false
 var _shell_reload_active: bool = false
 var _reload_timer: float = 0.0
 var _reload_duration: float = 1.0
+var _reload_mid_sfx_played: bool = false
 var _is_ads: bool = false
 var _dry_fire_played: bool = false
+var _shell_clink_timer: float = 0.0
 
 
 func setup(camera: Camera3D, viewmodel_mount: Node3D, shooter: Node3D, pool_manager: PoolManager) -> void:
@@ -50,12 +56,19 @@ func setup(camera: Camera3D, viewmodel_mount: Node3D, shooter: Node3D, pool_mana
 	_viewmodel_mount = viewmodel_mount
 	_shooter = shooter
 	_pool_manager = pool_manager
-	if _viewmodel_mount != null and _knife_vm == null and KNIFE_SCENE != null:
-		var k_inst: Node = KNIFE_SCENE.instantiate()
-		if k_inst is KnifeViewmodel:
-			_knife_vm = k_inst as KnifeViewmodel
-			_viewmodel_mount.add_child(_knife_vm)
-			_knife_vm.visible = false
+	if _viewmodel_mount != null:
+		if _knife_vm == null and KNIFE_SCENE != null:
+			var k_inst: Node = KNIFE_SCENE.instantiate()
+			if k_inst is KnifeViewmodel:
+				_knife_vm = k_inst as KnifeViewmodel
+				_viewmodel_mount.add_child(_knife_vm)
+				_knife_vm.visible = false
+		if _frag_vm == null and FRAG_VM_SCENE != null:
+			var f_inst: Node = FRAG_VM_SCENE.instantiate()
+			if f_inst is FragViewmodel:
+				_frag_vm = f_inst as FragViewmodel
+				_viewmodel_mount.add_child(_frag_vm)
+				_frag_vm.visible = false
 
 
 func get_recoil_controller() -> RecoilController:
@@ -114,13 +127,16 @@ func reset_loadout(starter_weapon: WeaponData) -> void:
 	frag_count = START_FRAGS
 	_cooking_frag = false
 	_frag_cook_elapsed = 0.0
+	_frag_duck_alpha = 0.0
 	_fire_cooldown = 0.0
 	_swap_cooldown = 0.0
 	_reloading = false
 	_shell_reload_active = false
 	_reload_timer = 0.0
+	_reload_mid_sfx_played = false
 	_is_ads = false
 	_dry_fire_played = false
+	_shell_clink_timer = 0.0
 	_recoil.reset()
 
 	if starter_weapon != null:
@@ -309,6 +325,7 @@ func cancel_reload() -> void:
 		_reloading = false
 		_shell_reload_active = false
 		_reload_timer = 0.0
+		_reload_mid_sfx_played = false
 		EventBus.weapon_reload_state_changed.emit(false, 0.0)
 
 
@@ -318,12 +335,16 @@ func physics_update(delta: float, input: InputHandler, can_fire: bool, can_act: 
 		_fire_cooldown = maxf(_fire_cooldown - delta, 0.0)
 	if _swap_cooldown > 0.0:
 		_swap_cooldown = maxf(_swap_cooldown - delta, 0.0)
+	if _shell_clink_timer > 0.0:
+		_shell_clink_timer -= delta
+		if _shell_clink_timer <= 0.0:
+			AudioManager.play_2d(&"sfx_shell_clink", -14.5, randf_range(0.90, 1.15))
 
 	# Handle cookable Frag grenade ([G]).
 	if _update_frag_grenade(delta, input, can_act):
 		return
 
-	# Handle weapon swap (1 / 2 / scroll wheel).
+	# Handle weapon swap (1 / 2 / scroll wheel — allowed while sprinting!).
 	if can_act and _swap_cooldown <= 0.0 and slots.size() > 1:
 		if input.weapon_slot_requested >= 1 and input.weapon_slot_requested <= slots.size():
 			var idx: int = input.weapon_slot_requested - 1
@@ -350,13 +371,16 @@ func physics_update(delta: float, input: InputHandler, can_fire: bool, can_act: 
 	var mag: int = int(cur_slot["mag"])
 	var reserve: int = int(cur_slot["reserve"])
 
-	# Reload progress (supports shell-by-shell shoot-to-interrupt).
+	# Reload progress (supports shell-by-shell shoot-to-interrupt & staged mag-out -> mag-in -> bolt-rack audio!).
 	if _reloading:
 		if _shell_reload_active and can_fire and input.fire_just_pressed and mag > 0:
 			cancel_reload()
 		else:
 			_reload_timer += delta
 			var progress: float = clampf(_reload_timer / maxf(_reload_duration, 0.05), 0.0, 1.0)
+			if not _shell_reload_active and not _reload_mid_sfx_played and progress >= 0.54:
+				_reload_mid_sfx_played = true
+				AudioManager.play_2d(&"sfx_mag_in", -5.5, randf_range(0.95, 1.06))
 			EventBus.weapon_reload_state_changed.emit(true, progress)
 			if _reload_timer >= _reload_duration:
 				if _shell_reload_active:
@@ -394,7 +418,7 @@ func _update_frag_grenade(delta: float, input: InputHandler, can_act: bool) -> b
 			frag_count -= 1
 			EventBus.player_frags_changed.emit(frag_count, MAX_FRAGS)
 			EventBus.frag_cook_changed.emit(true, 0.0)
-			AudioManager.play_2d(&"frag_pin", -4.0, 1.0)
+			AudioManager.play_2d(&"sfx_frag_pin", -3.5, 1.0)
 			return true
 		return false
 
@@ -429,6 +453,8 @@ func _update_frag_grenade(delta: float, input: InputHandler, can_act: bool) -> b
 
 
 func _throw_frag(remaining_fuse: float) -> void:
+	if _frag_vm != null:
+		_frag_vm.trigger_throw_animation()
 	if _pool_manager == null or _camera == null:
 		return
 	var node: Node = _pool_manager.acquire(&"frag_grenade")
@@ -438,7 +464,11 @@ func _throw_frag(remaining_fuse: float) -> void:
 	var origin: Vector3 = _camera.global_position + forward * 0.55 + Vector3(0.0, -0.1, 0.0)
 	var vel: Vector3 = forward * 16.5 + Vector3(0.0, 3.6, 0.0)
 	(node as FragGrenade).throw_from(origin, vel, remaining_fuse, _shooter, _pool_manager)
-	AudioManager.play_2d(&"melee_swing", -5.0, 1.1)
+	AudioManager.play_2d(&"sfx_knife_swipe", -5.5, 1.18)
+	if _shooter != null:
+		var rig: Object = _shooter.get("camera_rig")
+		if rig != null and rig.has_method(&"add_directional_whip"):
+			rig.call(&"add_directional_whip", -1.8, -1.2, 2.0, 0.08)
 
 
 func update_visuals(
@@ -453,11 +483,28 @@ func update_visuals(
 ) -> void:
 	if _knife_vm != null:
 		_knife_vm.update_knife_animation(melee_active, melee_progress, melee_is_lunge)
+
+	var frag_prog: float = clampf(_frag_cook_elapsed / FRAG_FUSE_SEC, 0.0, 1.0) if _cooking_frag else 0.0
+	if _frag_vm != null:
+		_frag_vm.update_frag_visual(delta, _cooking_frag, frag_prog)
+
+	# Duck active firearm smoothly while cooking or throwing M67 Frag Grenade.
+	var frag_busy: bool = _cooking_frag or (_frag_vm != null and _frag_vm.visible)
+	_frag_duck_alpha = lerpf(_frag_duck_alpha, 1.0 if frag_busy else 0.0, 1.0 - exp(-16.0 * delta))
+
 	if _current_vm == null:
 		return
 	var reload_prog: float = 0.0
 	if _reloading and _reload_duration > 0.0:
 		reload_prog = clampf(_reload_timer / _reload_duration, 0.0, 1.0)
+
+	var combined_xform: Transform3D = melee_xform
+	if _frag_duck_alpha > 0.005:
+		var frag_duck := Transform3D.IDENTITY
+		frag_duck = frag_duck.rotated(Vector3.RIGHT, deg_to_rad(-32.0 * _frag_duck_alpha))
+		frag_duck.origin = Vector3(-0.08 * _frag_duck_alpha, -0.36 * _frag_duck_alpha, 0.06 * _frag_duck_alpha)
+		combined_xform = combined_xform * frag_duck
+
 	_current_vm.update_pose(
 		delta,
 		get_current_weapon(),
@@ -468,7 +515,7 @@ func update_visuals(
 		is_sprinting,
 		_reloading,
 		reload_prog,
-		melee_xform
+		combined_xform
 	)
 
 
@@ -517,11 +564,38 @@ func _fire_shot(weapon: WeaponData) -> void:
 
 	_recoil.add_shot_recoil(weapon, ads_alpha)
 
+	# Heavy BO2 weapon firing camera shake (Olympia, Python, HAMR, Mustang & Sally, etc.).
+	var gun_shake: float = 0.045
+	match weapon.weapon_class:
+		WeaponData.WeaponClass.SHOTGUN:
+			gun_shake = 0.25
+		WeaponData.WeaponClass.LMG:
+			gun_shake = 0.11
+		WeaponData.WeaponClass.AR:
+			gun_shake = 0.08
+		WeaponData.WeaponClass.PISTOL:
+			var wid_l: String = String(weapon.weapon_id).to_lower()
+			if wid_l.contains("python") or wid_l.contains("cobra"):
+				gun_shake = 0.20
+			elif weapon.is_dual_wield:
+				gun_shake = 0.19
+			else:
+				gun_shake = 0.06
+		WeaponData.WeaponClass.WONDER:
+			gun_shake = 0.09
+	EventBus.camera_shake_requested.emit(gun_shake * lerpf(1.0, 0.7, ads_alpha), Vector3.ZERO, 0.0)
+
+	# Primary weapon gunshot + simultaneous Pack-a-Punch harmonic laser-pew layer!
 	var sfx: Variant = weapon.fire_sfx_stream if weapon.fire_sfx_stream != null else weapon.fire_sfx_key
 	var pitch: float = randf_range(1.0 - weapon.fire_pitch_jitter, 1.0 + weapon.fire_pitch_jitter)
 	AudioManager.play_2d(sfx, weapon.fire_volume_db, pitch)
-	if weapon.is_pack_a_punched and not weapon.pap_fire_sfx_key.is_empty():
-		AudioManager.play_2d(weapon.pap_fire_sfx_key, weapon.fire_volume_db - 4.0, randf_range(0.95, 1.08))
+	if weapon.is_pack_a_punched:
+		AudioManager.play_2d(&"sfx_pap_layer", weapon.fire_volume_db - 2.5, randf_range(0.95, 1.07))
+
+	# Subtle brass casing clink on automatic/semi-auto ballistic firearms.
+	if not weapon.is_projectile and not weapon.shell_by_shell_reload and _shell_clink_timer <= 0.0:
+		_shell_clink_timer = randf_range(0.28, 0.42)
+
 	EventBus.weapon_fired.emit(weapon.weapon_id, new_mag, int(cur_slot["reserve"]))
 
 	if new_mag == 0 and int(cur_slot["reserve"]) > 0:
@@ -531,14 +605,16 @@ func _fire_shot(weapon: WeaponData) -> void:
 func _start_reload(weapon: WeaponData) -> void:
 	_reloading = true
 	_reload_timer = 0.0
+	_reload_mid_sfx_played = false
 	var speed_mult: float = maxf(reload_speed_multiplier, 0.25)
 	if weapon.shell_by_shell_reload:
 		_shell_reload_active = true
 		_reload_duration = maxf(weapon.shell_reload_time / speed_mult, 0.15)
+		AudioManager.play_2d(&"sfx_weapon_swap", -8.0, randf_range(0.92, 1.04))
 	else:
 		_shell_reload_active = false
 		_reload_duration = maxf(weapon.reload_time / speed_mult, 0.2)
-	AudioManager.play_2d(&"reload_start", -7.0, randf_range(0.95, 1.05))
+		AudioManager.play_2d(&"sfx_mag_out", -6.0, randf_range(0.95, 1.05))
 	EventBus.weapon_reload_state_changed.emit(true, 0.0)
 
 
@@ -549,7 +625,7 @@ func _finish_shell_insert(weapon: WeaponData) -> void:
 	if mag < weapon.mag_size and reserve > 0:
 		cur_slot["mag"] = mag + 1
 		cur_slot["reserve"] = reserve - 1
-		AudioManager.play_2d(&"shell_insert", -6.0, randf_range(0.94, 1.08))
+		AudioManager.play_2d(&"sfx_shell_load", -5.5, randf_range(0.94, 1.08))
 		EventBus.weapon_reloaded.emit(weapon.weapon_id, int(cur_slot["mag"]), int(cur_slot["reserve"]))
 	if int(cur_slot["mag"]) < weapon.mag_size and int(cur_slot["reserve"]) > 0:
 		_reload_timer = 0.0
@@ -558,7 +634,7 @@ func _finish_shell_insert(weapon: WeaponData) -> void:
 		_reloading = false
 		_shell_reload_active = false
 		_reload_timer = 0.0
-		AudioManager.play_2d(&"reload_done", -6.0, 1.0)
+		AudioManager.play_2d(&"sfx_bolt_rack", -5.5, 1.0)
 		EventBus.weapon_reload_state_changed.emit(false, 0.0)
 
 
@@ -577,7 +653,8 @@ func _finish_reload() -> void:
 	_reloading = false
 	_shell_reload_active = false
 	_reload_timer = 0.0
-	AudioManager.play_2d(&"reload_done", -6.0, 1.0)
+	_reload_mid_sfx_played = false
+	AudioManager.play_2d(&"sfx_bolt_rack", -5.5, randf_range(0.96, 1.05))
 	EventBus.weapon_reload_state_changed.emit(false, 0.0)
 	EventBus.weapon_reloaded.emit(weapon.weapon_id, int(cur_slot["mag"]), int(cur_slot["reserve"]))
 
@@ -591,6 +668,7 @@ func _switch_to_slot(idx: int) -> void:
 	_is_ads = false
 	_recoil.reset()
 	_rebuild_viewmodel()
+	AudioManager.play_2d(&"sfx_weapon_swap", -6.5, randf_range(0.95, 1.06))
 	_emit_active_state()
 
 
@@ -605,7 +683,7 @@ func _rebuild_viewmodel() -> void:
 	if inst is WeaponViewmodel:
 		_current_vm = inst as WeaponViewmodel
 		_viewmodel_mount.add_child(_current_vm)
-		_current_vm.position = weapon.hip_offset
+		_current_vm.position = weapon.hip_offset + Vector3(0.0, -0.18, 0.05)
 		if HANDS_SCENE != null:
 			var h_inst: Node = HANDS_SCENE.instantiate()
 			if h_inst is FPSHandsRig:

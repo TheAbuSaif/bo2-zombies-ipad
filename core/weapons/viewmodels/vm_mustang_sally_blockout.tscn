@@ -1,103 +1,98 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://core/weapons/WeaponViewmodel.gd" id="1_vm"]
-
-[sub_resource type="StandardMaterial3D" id="mat_chrome"]
-albedo_color = Color(0.66, 0.68, 0.72, 1)
-metallic = 0.90
-roughness = 0.24
-
-[sub_resource type="StandardMaterial3D" id="mat_grip"]
-albedo_color = Color(0.22, 0.14, 0.10, 1)
-roughness = 0.80
-
-[sub_resource type="BoxMesh" id="mesh_slide"]
-size = Vector3(0.032, 0.034, 0.21)
-
-[sub_resource type="BoxMesh" id="mesh_frame"]
-size = Vector3(0.028, 0.022, 0.17)
-
-[sub_resource type="BoxMesh" id="mesh_grip"]
-size = Vector3(0.030, 0.11, 0.044)
+[ext_resource type="PackedScene" path="res://assets/weapons/models/m1911.glb" id="2_glb"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/ember_particle.png" id="3_flash"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
-shading_mode = 0
-albedo_color = Color(1, 0.82, 0.36, 0.95)
 transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.62, 0.22, 0.96)
+albedo_texture = ExtResource("3_flash")
 
-[sub_resource type="SphereMesh" id="mesh_flash"]
-radius = 0.055
-height = 0.11
-radial_segments = 8
-rings = 4
+[sub_resource type="QuadMesh" id="mesh_flash_front"]
+size = Vector2(0.16, 0.16)
+
+[sub_resource type="QuadMesh" id="mesh_flash_jet"]
+size = Vector2(0.232, 0.1152)
 
 [node name="MustangSallyViewmodel" type="Node3D"]
 script = ExtResource("1_vm")
 
-[node name="SlideR" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.021, -0.105)
-cast_shadow = 0
-mesh = SubResource("mesh_slide")
-surface_material_override/0 = SubResource("mat_chrome")
+[node name="ModelRight" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0, 0)
 
-[node name="FrameR" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, -0.004, -0.085)
-cast_shadow = 0
-mesh = SubResource("mesh_frame")
-surface_material_override/0 = SubResource("mat_chrome")
+[node name="ModelPivotRight" type="Node3D" parent="ModelRight"]
+transform = Transform3D(1.070919, 0, 0, 0, 1.070919, 0, 0, 0, 1.070919, 0.0002, -0.1106, 0.1709)
 
-[node name="GripR" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, 0.18, -0.06, -0.02)
-cast_shadow = 0
-mesh = SubResource("mesh_grip")
-surface_material_override/0 = SubResource("mat_grip")
+[node name="WeaponModelRight" parent="ModelRight/ModelPivotRight" instance=ExtResource("2_glb")]
 
-[node name="SlideL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.021, -0.105)
-cast_shadow = 0
-mesh = SubResource("mesh_slide")
-surface_material_override/0 = SubResource("mat_chrome")
+[node name="ModelLeft" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0, 0)
 
-[node name="FrameL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, -0.004, -0.085)
-cast_shadow = 0
-mesh = SubResource("mesh_frame")
-surface_material_override/0 = SubResource("mat_chrome")
+[node name="ModelPivotLeft" type="Node3D" parent="ModelLeft"]
+transform = Transform3D(1.070919, 0, 0, 0, 1.070919, 0, 0, 0, 1.070919, 0.0002, -0.1106, 0.1709)
 
-[node name="GripL" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0.965926, -0.258819, 0, 0.258819, 0.965926, -0.18, -0.06, -0.02)
-cast_shadow = 0
-mesh = SubResource("mesh_grip")
-surface_material_override/0 = SubResource("mat_grip")
+[node name="WeaponModelLeft" parent="ModelLeft/ModelPivotLeft" instance=ExtResource("2_glb")]
 
 [node name="MuzzlePoint" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0.02, -0.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.18, 0, -0.1905)
 
-[node name="FlashMesh" type="MeshInstance3D" parent="MuzzlePoint"]
+[node name="FlashMesh" type="Node3D" parent="MuzzlePoint"]
 visible = false
+
+[node name="PlaneFront" type="MeshInstance3D" parent="MuzzlePoint/FlashMesh"]
 cast_shadow = 0
-mesh = SubResource("mesh_flash")
+mesh = SubResource("mesh_flash_front")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="PlaneHoriz" type="MeshInstance3D" parent="MuzzlePoint/FlashMesh"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -0.072)
+cast_shadow = 0
+mesh = SubResource("mesh_flash_jet")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="PlaneVert" type="MeshInstance3D" parent="MuzzlePoint/FlashMesh"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 0, 0, -0.072)
+cast_shadow = 0
+mesh = SubResource("mesh_flash_jet")
 surface_material_override/0 = SubResource("mat_flash")
 
 [node name="FlashLight" type="OmniLight3D" parent="MuzzlePoint"]
 visible = false
-light_color = Color(1, 0.72, 0.32, 1)
-light_energy = 2.4
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 3.2
 shadow_enabled = false
-omni_range = 4.5
+omni_range = 6.0
 
 [node name="MuzzlePointLeft" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0.02, -0.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.18, 0, -0.1905)
 
-[node name="FlashMesh" type="MeshInstance3D" parent="MuzzlePointLeft"]
+[node name="FlashMesh" type="Node3D" parent="MuzzlePointLeft"]
 visible = false
+
+[node name="PlaneFront" type="MeshInstance3D" parent="MuzzlePointLeft/FlashMesh"]
 cast_shadow = 0
-mesh = SubResource("mesh_flash")
+mesh = SubResource("mesh_flash_front")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="PlaneHoriz" type="MeshInstance3D" parent="MuzzlePointLeft/FlashMesh"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -0.072)
+cast_shadow = 0
+mesh = SubResource("mesh_flash_jet")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="PlaneVert" type="MeshInstance3D" parent="MuzzlePointLeft/FlashMesh"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 0, 0, -0.072)
+cast_shadow = 0
+mesh = SubResource("mesh_flash_jet")
 surface_material_override/0 = SubResource("mat_flash")
 
 [node name="FlashLight" type="OmniLight3D" parent="MuzzlePointLeft"]
 visible = false
-light_color = Color(1, 0.72, 0.32, 1)
-light_energy = 2.4
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 3.2
 shadow_enabled = false
-omni_range = 4.5
+omni_range = 6.0

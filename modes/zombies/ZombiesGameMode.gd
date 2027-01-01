@@ -76,6 +76,7 @@ func _ready() -> void:
 	_base_hud.capture_requested.connect(_on_capture_requested)
 	_pause_menu.resume_requested.connect(_on_resume_requested)
 	_pause_menu.restart_requested.connect(restart_match)
+	_pause_menu.main_menu_requested.connect(_on_main_menu_requested)
 	_zombies_hud.restart_requested.connect(restart_match)
 
 	_points_manager.points_changed.connect(_on_points_changed)
@@ -94,11 +95,15 @@ func _ready() -> void:
 			if child is HazardZone:
 				(child as HazardZone).entity_entered_hazard.connect(_on_lava_entity_entered)
 	_wave_director.round_started.connect(_on_round_started)
+	_wave_director.round_completed.connect(_on_round_completed)
 	_wave_director.zombies_remaining_changed.connect(_on_zombies_remaining_changed)
 
 	EventBus.entity_damaged.connect(_on_entity_damaged)
 	EventBus.entity_killed.connect(_on_entity_killed)
 	EventBus.player_died.connect(_on_player_died)
+
+	# Start Town volcanic crackling fire & eerie wind ambient loop.
+	AudioManager.start_ambience("res://assets/audio/ambience/town_volcanic_loop.ogg", -7.5)
 
 	# Prepare initial player & HUD state; wait for first click/Tab before launching Round 1.
 	_reset_match_state()
@@ -106,6 +111,7 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	AudioManager.stop_all_music()
 	if EventBus.entity_damaged.is_connected(_on_entity_damaged):
 		EventBus.entity_damaged.disconnect(_on_entity_damaged)
 	if EventBus.entity_killed.is_connected(_on_entity_killed):
@@ -174,6 +180,15 @@ func _on_resume_requested() -> void:
 	_player.input_handler.request_capture()
 
 
+func _on_main_menu_requested() -> void:
+	get_tree().paused = false
+	_player.input_handler.allow_capture = false
+	_player.input_handler.release_capture()
+	AudioManager.stop_all_music()
+	if ResourceLoader.exists("res://modes/zombies/ui/start_screen.tscn"):
+		get_tree().change_scene_to_file("res://modes/zombies/ui/start_screen.tscn")
+
+
 func _on_points_changed(total: int, delta: int, _reason: StringName) -> void:
 	_zombies_hud.on_points_changed(total, delta)
 
@@ -237,6 +252,10 @@ func _on_round_started(round_num: int) -> void:
 		_player.weapon_manager.add_frags(2)
 
 
+func _on_round_completed(_round_num: int) -> void:
+	AudioManager.play_music(&"round_end", -3.0, false)
+
+
 func _on_zombies_remaining_changed(remaining: int) -> void:
 	_zombies_hud.set_zombies_remaining(remaining)
 
@@ -277,4 +296,5 @@ func _on_player_died() -> void:
 	_player.input_handler.allow_capture = false
 	_player.input_handler.release_capture()
 	_base_hud.set_capture_prompt_visible(false)
+	AudioManager.play_music(&"game_over", -2.5, false)
 	_zombies_hud.show_game_over(max(_wave_director.current_round, 1), _kills, _headshots)

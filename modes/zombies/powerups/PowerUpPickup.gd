@@ -25,6 +25,7 @@ var _base_y: float = 0.95
 var _active: bool = false
 var _pool_manager: PoolManager = null
 var _manager: PowerUpManager = null
+var _hum_player: AudioStreamPlayer3D = null
 
 
 func _ready() -> void:
@@ -33,6 +34,14 @@ func _ready() -> void:
 	monitoring = true
 	monitorable = false
 	body_entered.connect(_on_body_entered)
+	_hum_player = AudioStreamPlayer3D.new()
+	_hum_player.name = "HumBeacon3D"
+	_hum_player.bus = &"SFX"
+	_hum_player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
+	_hum_player.unit_size = 4.5
+	_hum_player.max_distance = 24.0
+	_hum_player.volume_db = -8.5
+	add_child(_hum_player)
 
 
 func spawn_pickup(world_pos: Vector3, type: int, pool_manager: PoolManager, manager: PowerUpManager) -> void:
@@ -59,6 +68,11 @@ func spawn_pickup(world_pos: Vector3, type: int, pool_manager: PoolManager, mana
 	if _glow_light != null:
 		_glow_light.light_color = Color(0.32, 1.0, 0.44, 1.0)
 		_glow_light.visible = true
+	if _hum_player != null:
+		var hum_stream: AudioStream = AudioManager.get_stream(&"sfx_powerup_hum")
+		if hum_stream != null:
+			_hum_player.stream = hum_stream
+			_hum_player.play()
 	visible = true
 
 
@@ -74,6 +88,8 @@ func on_pool_release() -> void:
 		_aura_particles.emitting = false
 	if _glow_light != null:
 		_glow_light.visible = false
+	if _hum_player != null:
+		_hum_player.stop()
 
 
 func _process(delta: float) -> void:

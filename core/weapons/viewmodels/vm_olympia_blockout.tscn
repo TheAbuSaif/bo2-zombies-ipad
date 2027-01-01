@@ -1,96 +1,57 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://core/weapons/WeaponViewmodel.gd" id="1_vm"]
-
-[sub_resource type="StandardMaterial3D" id="mat_wood"]
-albedo_color = Color(0.40, 0.22, 0.10, 1)
-roughness = 0.76
-
-[sub_resource type="StandardMaterial3D" id="mat_steel"]
-albedo_color = Color(0.32, 0.34, 0.37, 1)
-metallic = 0.88
-roughness = 0.30
-
-[sub_resource type="StandardMaterial3D" id="mat_sight"]
-albedo_color = Color(1.0, 0.78, 0.28, 1)
-emission_enabled = true
-emission = Color(1.0, 0.68, 0.18, 1)
-emission_energy_multiplier = 0.85
-
-[sub_resource type="BoxMesh" id="mesh_forend"]
-size = Vector3(0.052, 0.048, 0.28)
-
-[sub_resource type="BoxMesh" id="mesh_rec"]
-size = Vector3(0.050, 0.068, 0.14)
-
-[sub_resource type="CylinderMesh" id="mesh_barrel"]
-top_radius = 0.015
-bottom_radius = 0.016
-height = 0.48
-radial_segments = 10
-
-[sub_resource type="SphereMesh" id="mesh_bead"]
-radius = 0.006
-height = 0.012
-radial_segments = 6
-rings = 4
+[ext_resource type="PackedScene" path="res://assets/weapons/models/olympia.glb" id="2_glb"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/ember_particle.png" id="3_flash"]
 
 [sub_resource type="StandardMaterial3D" id="mat_flash"]
-shading_mode = 0
-albedo_color = Color(1, 0.82, 0.36, 0.95)
 transparency = 1
+blend_mode = 1
+cull_mode = 2
+shading_mode = 0
+albedo_color = Color(1, 0.68, 0.24, 0.96)
+albedo_texture = ExtResource("3_flash")
 
-[sub_resource type="SphereMesh" id="mesh_flash"]
-radius = 0.055
-height = 0.11
-radial_segments = 8
-rings = 4
+[sub_resource type="QuadMesh" id="mesh_flash_front"]
+size = Vector2(0.26, 0.26)
+
+[sub_resource type="QuadMesh" id="mesh_flash_jet"]
+size = Vector2(0.377, 0.1872)
 
 [node name="OlympiaViewmodel" type="Node3D"]
 script = ExtResource("1_vm")
 
-[node name="Forend" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.024, -0.22)
-cast_shadow = 0
-mesh = SubResource("mesh_forend")
-surface_material_override/0 = SubResource("mat_wood")
+[node name="ModelPivot" type="Node3D" parent="."]
+transform = Transform3D(-0.785277, 0, 0, 0, 0.785277, 0, 0, 0, -0.785277, 0, -0.0283, 0.0451)
 
-[node name="Receiver" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, -0.04)
-cast_shadow = 0
-mesh = SubResource("mesh_rec")
-surface_material_override/0 = SubResource("mat_steel")
-
-[node name="BarrelTop" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.022, -0.32)
-cast_shadow = 0
-mesh = SubResource("mesh_barrel")
-surface_material_override/0 = SubResource("mat_steel")
-
-[node name="BarrelBot" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, -0.009, -0.32)
-cast_shadow = 0
-mesh = SubResource("mesh_barrel")
-surface_material_override/0 = SubResource("mat_steel")
-
-[node name="FrontSight" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.044, -0.54)
-cast_shadow = 0
-mesh = SubResource("mesh_bead")
-surface_material_override/0 = SubResource("mat_sight")
+[node name="WeaponModel" parent="ModelPivot" instance=ExtResource("2_glb")]
 
 [node name="MuzzlePoint" type="Marker3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.012, -0.57)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.7012)
 
-[node name="FlashMesh" type="MeshInstance3D" parent="MuzzlePoint"]
+[node name="FlashMesh" type="Node3D" parent="MuzzlePoint"]
 visible = false
+
+[node name="PlaneFront" type="MeshInstance3D" parent="MuzzlePoint/FlashMesh"]
 cast_shadow = 0
-mesh = SubResource("mesh_flash")
+mesh = SubResource("mesh_flash_front")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="PlaneHoriz" type="MeshInstance3D" parent="MuzzlePoint/FlashMesh"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0, 0, -0.117)
+cast_shadow = 0
+mesh = SubResource("mesh_flash_jet")
+surface_material_override/0 = SubResource("mat_flash")
+
+[node name="PlaneVert" type="MeshInstance3D" parent="MuzzlePoint/FlashMesh"]
+transform = Transform3D(0, -1, 0, 0, 0, 1, -1, 0, 0, 0, 0, -0.117)
+cast_shadow = 0
+mesh = SubResource("mesh_flash_jet")
 surface_material_override/0 = SubResource("mat_flash")
 
 [node name="FlashLight" type="OmniLight3D" parent="MuzzlePoint"]
 visible = false
-light_color = Color(1, 0.72, 0.32, 1)
-light_energy = 2.4
+light_color = Color(1, 0.66, 0.28, 1)
+light_energy = 3.6
 shadow_enabled = false
-omni_range = 4.5
+omni_range = 5.5

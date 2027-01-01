@@ -1,4 +1,4 @@
-[gd_scene load_steps=425 format=3]
+[gd_scene load_steps=438 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
@@ -70,6 +70,12 @@
 [ext_resource type="Texture2D" path="res://assets/environment/textures/asphalt_cracked_albedo.png" id="68_asp_alb"]
 [ext_resource type="Texture2D" path="res://assets/environment/textures/asphalt_cracked_normal.png" id="69_asp_nrm"]
 [ext_resource type="Texture2D" path="res://assets/environment/textures/asphalt_cracked_roughness.png" id="70_asp_rgh"]
+[ext_resource type="PackedScene" path="res://assets/environment/models/wrecked_sedan.glb" id="71_sedan"]
+[ext_resource type="PackedScene" path="res://assets/environment/models/wrecked_pickup.glb" id="72_pickup"]
+[ext_resource type="PackedScene" path="res://assets/environment/models/wrecked_van.glb" id="73_van"]
+[ext_resource type="PackedScene" path="res://assets/environment/models/prop_oil_barrel.glb" id="74_barrel"]
+[ext_resource type="PackedScene" path="res://assets/environment/models/prop_concrete_barrier.glb" id="75_barrier"]
+[ext_resource type="PackedScene" path="res://assets/environment/models/prop_trash_dumpster.glb" id="76_dumpster"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("45_sky_sh")
@@ -81,27 +87,27 @@ sky_material = SubResource("sky_mat")
 background_mode = 2
 sky = SubResource("sky_main")
 ambient_light_source = 2
-ambient_light_color = Color(0.22, 0.17, 0.15, 1)
-ambient_light_energy = 0.42
+ambient_light_color = Color(0.14, 0.085, 0.075, 1)
+ambient_light_energy = 0.17
 tonemap_mode = 3
-tonemap_exposure = 1.05
+tonemap_exposure = 0.88
 tonemap_white = 6.0
 ssao_enabled = false
 ssr_enabled = false
 sdfgi_enabled = false
 glow_enabled = true
-glow_intensity = 0.72
-glow_strength = 1.05
-glow_bloom = 0.18
+glow_intensity = 0.96
+glow_strength = 1.12
+glow_bloom = 0.25
 glow_blend_mode = 1
-glow_hdr_threshold = 1.05
+glow_hdr_threshold = 0.85
 fog_enabled = true
 fog_mode = 0
-fog_light_color = Color(0.26, 0.13, 0.06, 1)
-fog_light_energy = 0.85
-fog_sun_scatter = 0.25
-fog_density = 0.021
-fog_sky_affect = 0.55
+fog_light_color = Color(0.14, 0.055, 0.025, 1)
+fog_light_energy = 0.72
+fog_sun_scatter = 0.22
+fog_density = 0.026
+fog_sky_affect = 0.62
 
 [sub_resource type="NavigationMesh" id="navmesh_town"]
 geometry_parsed_geometry_type = 1
@@ -1366,6 +1372,37 @@ size = Vector3(4.5, 14, 4.5)
 [sub_resource type="BoxMesh" id="abm_5p80_4p80_5p80"]
 size = Vector3(5.8, 4.8, 5.8)
 
+[sub_resource type="CylinderMesh" id="crater_scorch_disc"]
+top_radius = 2.6
+bottom_radius = 2.6
+height = 0.03
+radial_segments = 16
+
+[sub_resource type="CylinderMesh" id="crater_lava_core"]
+top_radius = 1.18
+bottom_radius = 1.35
+height = 0.06
+radial_segments = 14
+
+[sub_resource type="BoxMesh" id="crater_slab_a"]
+size = Vector3(1.15, 0.14, 0.85)
+
+[sub_resource type="BoxMesh" id="crater_slab_b"]
+size = Vector3(0.88, 0.12, 0.72)
+
+[sub_resource type="CylinderMesh" id="crater_rebar"]
+top_radius = 0.022
+bottom_radius = 0.026
+height = 0.78
+radial_segments = 6
+
+[sub_resource type="CylinderShape3D" id="col_oil_barrel"]
+radius = 0.34
+height = 0.94
+
+[sub_resource type="BoxShape3D" id="col_jersey_barrier"]
+size = Vector3(0.82, 1.08, 2.02)
+
 [node name="TownPlaza" type="Node3D"]
 script = ExtResource("1_gm")
 starter_weapon = ExtResource("2_m1911")
@@ -1383,8 +1420,8 @@ environment = SubResource("env_town")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.766044, -0.422618, 0.484699, 0, 0.75471, 0.656059, -0.642788, -0.502571, 0.578141, 0, 26, 0)
-light_color = Color(1, 0.62, 0.34, 1)
-light_energy = 1.25
+light_color = Color(0.95, 0.52, 0.26, 1)
+light_energy = 0.58
 shadow_enabled = true
 directional_shadow_mode = 2
 directional_shadow_max_distance = 65.0
@@ -2731,9 +2768,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26.5, 0.72, -22.5)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavTown/AlleyDumpsterW"]
-mesh = SubResource("bm_2p40_1p44_1p40")
-surface_material_override/0 = ExtResource("53_metal")
+[node name="DumpsterModel" parent="NavZones/NavTown/AlleyDumpsterW" instance=ExtResource("76_dumpster")]
+transform = Transform3D(0.92, 0, 0, 0, 0.72, 0, 0, 0, 0.88, 0, -0.72, 0)
 
 [node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/AlleyDumpsterW"]
 shape = SubResource("bs_2p40_1p44_1p40")
@@ -2743,9 +2779,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0.72, -20.5)
 collision_layer = 1
 collision_mask = 0
 
-[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavTown/AlleyDumpsterE"]
-mesh = SubResource("bm_1p40_1p44_2p40")
-surface_material_override/0 = ExtResource("53_metal")
+[node name="DumpsterModel" parent="NavZones/NavTown/AlleyDumpsterE" instance=ExtResource("76_dumpster")]
+transform = Transform3D(0, 0, 0.88, 0, 0.72, 0, -0.92, 0, 0, 0, -0.72, 0)
 
 [node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/AlleyDumpsterE"]
 shape = SubResource("bs_1p40_1p44_2p40")
@@ -2759,143 +2794,8 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
 shape = SubResource("abs_2p10_1p45_4p60")
 
-[node name="Chassis" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
-cast_shadow = 1
-mesh = SubResource("abm_1p98_0p54_4p46")
-surface_material_override/0 = SubResource("mat_car_rust")
-
-[node name="TrunkDeck" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1.62)
-cast_shadow = 0
-mesh = SubResource("abm_1p92_0p22_1p15")
-surface_material_override/0 = SubResource("mat_car_rust")
-
-[node name="CabinCore" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, -0.18)
-cast_shadow = 1
-mesh = SubResource("abm_1p74_0p52_2p05")
-surface_material_override/0 = SubResource("mat_car_rust")
-
-[node name="RoofCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, -0.18)
-cast_shadow = 0
-mesh = SubResource("abm_1p82_0p12_2p18")
-surface_material_override/0 = SubResource("mat_car_rust")
-
-[node name="SideGlassL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, 1.14, -0.18)
-cast_shadow = 0
-mesh = SubResource("abm_0p05_0p36_1p72")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="SideGlassR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.14, -0.18)
-cast_shadow = 0
-mesh = SubResource("abm_0p05_0p36_1p72")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 0.8829, -0.4695, 0, 0.4695, 0.8829, 0, 1.12, 0.88)
-cast_shadow = 0
-mesh = SubResource("abm_1p66_0p52_0p08")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="WindshieldR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 0.9135, 0.4067, 0, -0.4067, 0.9135, 0, 1.12, -1.24)
-cast_shadow = 0
-mesh = SubResource("abm_1p62_0p48_0p08")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="PoppedHood" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 0.9272, -0.3746, 0, 0.3746, 0.9272, 0, 1.06, 1.38)
-cast_shadow = 0
-mesh = SubResource("abm_1p88_0p08_1p28")
-surface_material_override/0 = SubResource("mat_car_rust")
-
-[node name="EngineBlock" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 1.52)
-cast_shadow = 0
-mesh = SubResource("abm_0p95_0p42_0p90")
-surface_material_override/0 = SubResource("mat_car_dark")
-
-[node name="Grille" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 2.24)
-cast_shadow = 0
-mesh = SubResource("abm_1p22_0p28_0p10")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="HeadlightL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.68, 0.72, 2.24)
-cast_shadow = 0
-mesh = SubResource("acm_0p11_0p11_0p10_8")
-surface_material_override/0 = SubResource("mat_headlight")
-
-[node name="HeadlightR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.68, 0.72, 2.24)
-cast_shadow = 0
-mesh = SubResource("acm_0p11_0p11_0p10_8")
-surface_material_override/0 = SubResource("mat_headlight")
-
-[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 2.28)
-cast_shadow = 0
-mesh = SubResource("abm_2p12_0p20_0p24")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -2.28)
-cast_shadow = 0
-mesh = SubResource("abm_2p12_0p20_0p24")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, 1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p34_0p34_0p25_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, 1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p19_0p19_0p28_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, 1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p34_0p34_0p25_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, 1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p19_0p19_0p28_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, -1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p34_0p34_0p25_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, -1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p19_0p19_0p28_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, -1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p34_0p34_0p25_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, -1.36)
-cast_shadow = 0
-mesh = SubResource("acm_0p19_0p19_0p28_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Model" parent="NavZones/NavTown/CarWreckPlazaW" instance=ExtResource("71_sedan")]
+transform = Transform3D(0, 0, 0.001, 0, 0.001, 0, -0.001, 0, 0, 0, 0.032, 0.506)
 
 [node name="CarWreckPlazaE" type="StaticBody3D" parent="NavZones/NavTown"]
 transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, 12.2, 0, -5.5)
@@ -2906,155 +2806,8 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
 shape = SubResource("abs_2p15_1p56_4p90")
 
-[node name="Frame" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
-cast_shadow = 0
-mesh = SubResource("abm_1p92_0p36_4p78")
-surface_material_override/0 = SubResource("mat_car_dark")
-
-[node name="HoodBody" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 1.62)
-cast_shadow = 1
-mesh = SubResource("abm_1p98_0p56_1p48")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="CabBody" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, 0.22)
-cast_shadow = 1
-mesh = SubResource("abm_1p96_1p06_1p50")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="CabRoof" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0.22)
-cast_shadow = 0
-mesh = SubResource("abm_2p02_0p12_1p60")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 0.9613, -0.2756, 0, 0.2756, 0.9613, 0, 1.38, 0.99)
-cast_shadow = 0
-mesh = SubResource("abm_1p76_0p48_0p08")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="SideGlassL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 1.36, 0.22)
-cast_shadow = 0
-mesh = SubResource("abm_0p06_0p42_1p08")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="SideGlassR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 1.36, 0.22)
-cast_shadow = 0
-mesh = SubResource("abm_0p06_0p42_1p08")
-surface_material_override/0 = SubResource("mat_car_glass")
-
-[node name="BedFloor" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, -1.46)
-cast_shadow = 0
-mesh = SubResource("abm_1p94_0p16_2p02")
-surface_material_override/0 = ExtResource("52_wood")
-
-[node name="BedWallL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.98, -1.46)
-cast_shadow = 0
-mesh = SubResource("abm_0p14_0p56_2p04")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="BedWallR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.98, -1.46)
-cast_shadow = 0
-mesh = SubResource("abm_0p14_0p56_2p04")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="Tailgate" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 0.3746, -0.9272, 0, 0.9272, 0.3746, 0, 0.72, -2.56)
-cast_shadow = 0
-mesh = SubResource("abm_1p88_0p52_0p10")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="BedPlank0" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0.9511, 0, -0.309, 0.0642, 0.9781, 0.1977, 0.3023, -0.2079, 0.9303, -0.34, 0.88, -1.55)
-cast_shadow = 0
-mesh = SubResource("abm_0p24_0p08_1p85")
-surface_material_override/0 = ExtResource("52_wood")
-
-[node name="BedPlank1" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0.9276, 0.1035, 0.3591, -0.0451, 0.9848, -0.1675, -0.371, 0.1392, 0.9182, 0.28, 0.92, -1.42)
-cast_shadow = 0
-mesh = SubResource("abm_0p22_0p08_1p65")
-surface_material_override/0 = ExtResource("52_wood")
-
-[node name="Grille" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 2.38)
-cast_shadow = 0
-mesh = SubResource("abm_1p28_0p34_0p10")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="HeadlightL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.72, 0.88, 2.38)
-cast_shadow = 0
-mesh = SubResource("acm_0p12_0p12_0p10_8")
-surface_material_override/0 = SubResource("mat_headlight")
-
-[node name="HeadlightR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.72, 0.88, 2.38)
-cast_shadow = 0
-mesh = SubResource("acm_0p12_0p12_0p10_8")
-surface_material_override/0 = SubResource("mat_headlight")
-
-[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 2.42)
-cast_shadow = 0
-mesh = SubResource("abm_2p14_0p22_0p24")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, 1.56)
-cast_shadow = 0
-mesh = SubResource("acm_0p38_0p38_0p28_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, 1.56)
-cast_shadow = 0
-mesh = SubResource("acm_0p21_0p21_0p31_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, 1.56)
-cast_shadow = 0
-mesh = SubResource("acm_0p38_0p38_0p28_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, 1.56)
-cast_shadow = 0
-mesh = SubResource("acm_0p21_0p21_0p31_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, -1.52)
-cast_shadow = 0
-mesh = SubResource("acm_0p38_0p38_0p28_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, -1.52)
-cast_shadow = 0
-mesh = SubResource("acm_0p21_0p21_0p31_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
-
-[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, -1.52)
-cast_shadow = 0
-mesh = SubResource("acm_0p38_0p38_0p28_10")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, -1.52)
-cast_shadow = 0
-mesh = SubResource("acm_0p21_0p21_0p31_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Model" parent="NavZones/NavTown/CarWreckPlazaE" instance=ExtResource("72_pickup")]
+transform = Transform3D(0.145, 0, 0, 0, 0.145, 0, 0, 0, 0.145, 0.132, 0.027, -0.121)
 
 [node name="CarWreckAlley" type="StaticBody3D" parent="NavZones/NavTown"]
 transform = Transform3D(0.0698, 0, -0.9976, 0, 1, 0, 0.9976, 0, 0.0698, -18.5, 0, -34)
@@ -3065,119 +2818,197 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
 shape = SubResource("abs_2p12_1p76_4p70")
 
-[node name="LowerBody" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64, 0)
-cast_shadow = 1
-mesh = SubResource("abm_2p04_0p66_4p60")
-surface_material_override/0 = SubResource("mat_car_dark")
+[node name="Model" parent="NavZones/NavTown/CarWreckAlley" instance=ExtResource("73_van")]
+transform = Transform3D(0.0172, 0, 0, 0, 0.0172, 0, 0, 0, 0.0172, 0.036, -0.005, -0.094)
 
-[node name="RoofBox" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, -0.58)
-cast_shadow = 1
-mesh = SubResource("abm_1p94_0p72_3p25")
-surface_material_override/0 = SubResource("mat_car_dark")
+[node name="CarWreckPlazaNW" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.8829, 0, 0.4695, 0, 1, 0, -0.4695, 0, 0.8829, -13.6, 0, -11.5)
+collision_layer = 1
+collision_mask = 0
 
-[node name="RoofCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, -0.58)
-cast_shadow = 0
-mesh = SubResource("abm_2p00_0p12_3p36")
-surface_material_override/0 = SubResource("mat_car_rust")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/CarWreckPlazaNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+shape = SubResource("abs_2p12_1p76_4p70")
 
-[node name="RackBarL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.76, 1.8, -0.6)
-cast_shadow = 0
-mesh = SubResource("abm_0p08_0p10_2p40")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Model" parent="NavZones/NavTown/CarWreckPlazaNW" instance=ExtResource("73_van")]
+transform = Transform3D(0.0172, 0, 0, 0, 0.0172, 0, 0, 0, 0.0172, 0.036, -0.005, -0.094)
 
-[node name="RackBarR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 1.8, -0.6)
-cast_shadow = 0
-mesh = SubResource("abm_0p08_0p10_2p40")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="CarWreckPlazaSE" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.788, 0, -0.6157, 0, 1, 0, 0.6157, 0, 0.788, 6.6, 0, 14.8)
+collision_layer = 1
+collision_mask = 0
 
-[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 0.9511, -0.309, 0, 0.309, 0.9511, 0, 1.32, 1.06)
-cast_shadow = 0
-mesh = SubResource("abm_1p80_0p56_0p08")
-surface_material_override/0 = SubResource("mat_car_glass")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/CarWreckPlazaSE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
+shape = SubResource("abs_2p10_1p45_4p60")
 
-[node name="CargoGlassL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 1.34, -0.55)
-cast_shadow = 0
-mesh = SubResource("abm_0p06_0p46_2p35")
-surface_material_override/0 = SubResource("mat_car_glass")
+[node name="Model" parent="NavZones/NavTown/CarWreckPlazaSE" instance=ExtResource("71_sedan")]
+transform = Transform3D(0, 0, 0.001, 0, 0.001, 0, -0.001, 0, 0, 0, 0.032, 0.506)
 
-[node name="CargoGlassR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 1.34, -0.55)
-cast_shadow = 0
-mesh = SubResource("abm_0p06_0p46_2p35")
-surface_material_override/0 = SubResource("mat_car_glass")
+[node name="CarWreckAlleyE" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, 0.1045, 14.5, 0, -34.8)
+collision_layer = 1
+collision_mask = 0
 
-[node name="RearGlass" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.34, -2.22)
-cast_shadow = 0
-mesh = SubResource("abm_1p56_0p46_0p08")
-surface_material_override/0 = SubResource("mat_car_glass")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/CarWreckAlleyE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+shape = SubResource("abs_2p15_1p56_4p90")
 
-[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 2.32)
-cast_shadow = 0
-mesh = SubResource("abm_2p14_0p22_0p22")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Model" parent="NavZones/NavTown/CarWreckAlleyE" instance=ExtResource("72_pickup")]
+transform = Transform3D(0.145, 0, 0, 0, 0.145, 0, 0, 0, 0.145, 0.132, 0.027, -0.121)
 
-[node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -2.32)
-cast_shadow = 0
-mesh = SubResource("abm_2p14_0p22_0p22")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="JerseyBarrierS1" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.8, 0, 22.4)
+collision_layer = 1
+collision_mask = 0
 
-[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, 1.48)
-cast_shadow = 0
-mesh = SubResource("acm_0p36_0p36_0p26_10")
-surface_material_override/0 = SubResource("mat_tire")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/JerseyBarrierS1"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+shape = SubResource("col_jersey_barrier")
 
-[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, 1.48)
-cast_shadow = 0
-mesh = SubResource("acm_0p20_0p20_0p29_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Model" parent="NavZones/NavTown/JerseyBarrierS1" instance=ExtResource("75_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, 0)
 
-[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, 1.48)
-cast_shadow = 0
-mesh = SubResource("acm_0p36_0p36_0p26_10")
-surface_material_override/0 = SubResource("mat_tire")
+[node name="JerseyBarrierS2" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.1392, 0, 0.9903, 0, 1, 0, -0.9903, 0, 0.1392, 5, 0, 22.4)
+collision_layer = 1
+collision_mask = 0
 
-[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, 1.48)
-cast_shadow = 0
-mesh = SubResource("acm_0p20_0p20_0p29_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/JerseyBarrierS2"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+shape = SubResource("col_jersey_barrier")
 
-[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, -1.42)
-cast_shadow = 0
-mesh = SubResource("acm_0p36_0p36_0p26_10")
-surface_material_override/0 = SubResource("mat_tire")
+[node name="Model" parent="NavZones/NavTown/JerseyBarrierS2" instance=ExtResource("75_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, 0)
 
-[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, -1.42)
-cast_shadow = 0
-mesh = SubResource("acm_0p20_0p20_0p29_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="JerseyBarrierNW" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9511, 0, 0.309, 0, 1, 0, -0.309, 0, 0.9511, -16.2, 0, -6.5)
+collision_layer = 1
+collision_mask = 0
 
-[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, -1.42)
-cast_shadow = 0
-mesh = SubResource("acm_0p36_0p36_0p26_10")
-surface_material_override/0 = SubResource("mat_tire")
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/JerseyBarrierNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+shape = SubResource("col_jersey_barrier")
 
-[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, -1.42)
-cast_shadow = 0
-mesh = SubResource("acm_0p20_0p20_0p29_8")
-surface_material_override/0 = SubResource("mat_chrome_trim")
+[node name="Model" parent="NavZones/NavTown/JerseyBarrierNW" instance=ExtResource("75_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, 0)
+
+[node name="JerseyBarrierNE" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9272, 0, -0.3746, 0, 1, 0, 0.3746, 0, 0.9272, 16.2, 0, -13.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/JerseyBarrierNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+shape = SubResource("col_jersey_barrier")
+
+[node name="Model" parent="NavZones/NavTown/JerseyBarrierNE" instance=ExtResource("75_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, 0)
+
+[node name="JerseyBarrierAlleyW" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -11, 0, -35.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/JerseyBarrierAlleyW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+shape = SubResource("col_jersey_barrier")
+
+[node name="Model" parent="NavZones/NavTown/JerseyBarrierAlleyW" instance=ExtResource("75_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, 0)
+
+[node name="JerseyBarrierAlleyE" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.1045, 0, 0.9945, 0, 1, 0, -0.9945, 0, 0.1045, 11, 0, -35.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/JerseyBarrierAlleyE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.54, 0)
+shape = SubResource("col_jersey_barrier")
+
+[node name="Model" parent="NavZones/NavTown/JerseyBarrierAlleyE" instance=ExtResource("75_barrier")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.542, 0)
+
+[node name="BurnBarrelPlazaSW" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, -15.8, 0, 10.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/BurnBarrelPlazaSW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("col_oil_barrel")
+
+[node name="Model" parent="NavZones/NavTown/BurnBarrelPlazaSW" instance=ExtResource("74_barrel")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
+
+[node name="BarrelFire" parent="NavZones/NavTown/BurnBarrelPlazaSW" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.52, 0, 0, 0, 0.56, 0, 0, 0, 0.52, 0, 0.88, 0)
+
+[node name="BurnBarrelPlazaNE" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.766, 0, -0.6428, 0, 1, 0, 0.6428, 0, 0.766, 15.6, 0, -10.5)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/BurnBarrelPlazaNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("col_oil_barrel")
+
+[node name="Model" parent="NavZones/NavTown/BurnBarrelPlazaNE" instance=ExtResource("74_barrel")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
+
+[node name="BarrelFire" parent="NavZones/NavTown/BurnBarrelPlazaNE" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.52, 0, 0, 0, 0.56, 0, 0, 0, 0.52, 0, 0.88, 0)
+
+[node name="BurnBarrelAlley" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.309, 0, 0.9511, 0, 1, 0, -0.9511, 0, 0.309, -24.2, 0, -32.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/BurnBarrelAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("col_oil_barrel")
+
+[node name="Model" parent="NavZones/NavTown/BurnBarrelAlley" instance=ExtResource("74_barrel")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
+
+[node name="BarrelFire" parent="NavZones/NavTown/BurnBarrelAlley" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.52, 0, 0, 0, 0.56, 0, 0, 0, 0.52, 0, 0.88, 0)
+
+[node name="OilDrumDiner" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(-0.342, 0, 0.9397, 0, 1, 0, -0.9397, 0, -0.342, -17, 0, 11.4)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/OilDrumDiner"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("col_oil_barrel")
+
+[node name="Model" parent="NavZones/NavTown/OilDrumDiner" instance=ExtResource("74_barrel")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
+
+[node name="OilDrumPower" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9063, 0, -0.4226, 0, 1, 0, 0.4226, 0, 0.9063, 17.2, 0, 6.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/OilDrumPower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("col_oil_barrel")
+
+[node name="Model" parent="NavZones/NavTown/OilDrumPower" instance=ExtResource("74_barrel")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
+
+[node name="OilDrumBank" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.5736, 0, 0.8192, 0, 1, 0, -0.8192, 0, 0.5736, -7.2, 0, -16.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/OilDrumBank"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.47, 0)
+shape = SubResource("col_oil_barrel")
+
+[node name="Model" parent="NavZones/NavTown/OilDrumBank" instance=ExtResource("74_barrel")]
+transform = Transform3D(1.08, 0, 0, 0, 1.08, 0, 0, 0, 1.08, 0, 0, 0)
 
 [node name="SemiTrailer" type="StaticBody3D" parent="NavZones/NavTown"]
 transform = Transform3D(0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, 0.9848, -13.5, 0, 18.2)
@@ -5565,6 +5396,247 @@ unpowered_color = Color(1, 0.44, 0.14, 1)
 flicker_intensity = 0.2
 flicker_speed = 6.0
 spark_mode = false
+
+[node name="CraterPlazaNE" type="Node3D" parent="EnvDressing"]
+transform = Transform3D(0.9511, 0, 0.309, 0, 1, 0, -0.309, 0, 0.9511, 8.4, 0, -12.6)
+
+[node name="ScorchRim" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+cast_shadow = 0
+mesh = SubResource("crater_scorch_disc")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="MoltenCore" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+cast_shadow = 0
+mesh = SubResource("crater_lava_core")
+surface_material_override/0 = ExtResource("57_lava")
+
+[node name="Slab0" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(0.8977, 0.2594, 0.3563, -0.1488, 0.9393, -0.309, -0.4148, 0.2244, 0.8818, -1.45, 0.14, -0.55)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab1" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(-0.7647, -0.0393, 0.6432, 0.1834, 0.9436, 0.2756, -0.6178, 0.3288, -0.7144, 1.38, 0.13, -0.68)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab2" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(0.174, -0.3022, -0.9372, 0.2337, 0.9372, -0.2588, 0.9566, -0.174, 0.2337, 0.35, 0.12, 1.48)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="Slab3" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(0.474, -0.1215, 0.8721, -0.2017, 0.9491, 0.2419, -0.8571, -0.2906, 0.4253, -0.82, 0.11, 1.25)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Rebar0" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(0.9284, 0.0345, 0.3699, 0.2172, 0.7575, -0.6157, -0.3014, 0.6519, 0.6958, -1.18, 0.28, -0.45)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="Rebar1" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(-0.6601, -0.5816, 0.4755, -0.2835, 0.779, 0.5592, -0.6957, 0.2343, -0.6791, 1.12, 0.26, -0.58)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="CraterGlow" type="OmniLight3D" parent="EnvDressing/CraterPlazaNE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+light_color = Color(1, 0.38, 0.1, 1)
+light_energy = 1.65
+shadow_enabled = false
+omni_range = 6.5
+
+[node name="CraterFire" parent="EnvDressing/CraterPlazaNE" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.68, 0, 0, 0, 0.72, 0, 0, 0, 0.68, 0.12, 0.04, -0.08)
+
+[node name="CraterPlazaNW" type="Node3D" parent="EnvDressing"]
+transform = Transform3D(0.829, 0, -0.5592, 0, 1, 0, 0.5592, 0, 0.829, -8.8, 0, -13.4)
+
+[node name="ScorchRim" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+cast_shadow = 0
+mesh = SubResource("crater_scorch_disc")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="MoltenCore" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+cast_shadow = 0
+mesh = SubResource("crater_lava_core")
+surface_material_override/0 = ExtResource("57_lava")
+
+[node name="Slab0" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(0.8977, 0.2594, 0.3563, -0.1488, 0.9393, -0.309, -0.4148, 0.2244, 0.8818, -1.45, 0.14, -0.55)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab1" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(-0.7647, -0.0393, 0.6432, 0.1834, 0.9436, 0.2756, -0.6178, 0.3288, -0.7144, 1.38, 0.13, -0.68)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab2" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(0.174, -0.3022, -0.9372, 0.2337, 0.9372, -0.2588, 0.9566, -0.174, 0.2337, 0.35, 0.12, 1.48)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="Slab3" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(0.474, -0.1215, 0.8721, -0.2017, 0.9491, 0.2419, -0.8571, -0.2906, 0.4253, -0.82, 0.11, 1.25)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Rebar0" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(0.9284, 0.0345, 0.3699, 0.2172, 0.7575, -0.6157, -0.3014, 0.6519, 0.6958, -1.18, 0.28, -0.45)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="Rebar1" type="MeshInstance3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(-0.6601, -0.5816, 0.4755, -0.2835, 0.779, 0.5592, -0.6957, 0.2343, -0.6791, 1.12, 0.26, -0.58)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="CraterGlow" type="OmniLight3D" parent="EnvDressing/CraterPlazaNW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+light_color = Color(1, 0.38, 0.1, 1)
+light_energy = 1.65
+shadow_enabled = false
+omni_range = 6.5
+
+[node name="CraterFire" parent="EnvDressing/CraterPlazaNW" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.68, 0, 0, 0, 0.72, 0, 0, 0, 0.68, 0.12, 0.04, -0.08)
+
+[node name="CraterPlazaSE" type="Node3D" parent="EnvDressing"]
+transform = Transform3D(0.6157, 0, 0.788, 0, 1, 0, -0.788, 0, 0.6157, 8.6, 0, 8.8)
+
+[node name="ScorchRim" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+cast_shadow = 0
+mesh = SubResource("crater_scorch_disc")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="MoltenCore" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+cast_shadow = 0
+mesh = SubResource("crater_lava_core")
+surface_material_override/0 = ExtResource("57_lava")
+
+[node name="Slab0" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(0.8977, 0.2594, 0.3563, -0.1488, 0.9393, -0.309, -0.4148, 0.2244, 0.8818, -1.45, 0.14, -0.55)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab1" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(-0.7647, -0.0393, 0.6432, 0.1834, 0.9436, 0.2756, -0.6178, 0.3288, -0.7144, 1.38, 0.13, -0.68)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab2" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(0.174, -0.3022, -0.9372, 0.2337, 0.9372, -0.2588, 0.9566, -0.174, 0.2337, 0.35, 0.12, 1.48)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="Slab3" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(0.474, -0.1215, 0.8721, -0.2017, 0.9491, 0.2419, -0.8571, -0.2906, 0.4253, -0.82, 0.11, 1.25)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Rebar0" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(0.9284, 0.0345, 0.3699, 0.2172, 0.7575, -0.6157, -0.3014, 0.6519, 0.6958, -1.18, 0.28, -0.45)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="Rebar1" type="MeshInstance3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(-0.6601, -0.5816, 0.4755, -0.2835, 0.779, 0.5592, -0.6957, 0.2343, -0.6791, 1.12, 0.26, -0.58)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="CraterGlow" type="OmniLight3D" parent="EnvDressing/CraterPlazaSE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+light_color = Color(1, 0.38, 0.1, 1)
+light_energy = 1.65
+shadow_enabled = false
+omni_range = 6.5
+
+[node name="CraterAlleyE" type="Node3D" parent="EnvDressing"]
+transform = Transform3D(0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, 0.9781, 26.8, 0, -25.8)
+
+[node name="ScorchRim" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
+cast_shadow = 0
+mesh = SubResource("crater_scorch_disc")
+surface_material_override/0 = ExtResource("61_scorch")
+
+[node name="MoltenCore" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.025, 0)
+cast_shadow = 0
+mesh = SubResource("crater_lava_core")
+surface_material_override/0 = ExtResource("57_lava")
+
+[node name="Slab0" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(0.8977, 0.2594, 0.3563, -0.1488, 0.9393, -0.309, -0.4148, 0.2244, 0.8818, -1.45, 0.14, -0.55)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab1" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(-0.7647, -0.0393, 0.6432, 0.1834, 0.9436, 0.2756, -0.6178, 0.3288, -0.7144, 1.38, 0.13, -0.68)
+cast_shadow = 0
+mesh = SubResource("crater_slab_a")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Slab2" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(0.174, -0.3022, -0.9372, 0.2337, 0.9372, -0.2588, 0.9566, -0.174, 0.2337, 0.35, 0.12, 1.48)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="Slab3" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(0.474, -0.1215, 0.8721, -0.2017, 0.9491, 0.2419, -0.8571, -0.2906, 0.4253, -0.82, 0.11, 1.25)
+cast_shadow = 0
+mesh = SubResource("crater_slab_b")
+surface_material_override/0 = ExtResource("47_asphalt")
+
+[node name="Rebar0" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(0.9284, 0.0345, 0.3699, 0.2172, 0.7575, -0.6157, -0.3014, 0.6519, 0.6958, -1.18, 0.28, -0.45)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="Rebar1" type="MeshInstance3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(-0.6601, -0.5816, 0.4755, -0.2835, 0.779, 0.5592, -0.6957, 0.2343, -0.6791, 1.12, 0.26, -0.58)
+cast_shadow = 0
+mesh = SubResource("crater_rebar")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="CraterGlow" type="OmniLight3D" parent="EnvDressing/CraterAlleyE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
+light_color = Color(1, 0.38, 0.1, 1)
+light_energy = 1.65
+shadow_enabled = false
+omni_range = 6.5
+
+[node name="CraterFire" parent="EnvDressing/CraterAlleyE" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.68, 0, 0, 0, 0.72, 0, 0, 0, 0.68, 0.12, 0.04, -0.08)
 
 [node name="LavaHazards" type="Node3D" parent="."]
 

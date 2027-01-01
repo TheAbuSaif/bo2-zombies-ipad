@@ -1,23 +1,28 @@
 class_name MeleeController
 extends Node
-## BO2 Quick-Knife controller:
-##   - Moving forward/neutral with an enemy in ~2.25m reticle cone -> forward lunge knife.
-##   - Moving backward -> stationary slash (prevents accidental lunge into zombie trains).
+## Authentic BO2 Quick-Knife controller:
+##   - Snappy BO2 timings: 0.062s hit frame, 0.36s slash / 0.40s lunge total duration.
+##   - Moving forward/neutral with enemy in ~2.25m reticle cone -> forward lunge stab.
+##   - Moving backward -> stationary diagonal slash (avoids accidental lunge into trains).
+##   - Drives authentic BO2 directional camera whip on swing + heavy jolt/shake on connect.
 
 const MELEE_DAMAGE: float = 150.0
-const LUNGE_RANGE: float = 2.25
-const SLASH_RANGE: float = 1.65
+const LUNGE_RANGE: float = 2.28
+const SLASH_RANGE: float = 1.72
 const LUNGE_CONE_COS: float = 0.84
 const SLASH_CONE_COS: float = 0.72
-const LUNGE_SPEED: float = 11.5
-const LUNGE_STOP_DIST: float = 0.95
-const LUNGE_DURATION: float = 0.14
-const HIT_TIMING_SEC: float = 0.075
-const MELEE_DURATION: float = 0.44
+const LUNGE_SPEED: float = 12.2
+const LUNGE_STOP_DIST: float = 0.92
+const LUNGE_DURATION: float = 0.13
+const HIT_TIMING_SEC: float = 0.062
+const SLASH_DURATION_SEC: float = 0.36
+const LUNGE_TOTAL_DURATION_SEC: float = 0.40
 
 var _active: bool = false
 var _elapsed: float = 0.0
+var _duration: float = SLASH_DURATION_SEC
 var _hit_applied: bool = false
+var _whip_followthrough_applied: bool = false
 var _lunge_timer: float = 0.0
 var _lunge_velocity: Vector3 = Vector3.ZERO
 var _camera: Camera3D = null
@@ -41,7 +46,7 @@ func is_lunging_attack() -> bool:
 func get_melee_progress() -> float:
 	if not _active:
 		return 0.0
-	return clampf(_elapsed / MELEE_DURATION, 0.0, 1.0)
+	return clampf(_elapsed / maxf(_duration, 0.05), 0.0, 1.0)
 
 
 func get_lunge_velocity() -> Vector3:
@@ -51,12 +56,12 @@ func get_lunge_velocity() -> Vector3:
 func get_viewmodel_slash_offset() -> Transform3D:
 	if not _active:
 		return Transform3D.IDENTITY
-	var u: float = clampf(_elapsed / MELEE_DURATION, 0.0, 1.0)
+	var u: float = clampf(_elapsed / maxf(_duration, 0.05), 0.0, 1.0)
 	var duck: float = sin(u * PI)
 	var xform := Transform3D.IDENTITY
-	xform = xform.rotated(Vector3.UP, deg_to_rad(22.0 * duck))
-	xform = xform.rotated(Vector3.RIGHT, deg_to_rad(-34.0 * duck))
-	xform.origin = Vector3(-0.18 * duck, -0.32 * duck, 0.08 * duck)
+	xform = xform.rotated(Vector3.UP, deg_to_rad(26.0 * duck))
+	xform = xform.rotated(Vector3.RIGHT, deg_to_rad(-40.0 * duck))
+	xform.origin = Vector3(-0.22 * duck, -0.38 * duck, 0.10 * duck)
 	return xform
 
 
@@ -67,6 +72,7 @@ func try_melee(camera: Camera3D, shooter: Node3D, move_input: Vector2) -> bool:
 	_active = true
 	_elapsed = 0.0
 	_hit_applied = false
+	_whip_followthrough_applied = false
 	_camera = camera
 	_shooter = shooter
 	_lunge_timer = 0.0
@@ -88,7 +94,17 @@ func try_melee(camera: Camera3D, shooter: Node3D, move_input: Vector2) -> bool:
 				_lunge_timer = minf((dist - LUNGE_STOP_DIST) / LUNGE_SPEED, LUNGE_DURATION)
 				_is_lunging_attack = true
 
-	AudioManager.play_2d(&"melee_swing", -3.0, randf_range(0.95, 1.08))
+	_duration = LUNGE_TOTAL_DURATION_SEC if _is_lunging_attack else SLASH_DURATION_SEC
+
+	# Authentic BO2 knife camera anticipation & directional whip!
+	var rig: Object = shooter.get("camera_rig")
+	if rig != null and rig.has_method(&"add_directional_whip"):
+		if _is_lunging_attack:
+			rig.call(&"add_directional_whip", -3.2, -1.6, -3.4, 0.20)
+		else:
+			rig.call(&"add_directional_whip", -2.0, -3.8, 4.2, 0.16)
+
+	AudioManager.play_2d(&"sfx_knife_swipe", -3.0, randf_range(0.95, 1.07))
 	return true
 
 
@@ -106,7 +122,18 @@ func _physics_process(delta: float) -> void:
 		_hit_applied = true
 		_resolve_melee_hit()
 
-	if _elapsed >= MELEE_DURATION:
+	# Crisp BO2 follow-through camera snap across the slash arc.
+	if not _whip_followthrough_applied and _elapsed >= HIT_TIMING_SEC + 0.045:
+		_whip_followthrough_applied = true
+		if _shooter != null:
+			var rig: Object = _shooter.get("camera_rig")
+			if rig != null and rig.has_method(&"add_directional_whip"):
+				if _is_lunging_attack:
+					rig.call(&"add_directional_whip", 2.2, 1.2, 2.4, 0.0)
+				else:
+					rig.call(&"add_directional_whip", -1.4, 5.4, -3.6, 0.0)
+
+	if _elapsed >= _duration:
 		_active = false
 		_lunge_timer = 0.0
 		_lunge_velocity = Vector3.ZERO
@@ -131,9 +158,9 @@ func _resolve_melee_hit() -> void:
 	EventBus.hit_confirmed.emit(false, killed, ev.amount)
 	if _shooter != null:
 		var rig: Object = _shooter.get("camera_rig")
-		if rig != null and rig.has_method(&"add_trauma_punch"):
-			rig.call(&"add_trauma_punch", -2.2, 3.0)
-	AudioManager.play_2d(&"melee_hit", -2.5, randf_range(0.94, 1.06))
+		if rig != null and rig.has_method(&"add_directional_whip"):
+			rig.call(&"add_directional_whip", -3.4, 2.8, 4.6, 0.40)
+	AudioManager.play_2d(&"sfx_knife_hit", -2.0, randf_range(0.94, 1.06))
 
 
 func _find_cone_target(camera: Camera3D, shooter: Node3D, max_dist: float, min_cos: float) -> HitboxComponent:

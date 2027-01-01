@@ -105,9 +105,10 @@ static func fire_hitscan(
 		var is_kill: bool = bool(result["killed"])
 		EventBus.hit_confirmed.emit(is_hs, is_kill, float(result["total_damage"]))
 		if is_hs and is_kill:
-			AudioManager.play_2d(&"headshot_ding", -4.0, randf_range(0.96, 1.04))
+			AudioManager.play_2d(&"sfx_headshot_crunch", -3.5, randf_range(0.95, 1.06))
+			AudioManager.play_ui(&"hit_confirm", -6.0, 1.22)
 		else:
-			AudioManager.play_2d(&"hitmarker", -6.0, 1.18 if is_hs else randf_range(0.95, 1.05))
+			AudioManager.play_ui(&"hit_confirm", -7.0, 1.15 if is_hs else randf_range(0.95, 1.05))
 
 	return result
 

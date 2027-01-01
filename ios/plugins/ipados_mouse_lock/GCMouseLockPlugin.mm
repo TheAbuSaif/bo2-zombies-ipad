@@ -1,7 +1,15 @@
-// Minimal native iOS plugin for Godot 4.8-stable:
-//   1. Installs prefersPointerLocked on the SwiftUI root UIViewController AND GDTViewController.
-//   2. Reads raw relative deltas, button mask, and scroll from GCMouse (thread-safe via os_unfair_lock).
-//   3. Exposes runtime CADisplayLink / GDTView preferred FPS control for ProMotion 120 Hz.
+// Native iPadOS mouse-lock & ProMotion 120 Hz plugin for Godot 4.8-stable:
+//   1. Installs prefersPointerLocked / childViewControllerForPointerLock on the Godot
+//      UIWindow's rootViewController (SwiftUI UIHostingController) and GDTViewController.
+//   2. Reads raw relative deltas, button mask, and scroll from all GCMouse devices.
+//   3. Fixes post-app-switch pointer lock on iPadOS 18/26+:
+//        - Eliminates NO->YES self-sabotage pulses on every click/retry.
+//        - Synchronously requests pointer lock inside a non-blocking window gesture
+//          recognizer (so UIKit sees a live user-interaction event after app switch).
+//        - Syncs live UIWindowScene.pointerLockState.isLocked and re-binds GCMouse
+//          instances cleanly after foreground activation.
+//        - Exposes live fullscreen + BackBoardServices lock diagnostics to Godot.
+//   4. Exposes runtime CADisplayLink / GDTView preferred FPS control for ProMotion 120 Hz.
 //
 // Built with zero godot-cpp / SCons dependency using only Godot 4.8's dumped gdextension_interface.h.
 
@@ -13,6 +21,7 @@
 #import <os/lock.h>
 #include <math.h>
 #include <stdint.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "gdextension_interface.h"
@@ -41,19 +50,24 @@ static BOOL g_pointer_lock_requested = NO;
 static BOOL g_force_unlock_pulse = NO;
 static BOOL g_os_pointer_locked = NO;
 static BOOL g_mouse_connected = NO;
+static BOOL g_window_fullscreen = YES;
+static int g_mouse_count = 0;
 static uint64_t g_lock_request_gen = 0;
-
-static BOOL (*g_orig_prefers_pointer_locked_impl)(id, SEL) = nullptr;
+static uint64_t g_prefers_query_count = 0;
+static uint64_t g_gcmouse_event_count = 0;
+static uint64_t g_user_click_reasserts = 0;
+static int g_scene_state = 0; // 0=FGActive, 1=FGInactive, 2=BG, 3=Unattached
 
 static BOOL ipados_prefers_pointer_locked(id /*self*/, SEL /*_cmd*/) {
 	os_unfair_lock_lock(&g_lock);
+	g_prefers_query_count += 1;
 	BOOL requested = g_pointer_lock_requested && !g_force_unlock_pulse;
 	os_unfair_lock_unlock(&g_lock);
 	return requested;
 }
 
 static UIViewController *ipados_child_vc_for_pointer_lock(id /*self*/, SEL /*_cmd*/) {
-	// Return nil so UIKit always queries rootVC.prefersPointerLocked directly,
+	// Return nil so UIKit queries rootViewController.prefersPointerLocked directly,
 	// bypassing SwiftUI UIHostingController's non-delegating default.
 	return nil;
 }
@@ -64,7 +78,7 @@ static void install_method_override(Class cls, SEL sel, IMP imp, const char *typ
 	}
 	if (!class_addMethod(cls, sel, imp, types)) {
 		Method existing = class_getInstanceMethod(cls, sel);
-		if (existing) {
+		if (existing && method_getImplementation(existing) != imp) {
 			method_setImplementation(existing, imp);
 		}
 	}
@@ -74,7 +88,8 @@ static UIViewController *find_godot_vc(UIViewController *root) {
 	if (!root) {
 		return nil;
 	}
-	if ([NSStringFromClass([root class]) containsString:@"GDTViewController"]) {
+	NSString *clsName = NSStringFromClass([root class]);
+	if ([clsName containsString:@"GDTViewController"] || [clsName containsString:@"GodotViewController"]) {
 		return root;
 	}
 	for (UIViewController *child in root.childViewControllers) {
@@ -83,48 +98,11 @@ static UIViewController *find_godot_vc(UIViewController *root) {
 			return found;
 		}
 	}
-	if (root.presentedViewController && root.presentedViewController != root) {
-		return find_godot_vc(root.presentedViewController);
-	}
 	return nil;
 }
 
-static void install_pointer_lock_hooks_recursive(UIViewController *vc) {
-	if (!vc) {
-		return;
-	}
-	install_method_override(
-			[vc class],
-			@selector(prefersPointerLocked),
-			(IMP)ipados_prefers_pointer_locked,
-			"B@:");
-	install_method_override(
-			[vc class],
-			@selector(childViewControllerForPointerLock),
-			(IMP)ipados_child_vc_for_pointer_lock,
-			"@@:");
-	for (UIViewController *child in vc.childViewControllers) {
-		install_pointer_lock_hooks_recursive(child);
-	}
-	if (vc.presentedViewController && vc.presentedViewController != vc) {
-		install_pointer_lock_hooks_recursive(vc.presentedViewController);
-	}
-}
-
-static void request_pointer_lock_update_recursive(UIViewController *vc) {
-	if (!vc) {
-		return;
-	}
-	[vc setNeedsUpdateOfPrefersPointerLocked];
-	for (UIViewController *child in vc.childViewControllers) {
-		request_pointer_lock_update_recursive(child);
-	}
-	if (vc.presentedViewController && vc.presentedViewController != vc) {
-		request_pointer_lock_update_recursive(vc.presentedViewController);
-	}
-}
-
 static UIWindowScene *find_active_window_scene(void) {
+	UIScene *foregroundInactive = nil;
 	UIScene *fallback = nil;
 	for (UIScene *scene in [UIApplication sharedApplication].connectedScenes) {
 		if (![scene isKindOfClass:[UIWindowScene class]]) {
@@ -133,14 +111,17 @@ static UIWindowScene *find_active_window_scene(void) {
 		if (scene.activationState == UISceneActivationStateForegroundActive) {
 			return (UIWindowScene *)scene;
 		}
+		if (scene.activationState == UISceneActivationStateForegroundInactive && !foregroundInactive) {
+			foregroundInactive = scene;
+		}
 		if (!fallback) {
 			fallback = scene;
 		}
 	}
-	return (UIWindowScene *)fallback;
+	return (UIWindowScene *)(foregroundInactive ? foregroundInactive : fallback);
 }
 
-static UIWindow *find_key_window(UIWindowScene *scene) {
+static UIWindow *find_godot_window(UIWindowScene *scene) {
 	if (!scene) {
 		return nil;
 	}
@@ -192,6 +173,19 @@ static UIWindow *find_key_window(UIWindowScene *scene) {
 	return scene.windows.firstObject;
 }
 
+static BOOL check_window_is_fullscreen(UIWindowScene *scene, UIWindow *win) {
+	if (!scene || !win) {
+		return YES;
+	}
+	CGRect screenBounds = scene.screen.bounds;
+	CGRect winBounds = win.bounds;
+	CGFloat dw = fabs(screenBounds.size.width - winBounds.size.width);
+	CGFloat dh = fabs(screenBounds.size.height - winBounds.size.height);
+	CGFloat dwSwap = fabs(screenBounds.size.width - winBounds.size.height);
+	CGFloat dhSwap = fabs(screenBounds.size.height - winBounds.size.width);
+	return (dw <= 6.0 && dh <= 6.0) || (dwSwap <= 6.0 && dhSwap <= 6.0);
+}
+
 static void set_button_bit(int64_t bit, BOOL pressed) {
 	os_unfair_lock_lock(&g_lock);
 	if (pressed) {
@@ -211,6 +205,7 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	input.mouseMovedHandler = ^(GCMouseInput * /*mi*/, float deltaX, float deltaY) {
 		os_unfair_lock_lock(&g_lock);
 		g_mouse_connected = YES;
+		g_gcmouse_event_count += 1;
 		if (g_pointer_lock_requested) {
 			// GCMouse +deltaY is UP; Godot relative mouse +y is DOWN.
 			g_delta_x += deltaX;
@@ -250,17 +245,67 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 
 } // namespace
 
+// Non-blocking gesture recognizer that fires synchronously inside UIKit's live
+// user-interaction event (mouse click / touch began). On iPadOS 18/26+, calling
+// setNeedsUpdateOfPrefersPointerLocked synchronously during a user click inside
+// the foreground window satisfies UIKit's post-app-switch focus/gesture gate.
+@interface IPadOSClickLockRecognizer : UIGestureRecognizer
+@property(nonatomic, copy) void (^onPointerInteractionBegan)(void);
+@end
+
+@implementation IPadOSClickLockRecognizer
+
+- (instancetype)initWithCallback:(void (^)(void))callback {
+	self = [super initWithTarget:nil action:nil];
+	if (self) {
+		_onPointerInteractionBegan = [callback copy];
+		self.cancelsTouchesInView = NO;
+		self.delaysTouchesBegan = NO;
+		self.delaysTouchesEnded = NO;
+		self.requiresExclusiveTouchType = NO;
+		if (@available(iOS 13.4, *)) {
+			self.allowedTouchTypes = @[ @(UITouchTypeDirect), @(UITouchTypeIndirect), @(UITouchTypeIndirectPointer) ];
+		}
+	}
+	return self;
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+	[super touchesBegan:touches withEvent:event];
+	if (self.onPointerInteractionBegan) {
+		self.onPointerInteractionBegan();
+	}
+	self.state = UIGestureRecognizerStateFailed;
+}
+
+- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event {
+	[super pressesBegan:presses withEvent:event];
+	self.state = UIGestureRecognizerStateFailed;
+}
+
+- (BOOL)canPreventGestureRecognizer:(UIGestureRecognizer *)preventedGestureRecognizer {
+	(void)preventedGestureRecognizer;
+	return NO;
+}
+
+- (BOOL)canBePreventedByGestureRecognizer:(UIGestureRecognizer *)preventingGestureRecognizer {
+	(void)preventingGestureRecognizer;
+	return NO;
+}
+
+@end
+
 @interface IPadOSMouseLockController : NSObject <UIGestureRecognizerDelegate>
 @property(nonatomic, assign) BOOL observersInstalled;
-@property(nonatomic, weak) UIWindow *scrollHookedWindow;
+@property(nonatomic, weak) UIWindow *hookedWindow;
 + (instancetype)shared;
 - (void)start;
 - (void)stop;
-- (void)installPointerLockHooks;
-- (void)installScrollRecognizerOnWindow:(UIWindow *)window;
-- (void)applyPointerLockUpdateOnMainThread;
-- (void)pulseAndApplyPointerLockForGeneration:(uint64_t)gen;
-- (void)schedulePointerLockRetriesForGeneration:(uint64_t)gen;
+- (void)installHooksOnMainThread;
+- (void)installWindowRecognizers:(UIWindow *)window;
+- (void)syncSceneStateOnMainThread;
+- (void)applyPointerLockDirectOnMainThread;
+- (void)runSingleRecoveryPulseForGeneration:(uint64_t)gen;
 - (void)setPointerLocked:(BOOL)locked;
 - (void)reassertPointerLock;
 - (void)setPreferredFPS:(int)fps;
@@ -284,47 +329,21 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	self.observersInstalled = YES;
 
 	NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-	[nc addObserver:self
-		   selector:@selector(handleMouseDidConnect:)
-			   name:GCMouseDidConnectNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleMouseDidDisconnect:)
-			   name:GCMouseDidDisconnectNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handlePointerLockDidChange:)
-			   name:UIPointerLockStateDidChangeNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleWillDeactivate:)
-			   name:UISceneWillDeactivateNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleWillDeactivate:)
-			   name:UIApplicationWillResignActiveNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleWillDeactivate:)
-			   name:UISceneDidEnterBackgroundNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleActivationOrKeyWindowChange:)
-			   name:UISceneDidActivateNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleActivationOrKeyWindowChange:)
-			   name:UIApplicationDidBecomeActiveNotification
-			 object:nil];
-	[nc addObserver:self
-		   selector:@selector(handleActivationOrKeyWindowChange:)
-			   name:UIWindowDidBecomeKeyNotification
-			 object:nil];
+	[nc addObserver:self selector:@selector(handleMouseDidConnect:) name:GCMouseDidConnectNotification object:nil];
+	[nc addObserver:self selector:@selector(handleMouseDidDisconnect:) name:GCMouseDidDisconnectNotification object:nil];
+	[nc addObserver:self selector:@selector(handlePointerLockDidChange:) name:UIPointerLockStateDidChangeNotification object:nil];
+	[nc addObserver:self selector:@selector(handleWillDeactivate:) name:UISceneWillDeactivateNotification object:nil];
+	[nc addObserver:self selector:@selector(handleWillDeactivate:) name:UIApplicationWillResignActiveNotification object:nil];
+	[nc addObserver:self selector:@selector(handleWillDeactivate:) name:UISceneDidEnterBackgroundNotification object:nil];
+	[nc addObserver:self selector:@selector(handleDidActivate:) name:UISceneDidActivateNotification object:nil];
+	[nc addObserver:self selector:@selector(handleDidActivate:) name:UIApplicationDidBecomeActiveNotification object:nil];
+	[nc addObserver:self selector:@selector(handleWindowBecameKey:) name:UIWindowDidBecomeKeyNotification object:nil];
 
 	[self refreshConnectedMice];
 
 	dispatch_async(dispatch_get_main_queue(), ^{
-		[self installPointerLockHooks];
+		[self installHooksOnMainThread];
+		[self syncSceneStateOnMainThread];
 	});
 }
 
@@ -338,10 +357,15 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 
 - (void)refreshConnectedMice {
 	NSArray<GCMouse *> *mice = [GCMouse mice];
-	BOOL hasMouse = (mice.count > 0) || (GCMouse.current != nil);
+	int count = (int)mice.count;
+	if (count == 0 && GCMouse.current != nil) {
+		count = 1;
+	}
+	BOOL hasMouse = (count > 0);
 
 	os_unfair_lock_lock(&g_lock);
 	g_mouse_connected = hasMouse;
+	g_mouse_count = count;
 	if (!hasMouse) {
 		g_button_mask = 0;
 	}
@@ -357,10 +381,8 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 
 - (void)handleMouseDidConnect:(NSNotification *)notification {
 	GCMouse *mouse = (GCMouse *)notification.object;
-	os_unfair_lock_lock(&g_lock);
-	g_mouse_connected = YES;
-	os_unfair_lock_unlock(&g_lock);
 	attach_mouse_handlers(mouse);
+	[self refreshConnectedMice];
 	[self reassertPointerLock];
 }
 
@@ -380,24 +402,14 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	g_delta_y = 0.0f;
 	g_scroll_y = 0.0f;
 	g_button_mask = 0;
+	g_scene_state = 1;
 	os_unfair_lock_unlock(&g_lock);
 
 	void (^releaseBlock)(void) = ^{
 		UIWindowScene *scene = find_active_window_scene();
-		UIWindow *godotWindow = find_key_window(scene);
+		UIWindow *godotWindow = find_godot_window(scene);
 		if (godotWindow && godotWindow.rootViewController) {
-			request_pointer_lock_update_recursive(godotWindow.rootViewController);
-		}
-		for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
-			if (![s isKindOfClass:[UIWindowScene class]]) {
-				continue;
-			}
-			UIWindowScene *ws = (UIWindowScene *)s;
-			for (UIWindow *win in ws.windows) {
-				if (win != godotWindow && win.rootViewController) {
-					request_pointer_lock_update_recursive(win.rootViewController);
-				}
-			}
+			[godotWindow.rootViewController setNeedsUpdateOfPrefersPointerLocked];
 		}
 	};
 	if ([NSThread isMainThread]) {
@@ -407,33 +419,30 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	}
 }
 
-- (void)handleActivationOrKeyWindowChange:(NSNotification *)unused {
+- (void)handleDidActivate:(NSNotification *)unused {
+	(void)unused;
+	// Wait briefly for iPadOS app-switcher transition to finish settling before syncing
+	// GCMouse, hooks, and UIKit baseline. Never force a NO->YES pulse mid-transition!
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 120 * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+		[self refreshConnectedMice];
+		[self installHooksOnMainThread];
+		[self syncSceneStateOnMainThread];
+
+		UIWindowScene *scene = find_active_window_scene();
+		UIWindow *godotWindow = find_godot_window(scene);
+		if (godotWindow && godotWindow.rootViewController) {
+			// Ensure UIKit sees clean current preference (NO while on capture prompt, YES if locked).
+			[godotWindow.rootViewController setNeedsUpdateOfPrefersPointerLocked];
+		}
+	});
+}
+
+- (void)handleWindowBecameKey:(NSNotification *)unused {
 	(void)unused;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		[self refreshConnectedMice];
-		[self installPointerLockHooks];
-
-		UIWindowScene *scene = find_active_window_scene();
-		BOOL isNowLocked = (scene && scene.pointerLockState) ? scene.pointerLockState.isLocked : NO;
-		os_unfair_lock_lock(&g_lock);
-		g_os_pointer_locked = isNowLocked;
-		BOOL requested = g_pointer_lock_requested;
-		uint64_t gen = 0;
-		if (requested && !isNowLocked) {
-			g_lock_request_gen += 1;
-			gen = g_lock_request_gen;
-		}
-		os_unfair_lock_unlock(&g_lock);
-
-		if (!requested) {
-			// Ensure UIKit sees a clean NO baseline after returning from another app.
-			UIWindow *godotWindow = find_key_window(scene);
-			if (godotWindow && godotWindow.rootViewController) {
-				request_pointer_lock_update_recursive(godotWindow.rootViewController);
-			}
-		} else if (!isNowLocked) {
-			[self pulseAndApplyPointerLockForGeneration:gen];
-		}
+		[self installHooksOnMainThread];
+		[self syncSceneStateOnMainThread];
 	});
 }
 
@@ -445,15 +454,15 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 		scene = find_active_window_scene();
 	}
 
-	BOOL locked = scene && scene.pointerLockState ? scene.pointerLockState.isLocked : NO;
+	BOOL locked = (scene && scene.pointerLockState) ? scene.pointerLockState.isLocked : NO;
 
 	os_unfair_lock_lock(&g_lock);
 	BOOL wasLocked = g_os_pointer_locked;
 	BOOL inPulse = g_force_unlock_pulse;
 	g_os_pointer_locked = locked;
 	if (!locked && wasLocked && g_pointer_lock_requested && !inPulse) {
-		// Sync externally broken lock (e.g. App Switcher, Stage Manager, Control Center)
-		// so the game UI cleanly re-displays the capture prompt.
+		// System broke pointer lock (Cmd+Tab, App Switcher, Control Center, Stage Manager):
+		// cleanly fall back to capture prompt so the user knows to click back in.
 		g_pointer_lock_requested = NO;
 		g_delta_x = 0.0f;
 		g_delta_y = 0.0f;
@@ -462,36 +471,55 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	os_unfair_lock_unlock(&g_lock);
 }
 
-- (void)installPointerLockHooks {
-	UIWindowScene *activeScene = find_active_window_scene();
-	if (!activeScene) {
+- (void)syncSceneStateOnMainThread {
+	UIWindowScene *scene = find_active_window_scene();
+	UIWindow *win = find_godot_window(scene);
+	BOOL locked = (scene && scene.pointerLockState) ? scene.pointerLockState.isLocked : NO;
+	BOOL full = check_window_is_fullscreen(scene, win);
+	int stateCode = 3;
+	if (scene) {
+		switch (scene.activationState) {
+			case UISceneActivationStateForegroundActive:
+				stateCode = 0;
+				break;
+			case UISceneActivationStateForegroundInactive:
+				stateCode = 1;
+				break;
+			case UISceneActivationStateBackground:
+				stateCode = 2;
+				break;
+			default:
+				stateCode = 3;
+				break;
+		}
+	}
+	os_unfair_lock_lock(&g_lock);
+	g_os_pointer_locked = locked;
+	g_window_fullscreen = full;
+	g_scene_state = stateCode;
+	os_unfair_lock_unlock(&g_lock);
+}
+
+- (void)installHooksOnMainThread {
+	UIWindowScene *scene = find_active_window_scene();
+	UIWindow *godotWindow = find_godot_window(scene);
+	if (!godotWindow || !godotWindow.rootViewController) {
 		return;
 	}
 
-	(void)g_orig_prefers_pointer_locked_impl;
-	UIWindow *hookWindow = find_key_window(activeScene);
-	for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
-		if (![s isKindOfClass:[UIWindowScene class]]) {
-			continue;
-		}
-		UIWindowScene *ws = (UIWindowScene *)s;
-		if (ws != activeScene && ws.activationState != UISceneActivationStateForegroundActive) {
-			continue;
-		}
-		for (UIWindow *win in ws.windows) {
-			if (!win.rootViewController) {
-				continue;
-			}
-			BOOL hasGodot = (find_godot_vc(win.rootViewController) != nil);
-			if (hasGodot || win.windowLevel == UIWindowLevelNormal) {
-				install_pointer_lock_hooks_recursive(win.rootViewController);
-			}
-		}
+	// Only hook the Godot window's root VC (SwiftUI UIHostingController) and GDTViewController.
+	// Never hook system alert/overlay VCs.
+	UIViewController *rootVC = godotWindow.rootViewController;
+	install_method_override([rootVC class], @selector(prefersPointerLocked), (IMP)ipados_prefers_pointer_locked, "B@:");
+	install_method_override([rootVC class], @selector(childViewControllerForPointerLock), (IMP)ipados_child_vc_for_pointer_lock, "@@:");
+
+	UIViewController *godotVC = find_godot_vc(rootVC);
+	if (godotVC && [godotVC class] != [rootVC class]) {
+		install_method_override([godotVC class], @selector(prefersPointerLocked), (IMP)ipados_prefers_pointer_locked, "B@:");
+		install_method_override([godotVC class], @selector(childViewControllerForPointerLock), (IMP)ipados_child_vc_for_pointer_lock, "@@:");
 	}
 
-	if (hookWindow) {
-		[self installScrollRecognizerOnWindow:hookWindow];
-	}
+	[self installWindowRecognizers:godotWindow];
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
@@ -500,11 +528,13 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	return YES;
 }
 
-- (void)installScrollRecognizerOnWindow:(UIWindow *)window {
-	if (!window || self.scrollHookedWindow == window) {
+- (void)installWindowRecognizers:(UIWindow *)window {
+	if (!window || self.hookedWindow == window) {
 		return;
 	}
-	self.scrollHookedWindow = window;
+	self.hookedWindow = window;
+
+	// 1. Indirect scroll recognizer (Magic Keyboard / mouse wheel fallback).
 	UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(handleIndirectScroll:)];
 	pan.delegate = self;
 	pan.allowedTouchTypes = @[];
@@ -515,6 +545,28 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	pan.delaysTouchesBegan = NO;
 	pan.delaysTouchesEnded = NO;
 	[window addGestureRecognizer:pan];
+
+	// 2. Synchronous user-click pointer-lock reassert recognizer.
+	// Fires INSIDE UIKit's live click/tap event so iPadOS 18/26+ accepts pointer lock
+	// immediately upon clicking back into the window after an app switch!
+	__weak IPadOSMouseLockController *weakSelf = self;
+	IPadOSClickLockRecognizer *clickRec = [[IPadOSClickLockRecognizer alloc] initWithCallback:^{
+		IPadOSMouseLockController *strongSelf = weakSelf;
+		if (!strongSelf) {
+			return;
+		}
+		os_unfair_lock_lock(&g_lock);
+		BOOL wantLock = g_pointer_lock_requested && !g_os_pointer_locked && !g_force_unlock_pulse;
+		os_unfair_lock_unlock(&g_lock);
+		if (wantLock) {
+			os_unfair_lock_lock(&g_lock);
+			g_user_click_reasserts += 1;
+			os_unfair_lock_unlock(&g_lock);
+			[strongSelf applyPointerLockDirectOnMainThread];
+		}
+	}];
+	clickRec.delegate = self;
+	[window addGestureRecognizer:clickRec];
 }
 
 - (void)handleIndirectScroll:(UIPanGestureRecognizer *)pan {
@@ -533,113 +585,51 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	}
 }
 
-- (void)applyPointerLockUpdateOnMainThread {
+- (void)applyPointerLockDirectOnMainThread {
 	[self refreshConnectedMice];
-	[self installPointerLockHooks];
+	[self installHooksOnMainThread];
 
 	UIWindowScene *scene = find_active_window_scene();
-	UIWindow *godotWindow = find_key_window(scene);
-	if (godotWindow && godotWindow.rootViewController) {
-		request_pointer_lock_update_recursive(godotWindow.rootViewController);
-	}
-	for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
-		if (![s isKindOfClass:[UIWindowScene class]]) {
-			continue;
+	UIWindow *godotWindow = find_godot_window(scene);
+	if (godotWindow) {
+		if (!godotWindow.isKeyWindow) {
+			[godotWindow makeKeyWindow];
 		}
-		UIWindowScene *ws = (UIWindowScene *)s;
-		if (ws.activationState != UISceneActivationStateForegroundActive) {
-			continue;
-		}
-		for (UIWindow *win in ws.windows) {
-			if (win == godotWindow || !win.rootViewController) {
-				continue;
-			}
-			if (!win.isHidden && win.windowLevel == UIWindowLevelNormal) {
-				request_pointer_lock_update_recursive(win.rootViewController);
-			}
+		if (godotWindow.rootViewController) {
+			[godotWindow.rootViewController setNeedsUpdateOfPrefersPointerLocked];
 		}
 	}
+	[self syncSceneStateOnMainThread];
+}
 
-	BOOL isNowLocked = (scene && scene.pointerLockState) ? scene.pointerLockState.isLocked : NO;
+- (void)runSingleRecoveryPulseForGeneration:(uint64_t)gen {
+	// Only runs ONCE (380ms after a lock request) if UIKit still hasn't granted lock,
+	// forcing a single clean NO -> 65ms -> YES state edge in BackBoardServices.
 	os_unfair_lock_lock(&g_lock);
-	g_os_pointer_locked = isNowLocked;
-	os_unfair_lock_unlock(&g_lock);
-}
-
-- (void)pulseAndApplyPointerLockForGeneration:(uint64_t)gen {
-	dispatch_async(dispatch_get_main_queue(), ^{
-		os_unfair_lock_lock(&g_lock);
-		BOOL active = g_pointer_lock_requested && (g_lock_request_gen == gen);
-		if (active) {
-			g_force_unlock_pulse = YES;
-		}
-		os_unfair_lock_unlock(&g_lock);
-		if (!active) {
-			return;
-		}
-
-		[self refreshConnectedMice];
-		[self installPointerLockHooks];
-
-		UIWindowScene *scene = find_active_window_scene();
-		UIWindow *godotWindow = find_key_window(scene);
-		if (godotWindow) {
-			if (!godotWindow.isKeyWindow) {
-				[godotWindow makeKeyWindow];
-			}
-			UIViewController *godotVC = find_godot_vc(godotWindow.rootViewController);
-			if (godotVC && godotVC.view && godotVC.view.canBecomeFirstResponder && !godotVC.view.isFirstResponder) {
-				[godotVC.view becomeFirstResponder];
-			}
-			if (godotWindow.rootViewController) {
-				request_pointer_lock_update_recursive(godotWindow.rootViewController);
-			}
-		}
-		for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
-			if (![s isKindOfClass:[UIWindowScene class]]) {
-				continue;
-			}
-			UIWindowScene *ws = (UIWindowScene *)s;
-			if (ws.activationState != UISceneActivationStateForegroundActive) {
-				continue;
-			}
-			for (UIWindow *win in ws.windows) {
-				if (win != godotWindow && !win.isHidden && win.rootViewController) {
-					request_pointer_lock_update_recursive(win.rootViewController);
-				}
-			}
-		}
-
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-			os_unfair_lock_lock(&g_lock);
-			BOOL finishPulse = g_pointer_lock_requested && (g_lock_request_gen == gen);
-			g_force_unlock_pulse = NO;
-			os_unfair_lock_unlock(&g_lock);
-			if (finishPulse) {
-				[self applyPointerLockUpdateOnMainThread];
-			}
-		});
-	});
-}
-
-- (void)schedulePointerLockRetriesForGeneration:(uint64_t)gen {
-	static const int64_t kDelaysMs[] = { 180, 450, 900, 1500 };
-	for (size_t i = 0; i < sizeof(kDelaysMs) / sizeof(kDelaysMs[0]); ++i) {
-		int64_t delayMs = kDelaysMs[i];
-		BOOL doPulse = (delayMs == 450);
-		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delayMs * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
-			os_unfair_lock_lock(&g_lock);
-			BOOL shouldRetry = g_pointer_lock_requested && !g_os_pointer_locked && (g_lock_request_gen == gen);
-			os_unfair_lock_unlock(&g_lock);
-			if (shouldRetry) {
-				if (doPulse) {
-					[self pulseAndApplyPointerLockForGeneration:gen];
-				} else {
-					[self applyPointerLockUpdateOnMainThread];
-				}
-			}
-		});
+	BOOL needPulse = g_pointer_lock_requested && !g_os_pointer_locked && (g_lock_request_gen == gen);
+	if (needPulse) {
+		g_force_unlock_pulse = YES;
 	}
+	os_unfair_lock_unlock(&g_lock);
+	if (!needPulse) {
+		return;
+	}
+
+	UIWindowScene *scene = find_active_window_scene();
+	UIWindow *godotWindow = find_godot_window(scene);
+	if (godotWindow && godotWindow.rootViewController) {
+		[godotWindow.rootViewController setNeedsUpdateOfPrefersPointerLocked];
+	}
+
+	dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 65 * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+		os_unfair_lock_lock(&g_lock);
+		BOOL stillValid = g_pointer_lock_requested && (g_lock_request_gen == gen);
+		g_force_unlock_pulse = NO;
+		os_unfair_lock_unlock(&g_lock);
+		if (stillValid) {
+			[self applyPointerLockDirectOnMainThread];
+		}
+	});
 }
 
 - (void)setPointerLocked:(BOOL)locked {
@@ -656,19 +646,28 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	}
 	os_unfair_lock_unlock(&g_lock);
 
-	if (locked) {
-		[self pulseAndApplyPointerLockForGeneration:gen];
-		[self schedulePointerLockRetriesForGeneration:gen];
+	void (^applyNow)(void) = ^{
+		// Apply DIRECTLY with prefersPointerLocked == YES (never NO first!).
+		[self applyPointerLockDirectOnMainThread];
+		if (locked) {
+			// If OS lock is still NO after 380ms, try one clean recovery pulse + final re-check.
+			dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 380 * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+				[self syncSceneStateOnMainThread];
+				[self runSingleRecoveryPulseForGeneration:gen];
+			});
+		}
+	};
+
+	if ([NSThread isMainThread]) {
+		applyNow();
 	} else {
-		dispatch_async(dispatch_get_main_queue(), ^{
-			[self applyPointerLockUpdateOnMainThread];
-		});
+		dispatch_async(dispatch_get_main_queue(), applyNow);
 	}
 }
 
 - (void)reassertPointerLock {
 	os_unfair_lock_lock(&g_lock);
-	BOOL shouldUpdate = g_pointer_lock_requested && !g_os_pointer_locked;
+	BOOL shouldUpdate = g_pointer_lock_requested && !g_os_pointer_locked && !g_force_unlock_pulse;
 	uint64_t gen = 0;
 	if (shouldUpdate) {
 		g_lock_request_gen += 1;
@@ -678,14 +677,26 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	if (!shouldUpdate) {
 		return;
 	}
-	[self pulseAndApplyPointerLockForGeneration:gen];
+
+	void (^reassertNow)(void) = ^{
+		[self applyPointerLockDirectOnMainThread];
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 320 * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+			[self syncSceneStateOnMainThread];
+			[self runSingleRecoveryPulseForGeneration:gen];
+		});
+	};
+	if ([NSThread isMainThread]) {
+		reassertNow();
+	} else {
+		dispatch_async(dispatch_get_main_queue(), reassertNow);
+	}
 }
 
 - (void)setPreferredFPS:(int)fps {
 	int clamped = (fps >= 90) ? 120 : 60;
 	dispatch_async(dispatch_get_main_queue(), ^{
 		UIWindowScene *scene = find_active_window_scene();
-		UIWindow *window = find_key_window(scene);
+		UIWindow *window = find_godot_window(scene);
 		UIViewController *godotVC = find_godot_vc(window.rootViewController);
 		if (!godotVC || !godotVC.view) {
 			return;
@@ -742,6 +753,7 @@ static GDExtensionVariantFromTypeConstructorFunc g_from_bool = nullptr;
 static GDExtensionVariantFromTypeConstructorFunc g_from_int = nullptr;
 static GDExtensionVariantFromTypeConstructorFunc g_from_float = nullptr;
 static GDExtensionVariantFromTypeConstructorFunc g_from_vec2 = nullptr;
+static GDExtensionVariantFromTypeConstructorFunc g_from_string = nullptr;
 
 static GDExtensionTypeFromVariantConstructorFunc g_to_bool = nullptr;
 static GDExtensionTypeFromVariantConstructorFunc g_to_int = nullptr;
@@ -801,6 +813,13 @@ static GDExtensionBool impl_is_mouse_connected(void) {
 	return connected ? 1 : 0;
 }
 
+static GDExtensionBool impl_is_window_fullscreen(void) {
+	os_unfair_lock_lock(&g_lock);
+	BOOL full = g_window_fullscreen;
+	os_unfair_lock_unlock(&g_lock);
+	return full ? 1 : 0;
+}
+
 static GodotVector2 impl_consume_delta(void) {
 	os_unfair_lock_lock(&g_lock);
 	GodotVector2 v = { g_delta_x, g_delta_y };
@@ -827,6 +846,51 @@ static double impl_consume_scroll_y(void) {
 
 static void impl_set_preferred_fps(GDExtensionInt fps) {
 	[[IPadOSMouseLockController shared] setPreferredFPS:(int)fps];
+}
+
+static void fill_diagnostics_string(OpaqueString *out_str) {
+	os_unfair_lock_lock(&g_lock);
+	BOOL osLock = g_os_pointer_locked;
+	BOOL req = g_pointer_lock_requested;
+	int mice = g_mouse_count;
+	BOOL full = g_window_fullscreen;
+	int sc = g_scene_state;
+	uint64_t polls = g_prefers_query_count;
+	uint64_t gcm = g_gcmouse_event_count;
+	uint64_t clks = g_user_click_reasserts;
+	os_unfair_lock_unlock(&g_lock);
+
+	const char *scLabel = (sc == 0) ? "FG" : ((sc == 1) ? "INACT" : ((sc == 2) ? "BG" : "NONE"));
+	char buf[224];
+	snprintf(
+			buf,
+			sizeof(buf),
+			"OS=%s Req=%s Mice=%d Full=%s Scene=%s Q=%llu Ev=%llu C=%llu",
+			osLock ? "YES" : "NO",
+			req ? "YES" : "NO",
+			mice,
+			full ? "YES" : "NO",
+			scLabel,
+			(unsigned long long)polls,
+			(unsigned long long)gcm,
+			(unsigned long long)clks);
+	g_string_new(out_str, buf);
+}
+
+static void call_get_lock_diagnostics(void *, GDExtensionClassInstancePtr, const GDExtensionConstVariantPtr *, GDExtensionInt, GDExtensionVariantPtr r_ret, GDExtensionCallError *r_err) {
+	OpaqueString s = {};
+	fill_diagnostics_string(&s);
+	g_from_string(r_ret, &s);
+	g_destroy_string(&s);
+	r_err->error = GDEXTENSION_CALL_OK;
+}
+
+static void ptrcall_get_lock_diagnostics(void *, GDExtensionClassInstancePtr, const GDExtensionConstTypePtr *, GDExtensionTypePtr r_ret) {
+	if (r_ret) {
+		g_destroy_string(r_ret);
+		memset(r_ret, 0, sizeof(OpaqueString));
+		fill_diagnostics_string(static_cast<OpaqueString *>(r_ret));
+	}
 }
 
 // --- Method trampolines (call + ptrcall) ---
@@ -879,6 +943,7 @@ DEFINE_VOID_ARG0(reassert_pointer_lock, impl_reassert_pointer_lock)
 DEFINE_RET0(is_pointer_locked, GDExtensionBool, g_from_bool, impl_is_pointer_locked)
 DEFINE_RET0(is_pointer_lock_requested, GDExtensionBool, g_from_bool, impl_is_pointer_lock_requested)
 DEFINE_RET0(is_mouse_connected, GDExtensionBool, g_from_bool, impl_is_mouse_connected)
+DEFINE_RET0(is_window_fullscreen, GDExtensionBool, g_from_bool, impl_is_window_fullscreen)
 DEFINE_RET0(consume_delta, GodotVector2, g_from_vec2, impl_consume_delta)
 DEFINE_RET0(get_button_mask, GDExtensionInt, g_from_int, impl_get_button_mask)
 DEFINE_RET0(consume_scroll_y, double, g_from_float, impl_consume_scroll_y)
@@ -994,6 +1059,8 @@ static void ext_initialize_level(void * /*p_userdata*/, GDExtensionInitializatio
 	register_method_ret0("is_pointer_locked", GDEXTENSION_VARIANT_TYPE_BOOL, call_is_pointer_locked, ptrcall_is_pointer_locked);
 	register_method_ret0("is_pointer_lock_requested", GDEXTENSION_VARIANT_TYPE_BOOL, call_is_pointer_lock_requested, ptrcall_is_pointer_lock_requested);
 	register_method_ret0("is_mouse_connected", GDEXTENSION_VARIANT_TYPE_BOOL, call_is_mouse_connected, ptrcall_is_mouse_connected);
+	register_method_ret0("is_window_fullscreen", GDEXTENSION_VARIANT_TYPE_BOOL, call_is_window_fullscreen, ptrcall_is_window_fullscreen);
+	register_method_ret0("get_lock_diagnostics", GDEXTENSION_VARIANT_TYPE_STRING, call_get_lock_diagnostics, ptrcall_get_lock_diagnostics);
 	register_method_ret0("consume_delta", GDEXTENSION_VARIANT_TYPE_VECTOR2, call_consume_delta, ptrcall_consume_delta);
 	register_method_ret0("get_button_mask", GDEXTENSION_VARIANT_TYPE_INT, call_get_button_mask, ptrcall_get_button_mask);
 	register_method_ret0("consume_scroll_y", GDEXTENSION_VARIANT_TYPE_FLOAT, call_consume_scroll_y, ptrcall_consume_scroll_y);
@@ -1046,6 +1113,7 @@ extern "C" __attribute__((visibility("default"))) GDExtensionBool gdextension_ip
 	g_from_int = g_get_from_variant(GDEXTENSION_VARIANT_TYPE_INT);
 	g_from_float = g_get_from_variant(GDEXTENSION_VARIANT_TYPE_FLOAT);
 	g_from_vec2 = g_get_from_variant(GDEXTENSION_VARIANT_TYPE_VECTOR2);
+	g_from_string = g_get_from_variant(GDEXTENSION_VARIANT_TYPE_STRING);
 
 	g_to_bool = g_get_to_variant(GDEXTENSION_VARIANT_TYPE_BOOL);
 	g_to_int = g_get_to_variant(GDEXTENSION_VARIANT_TYPE_INT);

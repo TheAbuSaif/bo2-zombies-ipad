@@ -166,10 +166,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			request_capture()
 			get_viewport().set_input_as_handled()
 			return
-		if _is_captured and GameSettings.has_ios_mouse_lock() and not GameSettings.is_pointer_locked():
+		if _is_captured and mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT and GameSettings.has_ios_mouse_lock() and not GameSettings.is_pointer_locked():
 			if _lock_reassert_cooldown <= 0.0:
 				GameSettings.reassert_pointer_lock()
-				_lock_reassert_cooldown = 0.25
+				_lock_reassert_cooldown = 0.65
 		if _is_captured and mb.pressed:
 			if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_LEFT:
 				_pending_desktop_scroll = 1
@@ -178,11 +178,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event is InputEventMouseMotion and _is_captured:
-		if GameSettings.has_ios_mouse_lock():
-			if not GameSettings.is_pointer_locked() and _lock_reassert_cooldown <= 0.0:
-				GameSettings.reassert_pointer_lock()
-				_lock_reassert_cooldown = 0.25
-		else:
+		if not GameSettings.has_ios_mouse_lock():
 			_look_delta += (event as InputEventMouseMotion).relative
 
 
@@ -204,10 +200,6 @@ func _process(delta: float) -> void:
 			pointer_lock_changed.emit(false)
 			pointer_lock_lost.emit()
 			return
-
-		if not GameSettings.is_pointer_locked() and _lock_reassert_cooldown <= 0.0:
-			GameSettings.reassert_pointer_lock()
-			_lock_reassert_cooldown = 0.50
 
 		_look_delta += GameSettings.consume_raw_mouse_delta()
 

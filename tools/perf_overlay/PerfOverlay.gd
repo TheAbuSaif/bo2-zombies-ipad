@@ -1,11 +1,12 @@
 class_name PerfOverlay
 extends CanvasLayer
-## Native-resolution 2D performance & unified memory telemetry overlay.
-## Tracks FPS, frame time vs. target budget, 3D vs 2D resolution, Metal draw calls,
-## and combined static RAM + VRAM against the iPad Pro M1 2.5 GB hard ceiling.
+## Native-resolution 2D performance, M1 soak-test, and iPadOS pointer-lock telemetry overlay.
+## Tracks FPS, 1% low FPS, frame time vs. target budget, 3D vs 2D resolution,
+## Metal draw calls (live & peak), unified RAM + VRAM (live & peak vs 2.5 GB ceiling),
+## soak-test elapsed timer, and live GCMouseLock / BackBoardServices diagnostics.
 
-const SAMPLE_COUNT: int = 120
-const UPDATE_INTERVAL_SEC: float = 0.1
+const SAMPLE_COUNT: int = 240
+const UPDATE_INTERVAL_SEC: float = 0.12
 const BYTES_PER_MB: float = 1048576.0
 
 @onready var _panel: PanelContainer = $Margin/Panel
@@ -16,6 +17,10 @@ var _sample_idx: int = 0
 var _sample_filled: int = 0
 var _update_accum: float = 0.0
 var _driver_name: String = "unknown"
+var _soak_elapsed_sec: float = 0.0
+var _peak_vram_mb: float = 0.0
+var _peak_total_mb: float = 0.0
+var _peak_draws: int = 0
 
 
 func _ready() -> void:
@@ -36,6 +41,7 @@ func _on_settings_changed() -> void:
 
 
 func _process(delta: float) -> void:
+	_soak_elapsed_sec += delta
 	_frame_times_ms[_sample_idx] = delta * 1000.0
 	_sample_idx = (_sample_idx + 1) % SAMPLE_COUNT
 	if _sample_filled < SAMPLE_COUNT:
@@ -56,12 +62,22 @@ func _refresh_text() -> void:
 
 	var sum_ms: float = 0.0
 	var peak_ms: float = 0.0
+	var sorted: Array[float] = []
+	sorted.resize(_sample_filled)
 	for i: int in _sample_filled:
 		var t: float = _frame_times_ms[i]
+		sorted[i] = t
 		sum_ms += t
 		if t > peak_ms:
 			peak_ms = t
 	var avg_ms: float = sum_ms / float(max(_sample_filled, 1))
+
+	var one_pct_low_fps: float = fps
+	if _sample_filled >= 10:
+		sorted.sort()
+		var idx_99: int = clampi(int(floor(float(_sample_filled - 1) * 0.99)), 0, _sample_filled - 1)
+		var p99_ms: float = maxf(sorted[idx_99], 0.1)
+		one_pct_low_fps = 1000.0 / p99_ms
 
 	var fps_color: String = "#4ade80"
 	if avg_ms > budget_ms * 1.15:
@@ -79,43 +95,56 @@ func _refresh_text() -> void:
 
 	var draw_calls: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 	var primitives: int = int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME))
+	if draw_calls > _peak_draws:
+		_peak_draws = draw_calls
 
 	var ram_mb: float = float(OS.get_static_memory_usage()) / BYTES_PER_MB
 	var vram_mb: float = Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / BYTES_PER_MB
 	var total_mb: float = ram_mb + vram_mb
+	if vram_mb > _peak_vram_mb:
+		_peak_vram_mb = vram_mb
+	if total_mb > _peak_total_mb:
+		_peak_total_mb = total_mb
+
 	var mem_color: String = "#4ade80"
 	if total_mb >= GameSettings.RAM_HARD_CEILING_MB * 0.80:
 		mem_color = "#f87171"
 	elif total_mb >= GameSettings.RAM_TARGET_MB:
 		mem_color = "#facc15"
 
+	var soak_mins: int = int(_soak_elapsed_sec) / 60
+	var soak_secs: int = int(_soak_elapsed_sec) % 60
 	var refresh_hz: float = DisplayServer.screen_get_refresh_rate()
+
 	var lines: PackedStringArray = PackedStringArray()
-	lines.append("[color=%s][b]FPS: %.0f / %d[/b][/color]  avg %.2f ms | peak %.2f ms (budget %.2f ms) | Screen: %.0f Hz" % [
-		fps_color, fps, GameSettings.max_fps, avg_ms, peak_ms, budget_ms, refresh_hz
+	lines.append("[color=%s][b]FPS: %.0f / %d[/b][/color] (1%% low: %.0f) | avg %.2f ms / pk %.2f ms | %.0f Hz | Soak %02d:%02d" % [
+		fps_color, fps, GameSettings.max_fps, one_pct_low_fps, avg_ms, peak_ms, refresh_hz, soak_mins, soak_secs
 	])
-	lines.append("3D: [b]%s %d%%[/b] (%dx%d)  |  2D HUD: Native (%dx%d)" % [
+	lines.append("3D: [b]%s %d%%[/b] (%dx%d)  |  2D HUD: Native (%dx%d)  |  %s/Mobile" % [
 		GameSettings.get_scaling_mode_label(),
 		int(round(scale_3d * 100.0)),
 		render_w,
 		render_h,
 		native_size.x,
 		native_size.y,
+		_driver_name,
 	])
-	var backend_line: String = "Backend: %s / Mobile  |  Draws: %d  |  Prims: %d" % [
-		_driver_name, draw_calls, primitives
-	]
+	var draw_line: String = "Draws: %d (pk %d)  |  Prims: %d" % [draw_calls, _peak_draws, primitives]
 	if GameSettings.has_ios_mouse_lock():
-		backend_line += "  |  Lock: OS=%s Req=%s Mouse=%s" % [
-			"YES" if GameSettings.is_pointer_locked() else "NO",
-			"YES" if GameSettings.is_pointer_lock_requested() else "NO",
-			"YES" if GameSettings.is_external_mouse_connected() else "NO",
-		]
+		var diag: String = GameSettings.get_lock_diagnostics()
+		if not diag.is_empty():
+			draw_line += "  |  " + diag
+		else:
+			draw_line += "  |  OS=%s Req=%s Mouse=%s" % [
+				"YES" if GameSettings.is_pointer_locked() else "NO",
+				"YES" if GameSettings.is_pointer_lock_requested() else "NO",
+				"YES" if GameSettings.is_external_mouse_connected() else "NO",
+			]
 	elif OS.get_name() == "iOS":
-		backend_line += "  |  GCMouseLock: OFF"
-	lines.append(backend_line)
-	lines.append("[color=%s]RAM: %.1f MB  |  VRAM: %.1f MB  |  Est: %.1f / %.0f MB[/color]" % [
-		mem_color, ram_mb, vram_mb, total_mb, GameSettings.RAM_HARD_CEILING_MB
+		draw_line += "  |  GCMouseLock: OFF"
+	lines.append(draw_line)
+	lines.append("[color=%s]RAM: %.1f MB  |  VRAM: %.1f MB (pk %.1f)  |  Est: %.1f / %.0f MB (pk %.1f)[/color]" % [
+		mem_color, ram_mb, vram_mb, _peak_vram_mb, total_mb, GameSettings.RAM_HARD_CEILING_MB, _peak_total_mb
 	])
 
 	_stats_label.text = "\n".join(lines)

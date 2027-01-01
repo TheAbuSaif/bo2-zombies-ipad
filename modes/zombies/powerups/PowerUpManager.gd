@@ -81,30 +81,35 @@ func on_zombie_killed(world_pos: Vector3, is_nuke_kill: bool = false) -> void:
 func collect_powerup(type: int) -> void:
 	var info: Dictionary = PowerUpData.get_info(type)
 	var duration: float = float(info["duration"])
-	AudioManager.play_2d(&"powerup_pickup", -3.0, 1.0)
+	AudioManager.play_2d(&"sfx_powerup_pickup", -3.0, 1.0)
 	powerup_collected.emit(type, String(info["name"]), info["color"] as Color)
 
 	match type:
 		PowerUpData.PowerUpType.MAX_AMMO:
+			AudioManager.play_announcer(&"max_ammo", -2.5)
 			if _player != null and _player.weapon_manager != null:
 				_player.weapon_manager.refill_all_ammo()
 
 		PowerUpData.PowerUpType.INSTA_KILL:
+			AudioManager.play_announcer(&"insta_kill", -2.5)
 			_active_timers[PowerUpData.PowerUpType.INSTA_KILL] = duration
 			_sync_buff_states()
 			active_timers_changed.emit(_active_timers)
 
 		PowerUpData.PowerUpType.DOUBLE_POINTS:
+			AudioManager.play_announcer(&"double_points", -2.5)
 			_active_timers[PowerUpData.PowerUpType.DOUBLE_POINTS] = duration
 			_sync_buff_states()
 			active_timers_changed.emit(_active_timers)
 
 		PowerUpData.PowerUpType.FIRE_SALE:
+			AudioManager.play_announcer(&"fire_sale", -2.5)
 			_active_timers[PowerUpData.PowerUpType.FIRE_SALE] = duration
 			_sync_buff_states()
 			active_timers_changed.emit(_active_timers)
 
 		PowerUpData.PowerUpType.CARPENTER:
+			AudioManager.play_announcer(&"carpenter", -2.5)
 			for node: Node in get_tree().get_nodes_in_group(&"barricade_windows"):
 				if node is BarricadeWindow:
 					(node as BarricadeWindow).rebuild_all_planks()
@@ -112,7 +117,9 @@ func collect_powerup(type: int) -> void:
 				_points_manager.add_points(200, &"carpenter")
 
 		PowerUpData.PowerUpType.NUKE:
-			AudioManager.play_2d(&"nuke_boom", -2.5, 1.0)
+			AudioManager.play_2d(&"sfx_nuke_boom", -1.5, 1.0)
+			AudioManager.play_announcer(&"nuke", -2.5)
+			EventBus.camera_shake_requested.emit(0.95, Vector3.ZERO, 0.0)
 			nuke_triggered.emit()
 			if _points_manager != null:
 				_points_manager.add_points(400, &"nuke")

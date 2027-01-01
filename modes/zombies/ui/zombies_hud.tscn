@@ -113,12 +113,12 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_left = 28.0
-offset_top = -246.0
-offset_right = 340.0
-offset_bottom = -200.0
+offset_top = -256.0
+offset_right = 380.0
+offset_bottom = -196.0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="PowerUpRow" type="HBoxContainer" parent="."]
 anchors_preset = 7

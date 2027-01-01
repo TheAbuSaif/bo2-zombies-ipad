@@ -1,6 +1,6 @@
 extends Node
-## Persists and applies runtime performance, display, FOV, and mouse settings,
-## and registers the default BO2 Keyboard & Mouse InputMap actions.
+## Persists and applies runtime performance, display, FOV, audio bus volumes,
+## and mouse settings, and registers default BO2 Keyboard & Mouse InputMap actions.
 ## Must never reference res://modes/.
 
 signal settings_changed()
@@ -32,6 +32,13 @@ var mouse_sensitivity: float = 0.0022
 var ads_sensitivity_multiplier: float = 0.65
 var ads_toggle: bool = false
 var show_perf_overlay: bool = true
+
+## Audio mixer volumes (linear 0.0..1.0) wired to default_bus_layout.tres buses.
+var master_volume: float = 1.0
+var sfx_volume: float = 0.90
+var music_volume: float = 0.80
+var ambience_volume: float = 0.78
+var ui_volume: float = 0.85
 
 var _ios_mouse_lock: Object = null
 
@@ -84,6 +91,18 @@ func is_external_mouse_connected() -> bool:
 	return true
 
 
+func is_window_fullscreen() -> bool:
+	if has_ios_mouse_lock() and _ios_mouse_lock.has_method(&"is_window_fullscreen"):
+		return bool(_ios_mouse_lock.call(&"is_window_fullscreen"))
+	return true
+
+
+func get_lock_diagnostics() -> String:
+	if has_ios_mouse_lock() and _ios_mouse_lock.has_method(&"get_lock_diagnostics"):
+		return String(_ios_mouse_lock.call(&"get_lock_diagnostics"))
+	return ""
+
+
 func consume_raw_mouse_delta() -> Vector2:
 	if has_ios_mouse_lock():
 		return _ios_mouse_lock.call(&"consume_delta")
@@ -100,6 +119,29 @@ func consume_raw_mouse_scroll_y() -> float:
 	if has_ios_mouse_lock():
 		return float(_ios_mouse_lock.call(&"consume_scroll_y"))
 	return 0.0
+
+
+func apply_audio_volumes() -> void:
+	master_volume = clampf(master_volume, 0.0, 1.0)
+	sfx_volume = clampf(sfx_volume, 0.0, 1.0)
+	music_volume = clampf(music_volume, 0.0, 1.0)
+	ambience_volume = clampf(ambience_volume, 0.0, 1.0)
+	ui_volume = clampf(ui_volume, 0.0, 1.0)
+	_apply_bus_volume(&"Master", master_volume)
+	_apply_bus_volume(&"SFX", sfx_volume)
+	_apply_bus_volume(&"Music", music_volume)
+	_apply_bus_volume(&"Ambience", ambience_volume)
+	_apply_bus_volume(&"UI", ui_volume)
+
+
+func _apply_bus_volume(bus_name: StringName, linear_val: float) -> void:
+	var idx: int = AudioServer.get_bus_index(bus_name)
+	if idx < 0:
+		return
+	var muted: bool = linear_val <= 0.005
+	AudioServer.set_bus_mute(idx, muted)
+	if not muted:
+		AudioServer.set_bus_volume_db(idx, linear_to_db(linear_val))
 
 
 func apply_all() -> void:
@@ -119,6 +161,7 @@ func apply_all() -> void:
 		vp.scaling_3d_scale = scaling_3d_scale
 		vp.fsr_sharpness = fsr_sharpness
 
+	apply_audio_volumes()
 	settings_changed.emit()
 
 
@@ -177,6 +220,11 @@ func save_settings() -> void:
 	cfg.set_value("input", "mouse_sensitivity", mouse_sensitivity)
 	cfg.set_value("input", "ads_sensitivity_multiplier", ads_sensitivity_multiplier)
 	cfg.set_value("input", "ads_toggle", ads_toggle)
+	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "music_volume", music_volume)
+	cfg.set_value("audio", "ambience_volume", ambience_volume)
+	cfg.set_value("audio", "ui_volume", ui_volume)
 	var err: Error = cfg.save(SETTINGS_PATH)
 	if err != OK:
 		push_warning("GameSettings: Failed to save %s (error %d)" % [SETTINGS_PATH, err])
@@ -199,6 +247,11 @@ func load_settings() -> void:
 	mouse_sensitivity = float(cfg.get_value("input", "mouse_sensitivity", mouse_sensitivity))
 	ads_sensitivity_multiplier = float(cfg.get_value("input", "ads_sensitivity_multiplier", ads_sensitivity_multiplier))
 	ads_toggle = bool(cfg.get_value("input", "ads_toggle", ads_toggle))
+	master_volume = float(cfg.get_value("audio", "master_volume", master_volume))
+	sfx_volume = float(cfg.get_value("audio", "sfx_volume", sfx_volume))
+	music_volume = float(cfg.get_value("audio", "music_volume", music_volume))
+	ambience_volume = float(cfg.get_value("audio", "ambience_volume", ambience_volume))
+	ui_volume = float(cfg.get_value("audio", "ui_volume", ui_volume))
 
 
 func _ensure_default_input_map() -> void:

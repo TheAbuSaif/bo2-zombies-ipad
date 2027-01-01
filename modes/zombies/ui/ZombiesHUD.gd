@@ -189,12 +189,30 @@ func _make_badge(text: String, accent: Color, min_width: float) -> PanelContaine
 	return panel
 
 
+const PERK_HUD_ICONS: Dictionary = {
+	&"juggernog": preload("res://assets/ui/perk_icon_juggernog.png"),
+	&"speed_cola": preload("res://assets/ui/perk_icon_speed_cola.png"),
+	&"double_tap_ii": preload("res://assets/ui/perk_icon_double_tap.png"),
+	&"quick_revive": preload("res://assets/ui/perk_icon_quick_revive.png"),
+}
+
+
 func update_perks(owned: Array[PerkData]) -> void:
 	_clear_container(_perk_row)
 	for perk: PerkData in owned:
 		if perk == null:
 			continue
-		_perk_row.add_child(_make_badge(perk.short_badge, perk.badge_color, 52.0))
+		var tex: Texture2D = PERK_HUD_ICONS.get(perk.perk_id, null) as Texture2D
+		if tex != null:
+			var icon := TextureRect.new()
+			icon.texture = tex
+			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			icon.custom_minimum_size = Vector2(54.0, 54.0)
+			icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_perk_row.add_child(icon)
+		else:
+			_perk_row.add_child(_make_badge(perk.short_badge, perk.badge_color, 52.0))
 
 
 func update_powerup_timers(timers: Dictionary) -> void:
@@ -237,6 +255,8 @@ func on_points_changed(total: int, delta: int) -> void:
 	_points_label.text = "%d" % total
 	if delta == 0:
 		return
+	if delta > 0:
+		AudioManager.play_ui(&"sfx_points_tick", -12.0, _popup_rng.randf_range(0.95, 1.06))
 	_spawn_popup(delta)
 
 

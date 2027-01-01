@@ -119,7 +119,8 @@ func interact(actor: Node) -> bool:
 	wm.take_active_weapon()
 	_state = PaPState.UPGRADING
 	_state_timer = UPGRADE_TIME_SEC
-	AudioManager.play_3d(&"pap_upgrade", global_position, -2.5, 1.0, 35.0)
+	AudioManager.play_2d(&"sfx_buy_chaching", -4.0, 1.0)
+	AudioManager.play_music_3d(&"pack_a_punch_jingle", global_position, -1.5, 36.0)
 	_refresh_visuals()
 	return true
 

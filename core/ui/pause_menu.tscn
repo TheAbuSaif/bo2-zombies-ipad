@@ -2,25 +2,25 @@
 
 [ext_resource type="Script" path="res://core/ui/PauseMenu.gd" id="1_pause"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_menu"]
-bg_color = Color(0.06, 0.07, 0.09, 0.94)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pause"]
+bg_color = Color(0.05, 0.05, 0.06, 0.94)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.52, 0.14, 0.85)
+border_color = Color(1, 0.52, 0.14, 0.9)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
 corner_radius_bottom_left = 8
-content_margin_left = 24.0
+content_margin_left = 26.0
 content_margin_top = 20.0
-content_margin_right = 24.0
+content_margin_right = 26.0
 content_margin_bottom = 20.0
 
 [node name="PauseMenu" type="CanvasLayer"]
-process_mode = 3
-layer = 50
+layer = 40
+visible = false
 script = ExtResource("1_pause")
 
 [node name="Backdrop" type="ColorRect" parent="."]
@@ -29,7 +29,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0, 0, 0, 0.55)
+color = Color(0, 0, 0, 0.62)
 
 [node name="Center" type="CenterContainer" parent="."]
 anchors_preset = 15
@@ -39,149 +39,164 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(460, 0)
+custom_minimum_size = Vector2(540, 620)
 layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_menu")
+theme_override_styles/panel = SubResource("StyleBoxFlat_pause")
 
-[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
+[node name="Scroll" type="ScrollContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 12
+horizontal_scroll_mode = 0
 
-[node name="Title" type="Label" parent="Center/Panel/VBox"]
+[node name="VBox" type="VBoxContainer" parent="Center/Panel/Scroll"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.62, 0.24, 1)
-theme_override_font_sizes/font_size = 26
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Center/Panel/Scroll/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.62, 0.22, 1)
+theme_override_font_sizes/font_size = 28
 text = "PAUSED — SETTINGS"
 horizontal_alignment = 1
 
-[node name="ButtonsRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+[node name="DisplayRow" type="HBoxContainer" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
-[node name="ResumeBtn" type="Button" parent="Center/Panel/VBox/ButtonsRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="FpsBtn" type="Button" parent="Center/Panel/Scroll/VBox/DisplayRow"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Resume"
+text = "FPS Cap: 120 Hz"
 
-[node name="RestartBtn" type="Button" parent="Center/Panel/VBox/ButtonsRow"]
-custom_minimum_size = Vector2(0, 38)
+[node name="ModeBtn" type="Button" parent="Center/Panel/Scroll/VBox/DisplayRow"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Restart Match"
+text = "Upscaler: FSR 1.0"
 
-[node name="FpsRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+[node name="ScaleBtn" type="Button" parent="Center/Panel/Scroll/VBox"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
+text = "3D Scale: Ultra Quality 77%"
 
-[node name="Label" type="Label" parent="Center/Panel/VBox/FpsRow"]
+[node name="PerfBtn" type="Button" parent="Center/Panel/Scroll/VBox"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-size_flags_horizontal = 3
-text = "Frame Rate Cap (ProMotion)"
+text = "Perf Overlay: ON"
 
-[node name="FpsBtn" type="Button" parent="Center/Panel/VBox/FpsRow"]
-custom_minimum_size = Vector2(140, 0)
+[node name="FovLabel" type="Label" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-text = "120 FPS"
+text = "Field of View: 90°"
 
-[node name="UpscalerRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+[node name="FovSlider" type="HSlider" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-
-[node name="Label" type="Label" parent="Center/Panel/VBox/UpscalerRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "3D Upscaler"
-
-[node name="UpscalerBtn" type="Button" parent="Center/Panel/VBox/UpscalerRow"]
-custom_minimum_size = Vector2(140, 0)
-layout_mode = 2
-text = "FSR 1.0"
-
-[node name="ScaleRow" type="HBoxContainer" parent="Center/Panel/VBox"]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="Center/Panel/VBox/ScaleRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "3D Render Scale"
-
-[node name="ScaleOpt" type="OptionButton" parent="Center/Panel/VBox/ScaleRow"]
-custom_minimum_size = Vector2(190, 0)
-layout_mode = 2
-
-[node name="FovRow" type="HBoxContainer" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Label" type="Label" parent="Center/Panel/VBox/FovRow"]
-custom_minimum_size = Vector2(110, 0)
-layout_mode = 2
-text = "FOV"
-
-[node name="FovSlider" type="HSlider" parent="Center/Panel/VBox/FovRow"]
-layout_mode = 2
-size_flags_horizontal = 3
 min_value = 65.0
 max_value = 105.0
-step = 1.0
 value = 90.0
 
-[node name="FovVal" type="Label" parent="Center/Panel/VBox/FovRow"]
-custom_minimum_size = Vector2(52, 0)
+[node name="SensLabel" type="Label" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-text = "90°"
-horizontal_alignment = 2
+text = "Mouse Sensitivity: 1.00x"
 
-[node name="SensRow" type="HBoxContainer" parent="Center/Panel/VBox"]
+[node name="SensSlider" type="HSlider" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Label" type="Label" parent="Center/Panel/VBox/SensRow"]
-custom_minimum_size = Vector2(110, 0)
-layout_mode = 2
-text = "Mouse Sens"
-
-[node name="SensSlider" type="HSlider" parent="Center/Panel/VBox/SensRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-min_value = 0.0006
-max_value = 0.006
-step = 0.0001
-value = 0.0022
-
-[node name="SensVal" type="Label" parent="Center/Panel/VBox/SensRow"]
-custom_minimum_size = Vector2(56, 0)
-layout_mode = 2
-text = "0.0022"
-horizontal_alignment = 2
-
-[node name="AdsSensRow" type="HBoxContainer" parent="Center/Panel/VBox"]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="Label" type="Label" parent="Center/Panel/VBox/AdsSensRow"]
-custom_minimum_size = Vector2(110, 0)
-layout_mode = 2
-text = "ADS Mult"
-
-[node name="AdsSensSlider" type="HSlider" parent="Center/Panel/VBox/AdsSensRow"]
-layout_mode = 2
-size_flags_horizontal = 3
 min_value = 0.25
-max_value = 1.0
+max_value = 3.0
 step = 0.05
-value = 0.65
+value = 1.0
 
-[node name="AdsSensVal" type="Label" parent="Center/Panel/VBox/AdsSensRow"]
-custom_minimum_size = Vector2(56, 0)
+[node name="AdsToggleBtn" type="Button" parent="Center/Panel/Scroll/VBox"]
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-text = "0.65x"
-horizontal_alignment = 2
+text = "ADS Mode: Hold"
 
-[node name="AdsToggleChk" type="CheckButton" parent="Center/Panel/VBox"]
+[node name="AudioSep" type="HSeparator" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-text = "ADS Toggle (off = Hold RMB)"
 
-[node name="PerfOverlayChk" type="CheckButton" parent="Center/Panel/VBox"]
+[node name="AudioHeader" type="Label" parent="Center/Panel/Scroll/VBox"]
 layout_mode = 2
-button_pressed = true
-text = "Show Performance Overlay"
+theme_override_colors/font_color = Color(1, 0.72, 0.34, 1)
+theme_override_font_sizes/font_size = 16
+text = "AUDIO MIXER"
+
+[node name="AudioGrid" type="GridContainer" parent="Center/Panel/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 6
+columns = 2
+
+[node name="MasterLabel" type="Label" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Master: 100%"
+
+[node name="MasterSlider" type="HSlider" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 100.0
+
+[node name="SfxLabel" type="Label" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "SFX: 90%"
+
+[node name="SfxSlider" type="HSlider" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 90.0
+
+[node name="MusicLabel" type="Label" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Music: 80%"
+
+[node name="MusicSlider" type="HSlider" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 80.0
+
+[node name="AmbLabel" type="Label" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "Ambience: 78%"
+
+[node name="AmbSlider" type="HSlider" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 78.0
+
+[node name="UiLabel" type="Label" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+custom_minimum_size = Vector2(130, 0)
+layout_mode = 2
+text = "UI: 85%"
+
+[node name="UiSlider" type="HSlider" parent="Center/Panel/Scroll/VBox/AudioGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+value = 85.0
+
+[node name="ActionSep" type="HSeparator" parent="Center/Panel/Scroll/VBox"]
+layout_mode = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="Center/Panel/Scroll/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="ResumeBtn" type="Button" parent="Center/Panel/Scroll/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Resume [Esc]"
+
+[node name="RestartBtn" type="Button" parent="Center/Panel/Scroll/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Restart"
+
+[node name="MainMenuBtn" type="Button" parent="Center/Panel/Scroll/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Main Menu"

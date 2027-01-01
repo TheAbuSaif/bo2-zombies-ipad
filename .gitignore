@@ -18,7 +18,12 @@ override.cfg
 .env
 .freesound_token.json
 
-# OS metadata
+# OS metadata & local VM helpers
 .DS_Store
 Thumbs.db
 desktop.ini
+__pycache__/
+*.pyc
+upload/
+.sudo_as_admin_successful
+

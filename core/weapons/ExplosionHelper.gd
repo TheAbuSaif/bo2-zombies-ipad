@@ -25,7 +25,16 @@ static func detonate(
 		var vfx_node: Node = pool_manager.acquire(&"explosion_vfx")
 		if vfx_node is ExplosionVFX:
 			(vfx_node as ExplosionVFX).play_at(origin, radius, fx_color, pool_manager)
-	AudioManager.play_3d(&"explosion", origin, -2.5, randf_range(0.88, 1.12), 45.0)
+	var wid_lower: String = String(weapon_id).to_lower()
+	if wid_lower.contains("ray_gun"):
+		AudioManager.play_3d(&"sfx_raygun_splash", origin, -2.5, randf_range(0.92, 1.08), 40.0)
+		EventBus.camera_shake_requested.emit(0.45, origin, 14.0)
+	elif wid_lower.contains("lava"):
+		AudioManager.play_3d(&"sfx_frag_explode", origin, -3.5, randf_range(0.82, 0.96), 42.0)
+		EventBus.camera_shake_requested.emit(0.62, origin, 16.0)
+	else:
+		AudioManager.play_3d(&"sfx_frag_explode", origin, -1.8, randf_range(0.88, 1.10), 48.0)
+		EventBus.camera_shake_requested.emit(0.85, origin, 22.0)
 
 	if world == null:
 		return result
