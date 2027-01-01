@@ -1,0 +1,128 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://core/weapons/KnifeViewmodel.gd" id="1_kvm"]
+
+[sub_resource type="StandardMaterial3D" id="mat_steel"]
+albedo_color = Color(0.68, 0.70, 0.73, 1)
+metallic = 0.92
+roughness = 0.26
+
+[sub_resource type="StandardMaterial3D" id="mat_edge"]
+albedo_color = Color(0.86, 0.88, 0.92, 1)
+metallic = 0.96
+roughness = 0.14
+
+[sub_resource type="StandardMaterial3D" id="mat_fuller"]
+albedo_color = Color(0.20, 0.21, 0.24, 1)
+metallic = 0.84
+roughness = 0.42
+
+[sub_resource type="StandardMaterial3D" id="mat_grip"]
+albedo_color = Color(0.11, 0.10, 0.09, 1)
+roughness = 0.86
+
+[sub_resource type="StandardMaterial3D" id="mat_glove"]
+albedo_color = Color(0.11, 0.11, 0.12, 1)
+roughness = 0.72
+
+[sub_resource type="StandardMaterial3D" id="mat_skin"]
+albedo_color = Color(0.58, 0.43, 0.34, 1)
+roughness = 0.68
+
+[sub_resource type="StandardMaterial3D" id="mat_sleeve"]
+albedo_color = Color(0.18, 0.20, 0.15, 1)
+roughness = 0.90
+
+[sub_resource type="BoxMesh" id="mesh_blade"]
+size = Vector3(0.008, 0.036, 0.21)
+
+[sub_resource type="PrismMesh" id="mesh_tip"]
+left_to_right = 0.5
+size = Vector3(0.036, 0.075, 0.008)
+
+[sub_resource type="BoxMesh" id="mesh_edge"]
+size = Vector3(0.003, 0.009, 0.20)
+
+[sub_resource type="BoxMesh" id="mesh_guard"]
+size = Vector3(0.018, 0.068, 0.014)
+
+[sub_resource type="CylinderMesh" id="mesh_handle"]
+top_radius = 0.016
+bottom_radius = 0.018
+height = 0.125
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="mesh_palm"]
+size = Vector3(0.052, 0.060, 0.068)
+
+[sub_resource type="CylinderMesh" id="mesh_forearm"]
+top_radius = 0.036
+bottom_radius = 0.048
+height = 0.28
+radial_segments = 10
+
+[node name="CombatKnifeViewmodel" type="Node3D"]
+visible = false
+script = ExtResource("1_kvm")
+
+[node name="BuiltinKnife" type="Node3D" parent="."]
+
+[node name="BladeBody" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -0.175)
+cast_shadow = 0
+mesh = SubResource("mesh_blade")
+surface_material_override/0 = SubResource("mat_steel")
+
+[node name="BladeTip" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(6.12323e-17, 0, 1, 1, 6.12323e-17, -6.12323e-17, -6.12323e-17, 1, 3.7494e-33, 0, 0.01, -0.318)
+cast_shadow = 0
+mesh = SubResource("mesh_tip")
+surface_material_override/0 = SubResource("mat_steel")
+
+[node name="BladeEdge" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.009, -0.175)
+cast_shadow = 0
+mesh = SubResource("mesh_edge")
+surface_material_override/0 = SubResource("mat_edge")
+
+[node name="BladeFuller" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.018, -0.165)
+cast_shadow = 0
+mesh = SubResource("mesh_edge")
+surface_material_override/0 = SubResource("mat_fuller")
+
+[node name="Crossguard" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.008, -0.068)
+cast_shadow = 0
+mesh = SubResource("mesh_guard")
+surface_material_override/0 = SubResource("mat_fuller")
+
+[node name="Handle" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.008, 0.0)
+cast_shadow = 0
+mesh = SubResource("mesh_handle")
+surface_material_override/0 = SubResource("mat_grip")
+
+[node name="Pommel" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 0.35, 0, 0, 0, 0.35, 0, 0.008, 0.068)
+cast_shadow = 0
+mesh = SubResource("mesh_guard")
+surface_material_override/0 = SubResource("mat_steel")
+
+[node name="KnifeHandPalm" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.014, 0.004, 0.006)
+cast_shadow = 0
+mesh = SubResource("mesh_palm")
+surface_material_override/0 = SubResource("mat_glove")
+
+[node name="KnifeHandWrist" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(0.96, 0.14, -0.24, 0.08, 0.56, 0.82, 0.27, -0.82, 0.51, 0.036, -0.022, 0.072)
+cast_shadow = 0
+mesh = SubResource("mesh_palm")
+surface_material_override/0 = SubResource("mat_skin")
+
+[node name="KnifeArmSleeve" type="MeshInstance3D" parent="BuiltinKnife"]
+transform = Transform3D(0.96, 0.14, -0.24, 0.08, 0.56, 0.82, 0.27, -0.82, 0.51, 0.082, -0.086, 0.186)
+cast_shadow = 0
+mesh = SubResource("mesh_forearm")
+surface_material_override/0 = SubResource("mat_sleeve")

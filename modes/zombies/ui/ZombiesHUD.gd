@@ -1,12 +1,16 @@
 class_name ZombiesHUD
 extends CanvasLayer
-## Native-Retina Zombies HUD: BO2 chalk/blood round counter, points + pooled popups,
-## remaining zombie count, and Game Over modal with instant Restart button.
+## Native-Retina Zombies HUD: BO2 chalk/tally round counter with Round 1 flying intro
+## animation + location typewriter, points + pooled popups, perks/power-ups, and Game Over modal.
 
 signal restart_requested()
 
 const POPUP_POOL_SIZE: int = 10
 const POPUP_LIFETIME_SEC: float = 0.85
+const INTRO_DURATION_SEC: float = 4.80
+const LOC_TEXT_1: String = "Green Run — Town"
+const LOC_TEXT_2: String = "Hanford Site, Washington"
+const LOC_TEXT_3: String = "October 13, 2025"
 
 @onready var _round_label: Label = $RoundMargin/RoundLabel
 @onready var _zombies_left_label: Label = $RoundMargin/ZombiesLeftLabel
@@ -22,12 +26,23 @@ const POPUP_LIFETIME_SEC: float = 0.85
 @onready var _restart_btn: Button = $GameOverPanel/VBox/RestartBtn
 @onready var _banner_label: Label = $BannerLabel
 
+@onready var _intro_title: Label = $IntroOverlay/RoundIntroTitle
+@onready var _intro_fly: Label = $IntroOverlay/RoundFlyLabel
+@onready var _loc_box: VBoxContainer = $IntroOverlay/LocationIntroVBox
+@onready var _loc_line1: Label = $IntroOverlay/LocationIntroVBox/LocLine1
+@onready var _loc_line2: Label = $IntroOverlay/LocationIntroVBox/LocLine2
+@onready var _loc_line3: Label = $IntroOverlay/LocationIntroVBox/LocLine3
+
 var _popups: Array[Dictionary] = []
 var _round_pulse: float = 0.0
 var _banner_timer: float = 0.0
 var _banner_duration: float = 2.6
 var _nuke_flash_alpha: float = 0.0
 var _popup_rng := RandomNumberGenerator.new()
+
+var _intro_active: bool = false
+var _intro_elapsed: float = 0.0
+var _intro_landed: bool = false
 
 
 func _ready() -> void:
@@ -36,8 +51,34 @@ func _ready() -> void:
 	_banner_label.visible = false
 	_revive_panel.visible = false
 	_nuke_flash.modulate.a = 0.0
+	_hide_intro_nodes()
 	_restart_btn.pressed.connect(func() -> void: restart_requested.emit())
 	_allocate_popup_pool()
+
+
+func _hide_intro_nodes() -> void:
+	if _intro_title != null:
+		_intro_title.visible = false
+	if _intro_fly != null:
+		_intro_fly.visible = false
+	if _loc_box != null:
+		_loc_box.visible = false
+
+
+func _format_round_display(round_num: int) -> String:
+	match round_num:
+		1:
+			return "I"
+		2:
+			return "II"
+		3:
+			return "III"
+		4:
+			return "IIII"
+		5:
+			return "V"
+		_:
+			return "%d" % round_num
 
 
 func _allocate_popup_pool() -> void:
@@ -66,15 +107,48 @@ func reset_ui() -> void:
 	_revive_bar.value = 0.0
 	_nuke_flash_alpha = 0.0
 	_nuke_flash.modulate.a = 0.0
+	_intro_active = false
+	_intro_elapsed = 0.0
+	_intro_landed = false
+	_hide_intro_nodes()
 	_clear_container(_perk_row)
 	_clear_container(_powerup_row)
-	_round_label.text = "1"
+	_round_label.text = _format_round_display(1)
+	_round_label.visible = true
+	_round_label.scale = Vector2.ONE
+	_round_label.modulate = Color(1.0, 1.0, 1.0, 1.0)
 	_zombies_left_label.text = ""
 	_points_label.text = "500"
 	_round_pulse = 0.0
 	for p: Dictionary in _popups:
 		p["timer"] = 0.0
 		(p["label"] as Label).visible = false
+
+
+func play_round_one_intro() -> void:
+	_intro_active = true
+	_intro_elapsed = 0.0
+	_intro_landed = false
+	_round_label.text = _format_round_display(1)
+	_round_label.visible = false
+	if _intro_title != null:
+		_intro_title.visible = true
+		_intro_title.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		_intro_title.scale = Vector2(1.12, 1.12)
+	if _intro_fly != null:
+		_intro_fly.text = _format_round_display(1)
+		_intro_fly.visible = false
+		_intro_fly.modulate = Color(1.0, 1.0, 1.0, 1.0)
+		_intro_fly.scale = Vector2(1.35, 1.35)
+	if _loc_box != null:
+		_loc_box.visible = true
+		_loc_box.modulate = Color(1.0, 1.0, 1.0, 1.0)
+	if _loc_line1 != null:
+		_loc_line1.text = ""
+	if _loc_line2 != null:
+		_loc_line2.text = ""
+	if _loc_line3 != null:
+		_loc_line3.text = ""
 
 
 func _clear_container(container: Node) -> void:
@@ -150,7 +224,8 @@ func trigger_nuke_flash() -> void:
 
 
 func set_round(round_num: int) -> void:
-	_round_label.text = "%d" % round_num
+	_round_label.visible = true
+	_round_label.text = _format_round_display(round_num)
 	_round_pulse = 1.0
 
 
@@ -167,6 +242,8 @@ func on_points_changed(total: int, delta: int) -> void:
 
 func show_game_over(rounds_survived: int, kills: int, headshots: int) -> void:
 	_revive_panel.visible = false
+	_intro_active = false
+	_hide_intro_nodes()
 	_stats_label.text = "Survived %d %s\nKills: %d   |   Headshots: %d" % [
 		rounds_survived,
 		"Round" if rounds_survived == 1 else "Rounds",
@@ -207,7 +284,80 @@ func show_banner(text: String, color: Color = Color(1.0, 0.85, 0.35, 1.0), durat
 	_banner_timer = _banner_duration
 
 
+func _update_intro(delta: float) -> void:
+	_intro_elapsed += delta
+	var t: float = _intro_elapsed
+	var vp_size: Vector2 = get_viewport().get_visible_rect().size
+
+	# 1. Center "ROUND" title fade in (0.00..0.65s), hold, fade out (1.10..1.55s)
+	if _intro_title != null:
+		if t < 0.65:
+			var u: float = clampf(t / 0.65, 0.0, 1.0)
+			_intro_title.visible = true
+			_intro_title.modulate.a = u
+			var sc: float = lerpf(1.12, 1.0, 1.0 - pow(1.0 - u, 3.0))
+			_intro_title.scale = Vector2(sc, sc)
+		elif t < 1.10:
+			_intro_title.visible = true
+			_intro_title.modulate.a = 1.0
+			_intro_title.scale = Vector2.ONE
+		elif t < 1.55:
+			var u2: float = clampf((t - 1.10) / 0.45, 0.0, 1.0)
+			_intro_title.modulate.a = 1.0 - u2
+		else:
+			_intro_title.visible = false
+
+	# 2. Lower-left location typewriter (0.35..2.20s), hold, fade out (3.90..4.70s)
+	if _loc_box != null:
+		var chars1: int = int(clampf((t - 0.35) / 0.65, 0.0, 1.0) * LOC_TEXT_1.length())
+		var chars2: int = int(clampf((t - 1.00) / 0.60, 0.0, 1.0) * LOC_TEXT_2.length())
+		var chars3: int = int(clampf((t - 1.60) / 0.55, 0.0, 1.0) * LOC_TEXT_3.length())
+		if _loc_line1 != null:
+			_loc_line1.text = LOC_TEXT_1.substr(0, chars1)
+		if _loc_line2 != null:
+			_loc_line2.text = LOC_TEXT_2.substr(0, chars2)
+		if _loc_line3 != null:
+			_loc_line3.text = LOC_TEXT_3.substr(0, chars3)
+		if t >= 3.90:
+			_loc_box.modulate.a = clampf(1.0 - (t - 3.90) / 0.80, 0.0, 1.0)
+		else:
+			_loc_box.modulate.a = 1.0
+
+	# 3. Center "I" flash (1.10..1.55s) then smooth cubic fly to bottom-left RoundLabel (1.55..2.55s)
+	if _intro_fly != null:
+		var start_pos: Vector2 = vp_size * 0.5 - _intro_fly.pivot_offset + Vector2(0.0, 16.0)
+		var end_pos: Vector2 = _round_label.global_position + Vector2(-58.0, -34.0)
+		if t >= 1.10 and t < 1.55:
+			var f: float = clampf((t - 1.10) / 0.45, 0.0, 1.0)
+			_intro_fly.visible = true
+			_intro_fly.global_position = start_pos
+			var fs: float = lerpf(1.35, 1.05, 1.0 - pow(1.0 - f, 3.0))
+			_intro_fly.scale = Vector2(fs, fs)
+			_intro_fly.modulate = Color(1.0, 1.0, 1.0, f)
+		elif t >= 1.55 and t < 2.55:
+			var p: float = clampf((t - 1.55) / 1.0, 0.0, 1.0)
+			var ease_p: float = p * p * (3.0 - 2.0 * p)
+			_intro_fly.visible = true
+			_intro_fly.global_position = start_pos.lerp(end_pos, ease_p)
+			var fs2: float = lerpf(1.05, 0.58, ease_p)
+			_intro_fly.scale = Vector2(fs2, fs2)
+			_intro_fly.modulate = Color(1.0, 1.0, 1.0, 1.0).lerp(Color(0.95, 0.12, 0.08, 1.0), ease_p)
+		elif t >= 2.55 and not _intro_landed:
+			_intro_landed = true
+			_intro_fly.visible = false
+			_round_label.visible = true
+			_round_pulse = 0.85
+
+	if t >= INTRO_DURATION_SEC:
+		_intro_active = false
+		_hide_intro_nodes()
+		_round_label.visible = true
+
+
 func _process(delta: float) -> void:
+	if _intro_active:
+		_update_intro(delta)
+
 	if _nuke_flash_alpha > 0.0:
 		_nuke_flash_alpha = maxf(_nuke_flash_alpha - delta * 1.15, 0.0)
 		_nuke_flash.modulate.a = _nuke_flash_alpha
@@ -220,10 +370,11 @@ func _process(delta: float) -> void:
 			_banner_label.modulate.a = clampf(_banner_timer / minf(_banner_duration * 0.4, 0.8), 0.0, 1.0)
 
 	if _round_pulse > 0.0:
-		_round_pulse = maxf(_round_pulse - delta * 1.8, 0.0)
-		var s: float = 1.0 + sin(_round_pulse * PI) * 0.28
+		_round_pulse = maxf(_round_pulse - delta * 1.6, 0.0)
+		var s: float = 1.0 + sin(_round_pulse * PI) * 0.30
 		_round_label.scale = Vector2(s, s)
-		_round_label.modulate = Color(1.0, 0.92, 0.88, 1.0).lerp(Color(0.95, 0.14, 0.10, 1.0), 1.0 - _round_pulse)
+		# Classic BO2 white flash -> glowing crimson settle
+		_round_label.modulate = Color(1.0, 0.96, 0.92, 1.0).lerp(Color(0.95, 0.14, 0.10, 1.0), 1.0 - _round_pulse)
 
 	for p: Dictionary in _popups:
 		var t: float = float(p["timer"])

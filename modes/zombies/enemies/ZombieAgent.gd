@@ -20,7 +20,10 @@ const CRAWL_COLLIDER_HEIGHT: float = 0.80
 @onready var _head_hitbox: HitboxComponent = $VisualRig/HeadAnchor/HeadHitbox
 @onready var _torso_hitbox: HitboxComponent = $VisualRig/TorsoAnchor/TorsoHitbox
 @onready var _limb_hitbox: HitboxComponent = $VisualRig/LimbAnchor/LimbHitbox
-@onready var _fire_aura: MeshInstance3D = $VisualRig/TorsoAnchor/FireAura
+@onready var _fire_aura: Node3D = $VisualRig/TorsoAnchor/FireAura
+var _fire_flames: GPUParticles3D = null
+var _fire_smoke: GPUParticles3D = null
+var _fire_light: OmniLight3D = null
 
 var pool_manager: PoolManager = null
 var assigned_barricade: BarricadeWindow = null
@@ -42,10 +45,13 @@ var _fire_pulse_phase: float = 0.0
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"zombies")
+	if _fire_aura != null:
+		_fire_flames = _fire_aura.get_node_or_null("BodyFlames") as GPUParticles3D
+		_fire_smoke = _fire_aura.get_node_or_null("BodySmoke") as GPUParticles3D
+		_fire_light = _fire_aura.get_node_or_null("FireLight") as OmniLight3D
 	if rig_adapter != null:
 		rig_adapter.setup(visual_rig, _head_hitbox, _torso_hitbox, _limb_hitbox)
-	if _fire_aura != null:
-		_fire_aura.visible = false
+	_set_fire_aura_active(false)
 	if health_component != null:
 		health_component.damaged.connect(_on_damaged)
 		health_component.died.connect(_on_died)
@@ -56,6 +62,21 @@ func _ready() -> void:
 	state_machine.register_state(&"chase", _ChaseState.new(), self)
 	state_machine.register_state(&"attack", _AttackState.new(), self)
 	state_machine.register_state(&"dead", _DeadState.new(), self)
+
+
+func _set_fire_aura_active(active: bool) -> void:
+	if _fire_aura != null:
+		_fire_aura.visible = active
+	if _fire_flames != null:
+		_fire_flames.emitting = active
+		if active:
+			_fire_flames.restart()
+	if _fire_smoke != null:
+		_fire_smoke.emitting = active
+		if active:
+			_fire_smoke.restart()
+	if _fire_light != null:
+		_fire_light.visible = active
 
 
 func spawn_zombie(
@@ -80,8 +101,7 @@ func spawn_zombie(
 	_vault_progress = 0.0
 	_is_vaulting = false
 	_restore_standing_collider()
-	if _fire_aura != null:
-		_fire_aura.visible = false
+	_set_fire_aura_active(false)
 	_set_hitboxes_enabled(true)
 	if nav_agent != null:
 		nav_agent.navigation_layers = nav_layers_mask
@@ -118,8 +138,7 @@ func on_pool_release() -> void:
 	is_ignited = false
 	_last_damage_event = null
 	_restore_standing_collider()
-	if _fire_aura != null:
-		_fire_aura.visible = false
+	_set_fire_aura_active(false)
 	if health_component != null:
 		health_component.damage_taken_multiplier = 1.0
 	_set_hitboxes_enabled(false)
@@ -145,8 +164,7 @@ func ignite_from_lava() -> void:
 		return
 	is_ignited = true
 	_fire_pulse_phase = randf() * TAU
-	if _fire_aura != null:
-		_fire_aura.visible = true
+	_set_fire_aura_active(true)
 	AudioManager.play_3d(&"lava_sizzle", global_position, -9.0, randf_range(0.9, 1.15), 18.0)
 
 
@@ -191,10 +209,9 @@ func _physics_process(delta: float) -> void:
 		_attack_cooldown = maxf(_attack_cooldown - delta, 0.0)
 	if _hit_flash_timer > 0.0:
 		_hit_flash_timer = maxf(_hit_flash_timer - delta, 0.0)
-	if is_ignited and _fire_aura != null:
+	if is_ignited and _fire_light != null:
 		_fire_pulse_phase += delta * 14.0
-		var s: float = 0.92 + sin(_fire_pulse_phase) * 0.14
-		_fire_aura.scale = Vector3(s, 1.0 + cos(_fire_pulse_phase * 1.3) * 0.15, s)
+		_fire_light.light_energy = 1.65 + sin(_fire_pulse_phase) * 0.45 + cos(_fire_pulse_phase * 2.3) * 0.25
 	state_machine.physics_step(delta)
 
 
@@ -484,8 +501,7 @@ class _DeadState extends AIState:
 					24.0
 				)
 			z.is_ignited = false
-		if z._fire_aura != null:
-			z._fire_aura.visible = false
+		z._set_fire_aura_active(false)
 		z._death_timer = z.death_duration_sec
 		z._set_hitboxes_enabled(false)
 		if z.body_collider != null:
@@ -493,7 +509,8 @@ class _DeadState extends AIState:
 		if z.nav_controller != null:
 			z.nav_controller.unregister_agent(z)
 		if z.rig_adapter != null:
-			z.rig_adapter.play_state(&"death")
+			var is_hs: bool = z._last_damage_event != null and z._last_damage_event.is_headshot
+			z.rig_adapter.play_death(z.is_crawler, is_hs)
 		AudioManager.play_3d(&"zombie_death", z.global_position, -5.0, randf_range(0.85, 1.15))
 
 	func physics_update(delta: float) -> void:

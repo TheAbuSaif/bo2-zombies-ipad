@@ -229,7 +229,10 @@ func _on_lava_entity_entered(entity: Node, _hazard_type: StringName) -> void:
 func _on_round_started(round_num: int) -> void:
 	_points_manager.on_round_started(round_num)
 	_powerup_manager.on_round_started(round_num)
-	_zombies_hud.set_round(round_num)
+	if round_num == 1:
+		_zombies_hud.play_round_one_intro()
+	else:
+		_zombies_hud.set_round(round_num)
 	if round_num > 1:
 		_player.weapon_manager.add_frags(2)
 

@@ -25,6 +25,17 @@ const CLIP_NAMES: Array[StringName] = [
 	&"barricade_tear",
 	&"death",
 ]
+const STANDING_DEATH_CANDIDATES: Array[StringName] = [
+	&"death",
+	&"death_2",
+	&"death_3",
+	&"death_4",
+	&"death_headshot",
+]
+const CRAWLER_DEATH_CANDIDATES: Array[StringName] = [
+	&"crawl_death",
+	&"crawl_death_2",
+]
 const LOOPING_CLIPS: Array[StringName] = [
 	&"walk",
 	&"shamble",
@@ -48,8 +59,13 @@ var _base_rig_pos: Vector3 = Vector3.ZERO
 var _anim_tree: AnimationTree = null
 var _state_playback: AnimationNodeStateMachinePlayback = null
 var _available_clips: Dictionary = {}
+var _standing_death_clips: Array[StringName] = []
+var _crawler_death_clips: Array[StringName] = []
 var _current_state: StringName = &"walk"
 var _anim_phase: float = 0.0
+var _crawler_slump_active: bool = false
+var _crawler_slump_t: float = 0.0
+var _crawler_slump_roll: float = 0.0
 
 # Placeholder rig fallback references.
 var _head_anchor: Node3D = null
@@ -121,9 +137,19 @@ static func _ensure_cache_loaded() -> void:
 	_cache_checked = true
 	_cached_variants.clear()
 
-	# Load the 7 shared raw animation clips once.
+	# Load the 7 shared raw animation clips plus any optional death/crawler-death variety clips once.
+	var all_clip_names: Array[StringName] = []
+	for c: StringName in CLIP_NAMES:
+		all_clip_names.append(c)
+	for c: StringName in STANDING_DEATH_CANDIDATES:
+		if not all_clip_names.has(c):
+			all_clip_names.append(c)
+	for c: StringName in CRAWLER_DEATH_CANDIDATES:
+		if not all_clip_names.has(c):
+			all_clip_names.append(c)
+
 	var raw_clips: Dictionary = {}
-	for clip_name: StringName in CLIP_NAMES:
+	for clip_name: StringName in all_clip_names:
 		for ext: String in CLIP_EXTENSIONS:
 			var clip_path: String = MIXAMO_DIR + String(clip_name) + ext
 			if not ResourceLoader.exists(clip_path):
@@ -368,12 +394,39 @@ func _bind_mixamo_rig(
 
 		var sm := AnimationNodeStateMachine.new()
 		_available_clips.clear()
+		_standing_death_clips.clear()
+		_crawler_death_clips.clear()
+		var death_state_names: Array[StringName] = []
+
 		for clip_name: StringName in CLIP_NAMES:
 			var target_clip: StringName = clip_name if anim_lib.has_animation(clip_name) else fallback_clip
 			var anim_node := AnimationNodeAnimation.new()
 			anim_node.animation = StringName("mixamo/" + String(target_clip))
 			sm.add_node(clip_name, anim_node)
 			_available_clips[clip_name] = true
+			if clip_name == &"death":
+				death_state_names.append(clip_name)
+				_standing_death_clips.append(clip_name)
+
+		for d_clip: StringName in STANDING_DEATH_CANDIDATES:
+			if d_clip == &"death" or not anim_lib.has_animation(d_clip):
+				continue
+			var d_node := AnimationNodeAnimation.new()
+			d_node.animation = StringName("mixamo/" + String(d_clip))
+			sm.add_node(d_clip, d_node)
+			_available_clips[d_clip] = true
+			_standing_death_clips.append(d_clip)
+			death_state_names.append(d_clip)
+
+		for c_clip: StringName in CRAWLER_DEATH_CANDIDATES:
+			if not anim_lib.has_animation(c_clip):
+				continue
+			var c_node := AnimationNodeAnimation.new()
+			c_node.animation = StringName("mixamo/" + String(c_clip))
+			sm.add_node(c_clip, c_node)
+			_available_clips[c_clip] = true
+			_crawler_death_clips.append(c_clip)
+			death_state_names.append(c_clip)
 
 		# Connect transitions from Start and between states so travel() is always valid.
 		var start_tr := AnimationNodeStateMachineTransition.new()
@@ -388,6 +441,12 @@ func _bind_mixamo_rig(
 				var tr := AnimationNodeStateMachineTransition.new()
 				tr.xfade_time = 0.08 if (to_clip == &"swipe" or to_clip == &"death") else 0.14
 				sm.add_transition(from_clip, to_clip, tr)
+			for extra_death: StringName in death_state_names:
+				if extra_death == &"death":
+					continue
+				var dtr := AnimationNodeStateMachineTransition.new()
+				dtr.xfade_time = 0.08
+				sm.add_transition(from_clip, extra_death, dtr)
 
 		var bt := AnimationNodeBlendTree.new()
 		bt.add_node(&"StateMachine", sm)
@@ -454,17 +513,51 @@ func _find_bone_by_suffix(skeleton: Skeleton3D, candidates: Array[String]) -> in
 
 
 func _get_time_scale_for_state(state_name: StringName) -> float:
-	match state_name:
-		&"swipe":
-			return 2.2
-		&"death":
-			return 2.0
-		&"barricade_tear":
-			return 1.35
-		&"run":
-			return 1.15
-		_:
-			return 1.0
+	if state_name == &"swipe":
+		return 2.2
+	if state_name == &"barricade_tear":
+		return 1.35
+	if state_name == &"run":
+		return 1.15
+	if String(state_name).begins_with("death"):
+		return randf_range(1.75, 2.25)
+	if String(state_name).begins_with("crawl_death"):
+		return randf_range(1.25, 1.55)
+	return 1.0
+
+
+func play_death(is_crawler: bool, is_headshot: bool = false) -> void:
+	if not has_mixamo_rig or _anim_tree == null or _state_playback == null:
+		_current_state = &"dead"
+		return
+
+	if is_crawler:
+		if not _crawler_death_clips.is_empty():
+			var c_clip: StringName = _crawler_death_clips[randi() % _crawler_death_clips.size()]
+			_current_state = c_clip
+			_crawler_slump_active = false
+			_anim_tree.set("parameters/TimeScale/scale", _get_time_scale_for_state(c_clip))
+			_state_playback.start(c_clip, true)
+		else:
+			# Never snap a prone crawler up into a standing death clip!
+			# Smoothly decelerate crawl and slump flat on the ground.
+			_current_state = &"dead"
+			_crawler_slump_active = true
+			_crawler_slump_t = 0.0
+			_crawler_slump_roll = deg_to_rad(randf_range(-16.0, 16.0))
+			_anim_tree.set("parameters/TimeScale/scale", 0.55)
+		return
+
+	var target_clip: StringName = &"death"
+	if is_headshot and _available_clips.has(&"death_headshot"):
+		target_clip = &"death_headshot"
+	elif not _standing_death_clips.is_empty():
+		target_clip = _standing_death_clips[randi() % _standing_death_clips.size()]
+
+	_crawler_slump_active = false
+	_current_state = target_clip
+	_anim_tree.set("parameters/TimeScale/scale", _get_time_scale_for_state(target_clip))
+	_state_playback.start(target_clip, true)
 
 
 func play_state(state_name: StringName) -> void:
@@ -480,6 +573,9 @@ func play_state(state_name: StringName) -> void:
 func reset_pose() -> void:
 	_anim_phase = randf() * TAU
 	_current_state = &"walk"
+	_crawler_slump_active = false
+	_crawler_slump_t = 0.0
+	_crawler_slump_roll = 0.0
 	if _visual_rig != null:
 		_visual_rig.position = _base_rig_pos
 		_visual_rig.rotation = Vector3.ZERO
@@ -509,6 +605,15 @@ func apply_hit_flinch() -> void:
 
 
 func update_pose(delta: float, move_speed: float) -> void:
+	if _crawler_slump_active:
+		_crawler_slump_t = minf(_crawler_slump_t + delta / 0.28, 1.0)
+		var ease_t: float = 1.0 - pow(1.0 - _crawler_slump_t, 2.0)
+		if _anim_tree != null:
+			_anim_tree.set("parameters/TimeScale/scale", lerpf(0.55, 0.0, ease_t))
+		if _visual_rig != null:
+			_visual_rig.position.y = lerpf(_base_rig_pos.y, _base_rig_pos.y - 0.08, ease_t)
+			_visual_rig.rotation.z = lerpf(0.0, _crawler_slump_roll, ease_t)
+		return
 	if has_mixamo_rig or _visual_rig == null:
 		return
 

@@ -38,6 +38,7 @@ static float g_delta_y = 0.0f;
 static float g_scroll_y = 0.0f;
 static int64_t g_button_mask = 0;
 static BOOL g_pointer_lock_requested = NO;
+static BOOL g_force_unlock_pulse = NO;
 static BOOL g_os_pointer_locked = NO;
 static BOOL g_mouse_connected = NO;
 static uint64_t g_lock_request_gen = 0;
@@ -46,7 +47,7 @@ static BOOL (*g_orig_prefers_pointer_locked_impl)(id, SEL) = nullptr;
 
 static BOOL ipados_prefers_pointer_locked(id /*self*/, SEL /*_cmd*/) {
 	os_unfair_lock_lock(&g_lock);
-	BOOL requested = g_pointer_lock_requested;
+	BOOL requested = g_pointer_lock_requested && !g_force_unlock_pulse;
 	os_unfair_lock_unlock(&g_lock);
 	return requested;
 }
@@ -258,6 +259,7 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 - (void)installPointerLockHooks;
 - (void)installScrollRecognizerOnWindow:(UIWindow *)window;
 - (void)applyPointerLockUpdateOnMainThread;
+- (void)pulseAndApplyPointerLockForGeneration:(uint64_t)gen;
 - (void)schedulePointerLockRetriesForGeneration:(uint64_t)gen;
 - (void)setPointerLocked:(BOOL)locked;
 - (void)reassertPointerLock;
@@ -293,6 +295,18 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	[nc addObserver:self
 		   selector:@selector(handlePointerLockDidChange:)
 			   name:UIPointerLockStateDidChangeNotification
+			 object:nil];
+	[nc addObserver:self
+		   selector:@selector(handleWillDeactivate:)
+			   name:UISceneWillDeactivateNotification
+			 object:nil];
+	[nc addObserver:self
+		   selector:@selector(handleWillDeactivate:)
+			   name:UIApplicationWillResignActiveNotification
+			 object:nil];
+	[nc addObserver:self
+		   selector:@selector(handleWillDeactivate:)
+			   name:UISceneDidEnterBackgroundNotification
 			 object:nil];
 	[nc addObserver:self
 		   selector:@selector(handleActivationOrKeyWindowChange:)
@@ -355,9 +369,72 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	[self refreshConnectedMice];
 }
 
+- (void)handleWillDeactivate:(NSNotification *)unused {
+	(void)unused;
+	os_unfair_lock_lock(&g_lock);
+	g_lock_request_gen += 1;
+	g_pointer_lock_requested = NO;
+	g_force_unlock_pulse = NO;
+	g_os_pointer_locked = NO;
+	g_delta_x = 0.0f;
+	g_delta_y = 0.0f;
+	g_scroll_y = 0.0f;
+	g_button_mask = 0;
+	os_unfair_lock_unlock(&g_lock);
+
+	void (^releaseBlock)(void) = ^{
+		UIWindowScene *scene = find_active_window_scene();
+		UIWindow *godotWindow = find_key_window(scene);
+		if (godotWindow && godotWindow.rootViewController) {
+			request_pointer_lock_update_recursive(godotWindow.rootViewController);
+		}
+		for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
+			if (![s isKindOfClass:[UIWindowScene class]]) {
+				continue;
+			}
+			UIWindowScene *ws = (UIWindowScene *)s;
+			for (UIWindow *win in ws.windows) {
+				if (win != godotWindow && win.rootViewController) {
+					request_pointer_lock_update_recursive(win.rootViewController);
+				}
+			}
+		}
+	};
+	if ([NSThread isMainThread]) {
+		releaseBlock();
+	} else {
+		dispatch_async(dispatch_get_main_queue(), releaseBlock);
+	}
+}
+
 - (void)handleActivationOrKeyWindowChange:(NSNotification *)unused {
 	(void)unused;
-	[self reassertPointerLock];
+	dispatch_async(dispatch_get_main_queue(), ^{
+		[self refreshConnectedMice];
+		[self installPointerLockHooks];
+
+		UIWindowScene *scene = find_active_window_scene();
+		BOOL isNowLocked = (scene && scene.pointerLockState) ? scene.pointerLockState.isLocked : NO;
+		os_unfair_lock_lock(&g_lock);
+		g_os_pointer_locked = isNowLocked;
+		BOOL requested = g_pointer_lock_requested;
+		uint64_t gen = 0;
+		if (requested && !isNowLocked) {
+			g_lock_request_gen += 1;
+			gen = g_lock_request_gen;
+		}
+		os_unfair_lock_unlock(&g_lock);
+
+		if (!requested) {
+			// Ensure UIKit sees a clean NO baseline after returning from another app.
+			UIWindow *godotWindow = find_key_window(scene);
+			if (godotWindow && godotWindow.rootViewController) {
+				request_pointer_lock_update_recursive(godotWindow.rootViewController);
+			}
+		} else if (!isNowLocked) {
+			[self pulseAndApplyPointerLockForGeneration:gen];
+		}
+	});
 }
 
 - (void)handlePointerLockDidChange:(NSNotification *)notification {
@@ -372,8 +449,9 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 
 	os_unfair_lock_lock(&g_lock);
 	BOOL wasLocked = g_os_pointer_locked;
+	BOOL inPulse = g_force_unlock_pulse;
 	g_os_pointer_locked = locked;
-	if (!locked && wasLocked && g_pointer_lock_requested) {
+	if (!locked && wasLocked && g_pointer_lock_requested && !inPulse) {
 		// Sync externally broken lock (e.g. App Switcher, Stage Manager, Control Center)
 		// so the game UI cleanly re-displays the capture prompt.
 		g_pointer_lock_requested = NO;
@@ -488,16 +566,77 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	os_unfair_lock_unlock(&g_lock);
 }
 
+- (void)pulseAndApplyPointerLockForGeneration:(uint64_t)gen {
+	dispatch_async(dispatch_get_main_queue(), ^{
+		os_unfair_lock_lock(&g_lock);
+		BOOL active = g_pointer_lock_requested && (g_lock_request_gen == gen);
+		if (active) {
+			g_force_unlock_pulse = YES;
+		}
+		os_unfair_lock_unlock(&g_lock);
+		if (!active) {
+			return;
+		}
+
+		[self refreshConnectedMice];
+		[self installPointerLockHooks];
+
+		UIWindowScene *scene = find_active_window_scene();
+		UIWindow *godotWindow = find_key_window(scene);
+		if (godotWindow) {
+			if (!godotWindow.isKeyWindow) {
+				[godotWindow makeKeyWindow];
+			}
+			UIViewController *godotVC = find_godot_vc(godotWindow.rootViewController);
+			if (godotVC && godotVC.view && godotVC.view.canBecomeFirstResponder && !godotVC.view.isFirstResponder) {
+				[godotVC.view becomeFirstResponder];
+			}
+			if (godotWindow.rootViewController) {
+				request_pointer_lock_update_recursive(godotWindow.rootViewController);
+			}
+		}
+		for (UIScene *s in [UIApplication sharedApplication].connectedScenes) {
+			if (![s isKindOfClass:[UIWindowScene class]]) {
+				continue;
+			}
+			UIWindowScene *ws = (UIWindowScene *)s;
+			if (ws.activationState != UISceneActivationStateForegroundActive) {
+				continue;
+			}
+			for (UIWindow *win in ws.windows) {
+				if (win != godotWindow && !win.isHidden && win.rootViewController) {
+					request_pointer_lock_update_recursive(win.rootViewController);
+				}
+			}
+		}
+
+		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 50 * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+			os_unfair_lock_lock(&g_lock);
+			BOOL finishPulse = g_pointer_lock_requested && (g_lock_request_gen == gen);
+			g_force_unlock_pulse = NO;
+			os_unfair_lock_unlock(&g_lock);
+			if (finishPulse) {
+				[self applyPointerLockUpdateOnMainThread];
+			}
+		});
+	});
+}
+
 - (void)schedulePointerLockRetriesForGeneration:(uint64_t)gen {
-	static const int64_t kDelaysMs[] = { 60, 200, 500, 1000 };
+	static const int64_t kDelaysMs[] = { 180, 450, 900, 1500 };
 	for (size_t i = 0; i < sizeof(kDelaysMs) / sizeof(kDelaysMs[0]); ++i) {
 		int64_t delayMs = kDelaysMs[i];
+		BOOL doPulse = (delayMs == 450);
 		dispatch_after(dispatch_time(DISPATCH_TIME_NOW, delayMs * (int64_t)NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
 			os_unfair_lock_lock(&g_lock);
 			BOOL shouldRetry = g_pointer_lock_requested && !g_os_pointer_locked && (g_lock_request_gen == gen);
 			os_unfair_lock_unlock(&g_lock);
 			if (shouldRetry) {
-				[self applyPointerLockUpdateOnMainThread];
+				if (doPulse) {
+					[self pulseAndApplyPointerLockForGeneration:gen];
+				} else {
+					[self applyPointerLockUpdateOnMainThread];
+				}
 			}
 		});
 	}
@@ -508,6 +647,7 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	g_lock_request_gen += 1;
 	uint64_t gen = g_lock_request_gen;
 	g_pointer_lock_requested = locked;
+	g_force_unlock_pulse = NO;
 	g_delta_x = 0.0f;
 	g_delta_y = 0.0f;
 	g_scroll_y = 0.0f;
@@ -516,30 +656,29 @@ static void attach_mouse_handlers(GCMouse *mouse) {
 	}
 	os_unfair_lock_unlock(&g_lock);
 
-	dispatch_async(dispatch_get_main_queue(), ^{
-		[self applyPointerLockUpdateOnMainThread];
-	});
-
 	if (locked) {
+		[self pulseAndApplyPointerLockForGeneration:gen];
 		[self schedulePointerLockRetriesForGeneration:gen];
+	} else {
+		dispatch_async(dispatch_get_main_queue(), ^{
+			[self applyPointerLockUpdateOnMainThread];
+		});
 	}
 }
 
 - (void)reassertPointerLock {
 	os_unfair_lock_lock(&g_lock);
 	BOOL shouldUpdate = g_pointer_lock_requested && !g_os_pointer_locked;
+	uint64_t gen = 0;
+	if (shouldUpdate) {
+		g_lock_request_gen += 1;
+		gen = g_lock_request_gen;
+	}
 	os_unfair_lock_unlock(&g_lock);
 	if (!shouldUpdate) {
 		return;
 	}
-	dispatch_async(dispatch_get_main_queue(), ^{
-		os_unfair_lock_lock(&g_lock);
-		BOOL stillNeeded = g_pointer_lock_requested && !g_os_pointer_locked;
-		os_unfair_lock_unlock(&g_lock);
-		if (stillNeeded) {
-			[self applyPointerLockUpdateOnMainThread];
-		}
-	});
+	[self pulseAndApplyPointerLockForGeneration:gen];
 }
 
 - (void)setPreferredFPS:(int)fps {

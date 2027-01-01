@@ -43,6 +43,19 @@ All characters automatically share the single set of 7 animation clips below; `M
 | `barricade_tear.fbx` / `.glb` | *Zombie Scratch Idle* / *Zombie Biting* | OFF |
 | `death.fbx` / `.glb` | *Zombie Death* | OFF |
 
+### 3. Optional Death Variety & Crawler Death Clips (Auto-Detected)
+Drop any of these into the same folder (`Without Skin`, `30 FPS`, `Keyframe Reduction: None`, **In Place: OFF**).
+`MixamoRigAdapter.gd` automatically picks them up with zero code edits! Until `crawl_death.fbx` is dropped in, crawlers smoothly slump flat from their prone pose instead of snapping up to play a standing death.
+
+| Exact Filename | Suggested Mixamo Clip | Behavior |
+| :--- | :--- | :--- |
+| `death_2.fbx` / `.glb` | *Zombie Dying* | Randomly rotated with `death` |
+| `death_3.fbx` / `.glb` | *Death From Right* / *Death From Back* | Randomly rotated with `death` |
+| `death_4.fbx` / `.glb` | *Falling Back Death* | Randomly rotated with `death` |
+| `death_headshot.fbx` / `.glb` | *Zombie Death* (or *Headshot Death* / *Falling Back*) | Played automatically on headshot kills |
+| `crawl_death.fbx` / `.glb` | *Dying* (low/prone) / *Zombie Crawl* death | Played when an Explosive Crawler dies |
+| `crawl_death_2.fbx` / `.glb` | Alternate prone death | Randomly rotated with `crawl_death` |
+
 ## Bone Resolution
 `MixamoRigAdapter.gd` strips `mixamorig` / `mixamorigN:` / `mixamorig_` prefixes and matches bones case-insensitively:
 - **Head Hitbox + Glowing Eyes:** `head`, `neck`

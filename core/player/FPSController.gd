@@ -106,14 +106,18 @@ func _process(delta: float) -> void:
 		horiz_speed,
 		is_on_floor(),
 		is_sprinting,
-		stance_controller.is_diving()
+		stance_controller.is_diving(),
+		stance_controller.is_dive_sliding()
 	)
 	weapon_manager.update_visuals(
 		delta,
 		_last_look_delta,
 		horiz_speed,
 		is_sprinting,
-		melee_controller.get_viewmodel_slash_offset()
+		melee_controller.get_viewmodel_slash_offset(),
+		melee_controller.is_meleeing(),
+		melee_controller.get_melee_progress(),
+		melee_controller.is_lunging_attack()
 	)
 
 
@@ -136,8 +140,8 @@ func _physics_process(delta: float) -> void:
 	# Inform InputHandler before reading stance triggers.
 	input_handler.is_sprinting_on_ground = is_sprinting and grounded
 
-	# Handle Jump (also stands up from crouch/prone if headroom clear).
-	if not is_downed and input_handler.jump_just_pressed and grounded and not stance_controller.is_diving():
+	# Handle Jump (also stands up from crouch/prone if headroom clear and not in dive recovery).
+	if not is_downed and input_handler.jump_just_pressed and grounded and not stance_controller.is_diving() and not stance_controller.is_in_dive_recovery():
 		if stance_controller.stance != StanceController.Stance.STANDING:
 			stance_controller.try_stand_up()
 		else:
@@ -155,7 +159,7 @@ func _physics_process(delta: float) -> void:
 	# Update stance transitions.
 	stance_controller.physics_update(delta, grounded, input_handler)
 
-	# Sprint evaluation (BO2 rules: forward movement, standing, no ADS, no reload, no melee).
+	# Sprint evaluation (BO2 rules: forward movement, standing, no ADS, no reload, no melee, no dive recovery).
 	var wants_sprint: bool = (
 		not is_downed
 		and input_handler.sprint_held
@@ -164,6 +168,7 @@ func _physics_process(delta: float) -> void:
 		and not weapon_manager.is_reloading()
 		and not melee_controller.is_meleeing()
 		and not stance_controller.is_diving()
+		and not stance_controller.is_in_dive_recovery()
 		and grounded
 	)
 	if wants_sprint and stance_controller.stance != StanceController.Stance.STANDING:
@@ -182,6 +187,12 @@ func _physics_process(delta: float) -> void:
 	if stance_controller.is_diving():
 		# Preserve ballistic Dolphin Dive momentum mid-air.
 		velocity.y -= gravity * delta
+	elif stance_controller.is_dive_sliding():
+		var slide_v: Vector3 = stance_controller.get_dive_slide_velocity()
+		velocity.x = slide_v.x
+		velocity.z = slide_v.z
+		if not grounded:
+			velocity.y -= gravity * delta
 	elif melee_controller.is_lunging():
 		var lunge_v: Vector3 = melee_controller.get_lunge_velocity()
 		velocity.x = lunge_v.x

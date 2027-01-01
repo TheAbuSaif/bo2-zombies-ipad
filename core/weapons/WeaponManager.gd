@@ -8,6 +8,8 @@ const MAX_SLOTS: int = 2
 const FRAG_FUSE_SEC: float = 4.0
 const MAX_FRAGS: int = 4
 const START_FRAGS: int = 2
+const HANDS_SCENE: PackedScene = preload("res://core/weapons/hands/fps_hands.tscn")
+const KNIFE_SCENE: PackedScene = preload("res://core/weapons/viewmodels/vm_combat_knife.tscn")
 
 static var _pap_camo_mat: ShaderMaterial = null
 
@@ -30,6 +32,7 @@ var _viewmodel_mount: Node3D = null
 var _shooter: Node3D = null
 var _pool_manager: PoolManager = null
 var _current_vm: WeaponViewmodel = null
+var _knife_vm: KnifeViewmodel = null
 var _recoil := RecoilController.new()
 
 var _fire_cooldown: float = 0.0
@@ -47,6 +50,12 @@ func setup(camera: Camera3D, viewmodel_mount: Node3D, shooter: Node3D, pool_mana
 	_viewmodel_mount = viewmodel_mount
 	_shooter = shooter
 	_pool_manager = pool_manager
+	if _viewmodel_mount != null and _knife_vm == null and KNIFE_SCENE != null:
+		var k_inst: Node = KNIFE_SCENE.instantiate()
+		if k_inst is KnifeViewmodel:
+			_knife_vm = k_inst as KnifeViewmodel
+			_viewmodel_mount.add_child(_knife_vm)
+			_knife_vm.visible = false
 
 
 func get_recoil_controller() -> RecoilController:
@@ -437,8 +446,13 @@ func update_visuals(
 		look_delta: Vector2,
 		move_speed: float,
 		is_sprinting: bool,
-		melee_xform: Transform3D
+		melee_xform: Transform3D,
+		melee_active: bool = false,
+		melee_progress: float = 0.0,
+		melee_is_lunge: bool = false
 ) -> void:
+	if _knife_vm != null:
+		_knife_vm.update_knife_animation(melee_active, melee_progress, melee_is_lunge)
 	if _current_vm == null:
 		return
 	var reload_prog: float = 0.0
@@ -592,6 +606,12 @@ func _rebuild_viewmodel() -> void:
 		_current_vm = inst as WeaponViewmodel
 		_viewmodel_mount.add_child(_current_vm)
 		_current_vm.position = weapon.hip_offset
+		if HANDS_SCENE != null:
+			var h_inst: Node = HANDS_SCENE.instantiate()
+			if h_inst is FPSHandsRig:
+				h_inst.name = "FPSHandsRig"
+				_current_vm.add_child(h_inst)
+				(h_inst as FPSHandsRig).configure_for_weapon(weapon)
 		if weapon.is_pack_a_punched:
 			if _pap_camo_mat == null and ResourceLoader.exists("res://core/weapons/shaders/pap_camo.gdshader"):
 				var sh: Shader = load("res://core/weapons/shaders/pap_camo.gdshader") as Shader

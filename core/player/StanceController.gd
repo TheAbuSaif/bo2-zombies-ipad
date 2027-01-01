@@ -1,7 +1,8 @@
 class_name StanceController
 extends Node
 ## Manages BO2 player stances: Standing, Crouching, Prone, and Dolphin Dive.
-## Smoothly transitions collision capsule height, eye height, and ceiling clearance checks.
+## Hands off target eye height to CameraRig for buttery-smooth 120 Hz smoothing,
+## and adds an authentic brief belly-slide skid with recovery stand-lock.
 
 enum Stance { STANDING, CROUCHING, PRONE, DOLPHIN_DIVE }
 
@@ -21,8 +22,10 @@ const SPEED_PRONE: float = 0.32
 
 const DIVE_FORWARD_SPEED: float = 9.4
 const DIVE_UP_VELOCITY: float = 4.6
-const DIVE_LAND_RECOVERY_SEC: float = 0.30
-const HEIGHT_LERP_SPEED: float = 13.0
+const DIVE_SLIDE_SEC: float = 0.24
+const DIVE_SLIDE_SPEED: float = 4.2
+const DIVE_STAND_LOCK_SEC: float = 0.34
+const HEIGHT_LERP_RATE: float = 10.0
 
 var stance: Stance = Stance.STANDING
 var is_locked_prone: bool = false
@@ -32,6 +35,9 @@ var _capsule: CapsuleShape3D = null
 var _headroom_cast: ShapeCast3D = null
 var _camera_rig: CameraRig = null
 var _dive_recovery_timer: float = 0.0
+var _dive_slide_timer: float = 0.0
+var _dive_slide_vel: Vector3 = Vector3.ZERO
+var _last_dive_dir: Vector3 = Vector3.FORWARD
 var _dive_air_started: bool = false
 
 
@@ -48,11 +54,14 @@ func reset() -> void:
 	stance = Stance.STANDING
 	is_locked_prone = false
 	_dive_recovery_timer = 0.0
+	_dive_slide_timer = 0.0
+	_dive_slide_vel = Vector3.ZERO
 	_dive_air_started = false
 	if _capsule != null:
 		_capsule.height = HEIGHT_STANDING
 		_collider.position.y = HEIGHT_STANDING * 0.5
 	if _camera_rig != null:
+		_camera_rig.target_eye_height = EYE_STANDING
 		_camera_rig.base_eye_height = EYE_STANDING
 	_emit_stance()
 
@@ -62,6 +71,8 @@ func set_locked_prone(locked: bool) -> void:
 	if locked:
 		stance = Stance.PRONE
 		_dive_recovery_timer = 0.0
+		_dive_slide_timer = 0.0
+		_dive_slide_vel = Vector3.ZERO
 		_dive_air_started = false
 		_emit_stance()
 	else:
@@ -84,6 +95,18 @@ func get_speed_multiplier() -> float:
 
 func is_diving() -> bool:
 	return stance == Stance.DOLPHIN_DIVE
+
+
+func is_in_dive_recovery() -> bool:
+	return _dive_recovery_timer > 0.0
+
+
+func is_dive_sliding() -> bool:
+	return _dive_slide_timer > 0.0
+
+
+func get_dive_slide_velocity() -> Vector3:
+	return _dive_slide_vel
 
 
 func can_fire_or_reload() -> bool:
@@ -119,16 +142,21 @@ func trigger_dolphin_dive(forward_dir: Vector3) -> Vector3:
 	stance = Stance.DOLPHIN_DIVE
 	_dive_air_started = false
 	_dive_recovery_timer = 0.0
+	_dive_slide_timer = 0.0
+	_dive_slide_vel = Vector3.ZERO
+	var dir: Vector3 = Vector3(forward_dir.x, 0.0, forward_dir.z).normalized()
+	if dir.length_squared() < 0.001:
+		dir = Vector3.FORWARD
+	_last_dive_dir = dir
 	if _camera_rig != null:
-		_camera_rig.add_trauma_punch(5.5, 4.0)
+		_camera_rig.add_trauma_punch(2.8, 2.2)
 	AudioManager.play_2d(&"melee_swing", -5.0, 0.85)
 	_emit_stance()
-	var dir: Vector3 = Vector3(forward_dir.x, 0.0, forward_dir.z).normalized()
 	return dir * DIVE_FORWARD_SPEED + Vector3.UP * DIVE_UP_VELOCITY
 
 
 func try_stand_up() -> bool:
-	if is_locked_prone:
+	if is_locked_prone or _dive_recovery_timer > 0.0:
 		return false
 	if stance == Stance.STANDING:
 		return true
@@ -144,6 +172,12 @@ func try_stand_up() -> bool:
 func physics_update(delta: float, is_on_floor: bool, input: InputHandler) -> void:
 	if _dive_recovery_timer > 0.0:
 		_dive_recovery_timer = maxf(_dive_recovery_timer - delta, 0.0)
+	if _dive_slide_timer > 0.0:
+		_dive_slide_timer = maxf(_dive_slide_timer - delta, 0.0)
+		var slide_ratio: float = _dive_slide_timer / DIVE_SLIDE_SEC
+		_dive_slide_vel = _last_dive_dir * (DIVE_SLIDE_SPEED * slide_ratio * slide_ratio)
+	else:
+		_dive_slide_vel = Vector3.ZERO
 
 	if is_locked_prone:
 		stance = Stance.PRONE
@@ -151,24 +185,27 @@ func physics_update(delta: float, is_on_floor: bool, input: InputHandler) -> voi
 		if not is_on_floor:
 			_dive_air_started = true
 		elif _dive_air_started:
-			# Landed from Dolphin Dive -> BO2 belly flop into Prone.
+			# Landed from Dolphin Dive -> smooth BO2 belly-slide skid into Prone.
 			stance = Stance.PRONE
 			_dive_air_started = false
-			_dive_recovery_timer = DIVE_LAND_RECOVERY_SEC
+			_dive_recovery_timer = DIVE_STAND_LOCK_SEC
+			_dive_slide_timer = DIVE_SLIDE_SEC
+			_dive_slide_vel = _last_dive_dir * DIVE_SLIDE_SPEED
 			if _camera_rig != null:
-				_camera_rig.add_trauma_punch(-9.0, 2.5)
-				_camera_rig.add_landing_dip(-0.18)
+				_camera_rig.add_trauma_punch(-3.2, 1.2)
+				_camera_rig.add_landing_dip(-0.07)
 			AudioManager.play_2d(&"player_hurt", -12.0, 0.65)
 			_emit_stance()
 	else:
 		if input.prone_toggled:
 			if stance == Stance.PRONE:
-				if can_stand_to(HEIGHT_STANDING):
-					stance = Stance.STANDING
-					_emit_stance()
-				elif can_stand_to(HEIGHT_CROUCH):
-					stance = Stance.CROUCHING
-					_emit_stance()
+				if _dive_recovery_timer <= 0.0:
+					if can_stand_to(HEIGHT_STANDING):
+						stance = Stance.STANDING
+						_emit_stance()
+					elif can_stand_to(HEIGHT_CROUCH):
+						stance = Stance.CROUCHING
+						_emit_stance()
 			else:
 				stance = Stance.PRONE
 				_emit_stance()
@@ -180,20 +217,22 @@ func physics_update(delta: float, is_on_floor: bool, input: InputHandler) -> voi
 				if can_stand_to(HEIGHT_STANDING):
 					stance = Stance.STANDING
 					_emit_stance()
-			elif stance == Stance.PRONE:
+			elif stance == Stance.PRONE and _dive_recovery_timer <= 0.0:
 				if can_stand_to(HEIGHT_CROUCH):
 					stance = Stance.CROUCHING
 					_emit_stance()
 
-	# Smoothly lerp capsule & eye height.
+	# Smoothly lerp collision capsule height in physics, and delegate eye-height
+	# smoothing to CameraRig._process() for silky 120 Hz ProMotion motion.
 	var target_h: float = _target_height()
 	var target_eye: float = _target_eye_height()
-	var alpha: float = clampf(delta * HEIGHT_LERP_SPEED, 0.0, 1.0)
+	var cap_alpha: float = 1.0 - exp(-HEIGHT_LERP_RATE * delta)
 	if _capsule != null and _collider != null:
-		_capsule.height = lerpf(_capsule.height, target_h, alpha)
+		_capsule.height = lerpf(_capsule.height, target_h, cap_alpha)
 		_collider.position.y = _capsule.height * 0.5
 	if _camera_rig != null:
-		_camera_rig.base_eye_height = lerpf(_camera_rig.base_eye_height, target_eye, alpha)
+		_camera_rig.target_eye_height = target_eye
+		_camera_rig.eye_lerp_speed = 9.5 if _dive_recovery_timer > 0.0 else 12.5
 
 
 func _target_height() -> float:

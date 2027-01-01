@@ -1,12 +1,119 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/powerups/PowerUpPickup.gd" id="1_pu"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/ember_particle.png" id="2_spark"]
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_pickup"]
 radius = 0.85
 
-[sub_resource type="BoxMesh" id="mesh_icon"]
-size = Vector3(0.46, 0.46, 0.46)
+[sub_resource type="StandardMaterial3D" id="mat_gold"]
+albedo_color = Color(1, 0.86, 0.28, 1)
+metallic = 0.82
+roughness = 0.26
+emission_enabled = true
+emission = Color(1, 0.78, 0.18, 1)
+emission_energy_multiplier = 2.1
+
+[sub_resource type="StandardMaterial3D" id="mat_gold_dark"]
+albedo_color = Color(0.56, 0.42, 0.12, 1)
+metallic = 0.88
+roughness = 0.34
+emission_enabled = true
+emission = Color(0.62, 0.44, 0.08, 1)
+emission_energy_multiplier = 0.9
+
+[sub_resource type="StandardMaterial3D" id="mat_socket"]
+albedo_color = Color(0.06, 0.08, 0.05, 1)
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="mat_aura_spark"]
+shading_mode = 0
+blend_mode = 1
+transparency = 1
+billboard_mode = 3
+particles_anim_h_frames = 1
+particles_anim_v_frames = 1
+particles_anim_loop = false
+albedo_texture = ExtResource("2_spark")
+albedo_color = Color(0.45, 2.8, 0.65, 1)
+
+[sub_resource type="ParticleProcessMaterial" id="pm_aura"]
+emission_shape = 1
+emission_sphere_radius = 0.38
+direction = Vector3(0, 1, 0)
+spread = 35.0
+initial_velocity_min = 0.35
+initial_velocity_max = 0.95
+gravity = Vector3(0, 0.15, 0)
+scale_min = 0.55
+scale_max = 1.25
+
+[sub_resource type="QuadMesh" id="qm_aura"]
+size = Vector2(0.11, 0.11)
+material = SubResource("mat_aura_spark")
+
+[sub_resource type="BoxMesh" id="bm_ammo_body"]
+size = Vector3(0.48, 0.28, 0.26)
+
+[sub_resource type="BoxMesh" id="bm_ammo_lid"]
+size = Vector3(0.52, 0.07, 0.30)
+
+[sub_resource type="BoxMesh" id="bm_ammo_clasp"]
+size = Vector3(0.05, 0.14, 0.32)
+
+[sub_resource type="BoxMesh" id="bm_ammo_handle"]
+size = Vector3(0.18, 0.04, 0.04)
+
+[sub_resource type="SphereMesh" id="sm_cranium"]
+radius = 0.20
+height = 0.42
+radial_segments = 12
+rings = 8
+
+[sub_resource type="BoxMesh" id="bm_jaw"]
+size = Vector3(0.24, 0.16, 0.22)
+
+[sub_resource type="SphereMesh" id="sm_socket"]
+radius = 0.055
+height = 0.11
+radial_segments = 8
+rings = 4
+
+[sub_resource type="BoxMesh" id="bm_2x_bar"]
+size = Vector3(0.16, 0.05, 0.07)
+
+[sub_resource type="BoxMesh" id="bm_2x_vbar"]
+size = Vector3(0.05, 0.13, 0.07)
+
+[sub_resource type="BoxMesh" id="bm_2x_xbar"]
+size = Vector3(0.055, 0.30, 0.07)
+
+[sub_resource type="CapsuleMesh" id="cm_nuke_body"]
+radius = 0.14
+height = 0.54
+radial_segments = 10
+rings = 4
+
+[sub_resource type="CylinderMesh" id="cm_nuke_cone"]
+top_radius = 0.13
+bottom_radius = 0.04
+height = 0.22
+radial_segments = 10
+
+[sub_resource type="BoxMesh" id="bm_nuke_fin"]
+size = Vector3(0.03, 0.18, 0.24)
+
+[sub_resource type="CylinderMesh" id="cm_hammer_shaft"]
+top_radius = 0.03
+bottom_radius = 0.038
+height = 0.56
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="bm_hammer_head"]
+size = Vector3(0.32, 0.11, 0.10)
+
+[sub_resource type="BoxMesh" id="bm_hammer_claw"]
+size = Vector3(0.14, 0.05, 0.08)
 
 [node name="PowerUpPickup" type="Area3D"]
 collision_layer = 0
@@ -17,20 +124,216 @@ script = ExtResource("1_pu")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 shape = SubResource("SphereShape3D_pickup")
 
-[node name="IconMesh" type="MeshInstance3D" parent="."]
-transform = Transform3D(0.707107, -0.5, 0.5, 0.707107, 0.5, -0.5, 0, 0.707107, 0.707107, 0, 0, 0)
-cast_shadow = 0
-mesh = SubResource("mesh_icon")
+[node name="ModelRoot" type="Node3D" parent="."]
 
-[node name="PickupLabel" type="Label3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
-billboard = 1
-text = "AMMO"
-font_size = 38
-outline_size = 8
+[node name="ModelMaxAmmo" type="Node3D" parent="ModelRoot"]
+
+[node name="CrateBody" type="MeshInstance3D" parent="ModelRoot/ModelMaxAmmo"]
+cast_shadow = 0
+mesh = SubResource("bm_ammo_body")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="CrateLid" type="MeshInstance3D" parent="ModelRoot/ModelMaxAmmo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.16, 0)
+cast_shadow = 0
+mesh = SubResource("bm_ammo_lid")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="ClaspL" type="MeshInstance3D" parent="ModelRoot/ModelMaxAmmo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.10, 0)
+cast_shadow = 0
+mesh = SubResource("bm_ammo_clasp")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="ClaspR" type="MeshInstance3D" parent="ModelRoot/ModelMaxAmmo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.14, 0.10, 0)
+cast_shadow = 0
+mesh = SubResource("bm_ammo_clasp")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="Handle" type="MeshInstance3D" parent="ModelRoot/ModelMaxAmmo"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 0)
+cast_shadow = 0
+mesh = SubResource("bm_ammo_handle")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="ModelInstaKill" type="Node3D" parent="ModelRoot"]
+visible = false
+
+[node name="Cranium" type="MeshInstance3D" parent="ModelRoot/ModelInstaKill"]
+transform = Transform3D(1, 0, 0, 0, 1.08, 0, 0, 0, 1.12, 0, 0.08, 0)
+cast_shadow = 0
+mesh = SubResource("sm_cranium")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="Jaw" type="MeshInstance3D" parent="ModelRoot/ModelInstaKill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.12, 0.03)
+cast_shadow = 0
+mesh = SubResource("bm_jaw")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="EyeL" type="MeshInstance3D" parent="ModelRoot/ModelInstaKill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.65, -0.075, 0.06, 0.18)
+cast_shadow = 0
+mesh = SubResource("sm_socket")
+surface_material_override/0 = SubResource("mat_socket")
+
+[node name="EyeR" type="MeshInstance3D" parent="ModelRoot/ModelInstaKill"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.65, 0.075, 0.06, 0.18)
+cast_shadow = 0
+mesh = SubResource("sm_socket")
+surface_material_override/0 = SubResource("mat_socket")
+
+[node name="Nose" type="MeshInstance3D" parent="ModelRoot/ModelInstaKill"]
+transform = Transform3D(0.6, 0, 0, 0, 0.8, 0, 0, 0, 0.6, 0, -0.03, 0.19)
+cast_shadow = 0
+mesh = SubResource("sm_socket")
+surface_material_override/0 = SubResource("mat_socket")
+
+[node name="ModelDoublePoints" type="Node3D" parent="ModelRoot"]
+visible = false
+
+[node name="TwoTop" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.12, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_bar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="TwoRight" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.085, 0.06, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_vbar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="TwoMid" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, 0.0, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_bar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="TwoLeft" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.195, -0.06, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_vbar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="TwoBot" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.14, -0.12, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_bar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="XA" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(0.766044, -0.642788, 0, 0.642788, 0.766044, 0, 0, 0, 1, 0.14, 0.0, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_xbar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="XB" type="MeshInstance3D" parent="ModelRoot/ModelDoublePoints"]
+transform = Transform3D(0.766044, 0.642788, 0, -0.642788, 0.766044, 0, 0, 0, 1, 0.14, 0.0, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_xbar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="ModelNuke" type="Node3D" parent="ModelRoot"]
+visible = false
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Warhead" type="MeshInstance3D" parent="ModelRoot/ModelNuke"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, 0.08)
+cast_shadow = 0
+mesh = SubResource("cm_nuke_body")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="TailCone" type="MeshInstance3D" parent="ModelRoot/ModelNuke"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0, -0.22)
+cast_shadow = 0
+mesh = SubResource("cm_nuke_cone")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="FinV" type="MeshInstance3D" parent="ModelRoot/ModelNuke"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.27)
+cast_shadow = 0
+mesh = SubResource("bm_nuke_fin")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="FinH" type="MeshInstance3D" parent="ModelRoot/ModelNuke"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, -0.27)
+cast_shadow = 0
+mesh = SubResource("bm_nuke_fin")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="ModelCarpenter" type="Node3D" parent="ModelRoot"]
+visible = false
+transform = Transform3D(0.866025, -0.5, 0, 0.5, 0.866025, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Shaft" type="MeshInstance3D" parent="ModelRoot/ModelCarpenter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.05, 0)
+cast_shadow = 0
+mesh = SubResource("cm_hammer_shaft")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="Head" type="MeshInstance3D" parent="ModelRoot/ModelCarpenter"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.04, 0.22, 0)
+cast_shadow = 0
+mesh = SubResource("bm_hammer_head")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="Claw" type="MeshInstance3D" parent="ModelRoot/ModelCarpenter"]
+transform = Transform3D(0.866025, 0.5, 0, -0.5, 0.866025, 0, 0, 0, 1, -0.14, 0.19, 0)
+cast_shadow = 0
+mesh = SubResource("bm_hammer_claw")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="ModelFireSale" type="Node3D" parent="ModelRoot"]
+visible = false
+
+[node name="STop" type="MeshInstance3D" parent="ModelRoot/ModelFireSale"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_bar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="SLeft" type="MeshInstance3D" parent="ModelRoot/ModelFireSale"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.055, 0.07, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_vbar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="SMid" type="MeshInstance3D" parent="ModelRoot/ModelFireSale"]
+cast_shadow = 0
+mesh = SubResource("bm_2x_bar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="SRight" type="MeshInstance3D" parent="ModelRoot/ModelFireSale"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.055, -0.07, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_vbar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="SBot" type="MeshInstance3D" parent="ModelRoot/ModelFireSale"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.14, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_bar")
+surface_material_override/0 = SubResource("mat_gold")
+
+[node name="DollarStem" type="MeshInstance3D" parent="ModelRoot/ModelFireSale"]
+transform = Transform3D(0.85, 0, 0, 0, 1.45, 0, 0, 0, 0.85, 0, 0, 0)
+cast_shadow = 0
+mesh = SubResource("bm_2x_xbar")
+surface_material_override/0 = SubResource("mat_gold_dark")
+
+[node name="AuraParticles" type="GPUParticles3D" parent="."]
+cast_shadow = 0
+emitting = false
+amount = 10
+lifetime = 1.15
+visibility_aabb = AABB(-1, -1, -1, 2, 2.4, 2)
+process_material = SubResource("pm_aura")
+draw_pass_1 = SubResource("qm_aura")
 
 [node name="GlowLight" type="OmniLight3D" parent="."]
-light_color = Color(1, 0.92, 0.35, 1)
-light_energy = 1.6
+light_color = Color(0.32, 1, 0.44, 1)
+light_energy = 2.0
 shadow_enabled = false
-omni_range = 4.2
+omni_range = 5.2

@@ -1,4 +1,4 @@
-[gd_scene load_steps=260 format=3]
+[gd_scene load_steps=425 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
@@ -63,6 +63,13 @@
 [ext_resource type="Material" path="res://assets/environment/materials/mat_decal_scorch.tres" id="61_scorch"]
 [ext_resource type="Material" path="res://assets/environment/materials/mat_decal_blood.tres" id="62_blood"]
 [ext_resource type="Texture2D" path="res://assets/environment/textures/sign_diner_neon.png" id="63_diner_neon"]
+[ext_resource type="PackedScene" path="res://modes/zombies/world/aaa_fire_pit.tscn" id="64_fire_pit"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/rusted_metal_albedo.png" id="65_rmet_alb"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/rusted_metal_normal.png" id="66_rmet_nrm"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/rusted_metal_roughness.png" id="67_rmet_rgh"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/asphalt_cracked_albedo.png" id="68_asp_alb"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/asphalt_cracked_normal.png" id="69_asp_nrm"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/asphalt_cracked_roughness.png" id="70_asp_rgh"]
 
 [sub_resource type="ShaderMaterial" id="sky_mat"]
 shader = ExtResource("45_sky_sh")
@@ -110,23 +117,97 @@ filter_ledge_spans = true
 filter_walkable_low_height_spans = true
 
 [sub_resource type="StandardMaterial3D" id="mat_car_rust"]
-albedo_color = Color(0.28, 0.15, 0.11, 1)
-metallic = 0.45
-roughness = 0.78
+albedo_color = Color(0.66, 0.34, 0.22, 1)
+albedo_texture = ExtResource("65_rmet_alb")
+metallic = 0.48
+roughness = 1.0
+roughness_texture = ExtResource("67_rmet_rgh")
+normal_enabled = true
+normal_scale = 1.15
+normal_texture = ExtResource("66_rmet_nrm")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="mat_car_teal"]
-albedo_color = Color(0.14, 0.24, 0.24, 1)
-metallic = 0.40
-roughness = 0.72
+albedo_color = Color(0.32, 0.54, 0.54, 1)
+albedo_texture = ExtResource("65_rmet_alb")
+metallic = 0.46
+roughness = 1.0
+roughness_texture = ExtResource("67_rmet_rgh")
+normal_enabled = true
+normal_scale = 1.05
+normal_texture = ExtResource("66_rmet_nrm")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="mat_car_dark"]
-albedo_color = Color(0.14, 0.14, 0.16, 1)
-metallic = 0.55
-roughness = 0.65
+albedo_color = Color(0.30, 0.32, 0.36, 1)
+albedo_texture = ExtResource("65_rmet_alb")
+metallic = 0.58
+roughness = 1.0
+roughness_texture = ExtResource("67_rmet_rgh")
+normal_enabled = true
+normal_scale = 1.1
+normal_texture = ExtResource("66_rmet_nrm")
+uv1_scale = Vector3(0.45, 0.45, 0.45)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_car_yellow"]
+albedo_color = Color(0.82, 0.62, 0.16, 1)
+albedo_texture = ExtResource("65_rmet_alb")
+metallic = 0.36
+roughness = 1.0
+roughness_texture = ExtResource("67_rmet_rgh")
+normal_enabled = true
+normal_scale = 1.0
+normal_texture = ExtResource("66_rmet_nrm")
+uv1_scale = Vector3(0.42, 0.42, 0.42)
+uv1_triplanar = true
+uv1_world_triplanar = true
 
 [sub_resource type="StandardMaterial3D" id="mat_tire"]
-albedo_color = Color(0.06, 0.06, 0.06, 1)
-roughness = 0.94
+albedo_color = Color(0.18, 0.18, 0.18, 1)
+albedo_texture = ExtResource("68_asp_alb")
+roughness = 1.0
+roughness_texture = ExtResource("70_asp_rgh")
+normal_enabled = true
+normal_scale = 1.35
+normal_texture = ExtResource("69_asp_nrm")
+uv1_scale = Vector3(1.1, 1.1, 1.1)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_chrome_trim"]
+albedo_color = Color(0.56, 0.54, 0.50, 1)
+albedo_texture = ExtResource("65_rmet_alb")
+metallic = 0.84
+roughness = 0.38
+normal_enabled = true
+normal_scale = 0.55
+normal_texture = ExtResource("66_rmet_nrm")
+uv1_scale = Vector3(0.6, 0.6, 0.6)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="mat_car_glass"]
+albedo_color = Color(0.08, 0.11, 0.12, 1)
+metallic = 0.65
+roughness = 0.18
+
+[sub_resource type="StandardMaterial3D" id="mat_headlight"]
+albedo_color = Color(0.86, 0.78, 0.56, 1)
+roughness = 0.28
+emission_enabled = true
+emission = Color(0.95, 0.68, 0.28, 1)
+emission_energy_multiplier = 0.35
+
+[sub_resource type="StandardMaterial3D" id="mat_window_dark"]
+albedo_color = Color(0.04, 0.045, 0.055, 1)
+metallic = 0.42
+roughness = 0.26
 
 [sub_resource type="StandardMaterial3D" id="mat_lamp_glow"]
 shading_mode = 0
@@ -740,6 +821,550 @@ size = Vector3(8.5, 0.08, 2.4)
 
 [sub_resource type="BoxShape3D" id="bs_8p50_0p72_2p40"]
 size = Vector3(8.5, 0.72, 2.4)
+
+[sub_resource type="BoxShape3D" id="abs_2p10_1p45_4p60"]
+size = Vector3(2.1, 1.45, 4.6)
+
+[sub_resource type="BoxMesh" id="abm_1p98_0p54_4p46"]
+size = Vector3(1.98, 0.54, 4.46)
+
+[sub_resource type="BoxMesh" id="abm_1p92_0p22_1p15"]
+size = Vector3(1.92, 0.22, 1.15)
+
+[sub_resource type="BoxMesh" id="abm_1p74_0p52_2p05"]
+size = Vector3(1.74, 0.52, 2.05)
+
+[sub_resource type="BoxMesh" id="abm_1p82_0p12_2p18"]
+size = Vector3(1.82, 0.12, 2.18)
+
+[sub_resource type="BoxMesh" id="abm_0p05_0p36_1p72"]
+size = Vector3(0.05, 0.36, 1.72)
+
+[sub_resource type="BoxMesh" id="abm_1p66_0p52_0p08"]
+size = Vector3(1.66, 0.52, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_1p62_0p48_0p08"]
+size = Vector3(1.62, 0.48, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_1p88_0p08_1p28"]
+size = Vector3(1.88, 0.08, 1.28)
+
+[sub_resource type="BoxMesh" id="abm_0p95_0p42_0p90"]
+size = Vector3(0.95, 0.42, 0.9)
+
+[sub_resource type="BoxMesh" id="abm_1p22_0p28_0p10"]
+size = Vector3(1.22, 0.28, 0.1)
+
+[sub_resource type="CylinderMesh" id="acm_0p11_0p11_0p10_8"]
+top_radius = 0.11
+bottom_radius = 0.11
+height = 0.1
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_2p12_0p20_0p24"]
+size = Vector3(2.12, 0.2, 0.24)
+
+[sub_resource type="CylinderMesh" id="acm_0p34_0p34_0p25_10"]
+top_radius = 0.34
+bottom_radius = 0.34
+height = 0.25
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="acm_0p19_0p19_0p28_8"]
+top_radius = 0.1904
+bottom_radius = 0.1904
+height = 0.28
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="abs_2p15_1p56_4p90"]
+size = Vector3(2.15, 1.56, 4.9)
+
+[sub_resource type="BoxMesh" id="abm_1p92_0p36_4p78"]
+size = Vector3(1.92, 0.36, 4.78)
+
+[sub_resource type="BoxMesh" id="abm_1p98_0p56_1p48"]
+size = Vector3(1.98, 0.56, 1.48)
+
+[sub_resource type="BoxMesh" id="abm_1p96_1p06_1p50"]
+size = Vector3(1.96, 1.06, 1.5)
+
+[sub_resource type="BoxMesh" id="abm_2p02_0p12_1p60"]
+size = Vector3(2.02, 0.12, 1.6)
+
+[sub_resource type="BoxMesh" id="abm_1p76_0p48_0p08"]
+size = Vector3(1.76, 0.48, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_0p06_0p42_1p08"]
+size = Vector3(0.06, 0.42, 1.08)
+
+[sub_resource type="BoxMesh" id="abm_1p94_0p16_2p02"]
+size = Vector3(1.94, 0.16, 2.02)
+
+[sub_resource type="BoxMesh" id="abm_0p14_0p56_2p04"]
+size = Vector3(0.14, 0.56, 2.04)
+
+[sub_resource type="BoxMesh" id="abm_1p88_0p52_0p10"]
+size = Vector3(1.88, 0.52, 0.1)
+
+[sub_resource type="BoxMesh" id="abm_0p24_0p08_1p85"]
+size = Vector3(0.24, 0.08, 1.85)
+
+[sub_resource type="BoxMesh" id="abm_0p22_0p08_1p65"]
+size = Vector3(0.22, 0.08, 1.65)
+
+[sub_resource type="BoxMesh" id="abm_1p28_0p34_0p10"]
+size = Vector3(1.28, 0.34, 0.1)
+
+[sub_resource type="CylinderMesh" id="acm_0p12_0p12_0p10_8"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.1
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_2p14_0p22_0p24"]
+size = Vector3(2.14, 0.22, 0.24)
+
+[sub_resource type="CylinderMesh" id="acm_0p38_0p38_0p28_10"]
+top_radius = 0.38
+bottom_radius = 0.38
+height = 0.28
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="acm_0p21_0p21_0p31_8"]
+top_radius = 0.2128
+bottom_radius = 0.2128
+height = 0.31
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="abs_2p12_1p76_4p70"]
+size = Vector3(2.12, 1.76, 4.7)
+
+[sub_resource type="BoxMesh" id="abm_2p04_0p66_4p60"]
+size = Vector3(2.04, 0.66, 4.6)
+
+[sub_resource type="BoxMesh" id="abm_1p94_0p72_3p25"]
+size = Vector3(1.94, 0.72, 3.25)
+
+[sub_resource type="BoxMesh" id="abm_2p00_0p12_3p36"]
+size = Vector3(2, 0.12, 3.36)
+
+[sub_resource type="BoxMesh" id="abm_0p08_0p10_2p40"]
+size = Vector3(0.08, 0.1, 2.4)
+
+[sub_resource type="BoxMesh" id="abm_1p80_0p56_0p08"]
+size = Vector3(1.8, 0.56, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_0p06_0p46_2p35"]
+size = Vector3(0.06, 0.46, 2.35)
+
+[sub_resource type="BoxMesh" id="abm_1p56_0p46_0p08"]
+size = Vector3(1.56, 0.46, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_2p14_0p22_0p22"]
+size = Vector3(2.14, 0.22, 0.22)
+
+[sub_resource type="CylinderMesh" id="acm_0p36_0p36_0p26_10"]
+top_radius = 0.36
+bottom_radius = 0.36
+height = 0.26
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="acm_0p20_0p20_0p29_8"]
+top_radius = 0.2016
+bottom_radius = 0.2016
+height = 0.29
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="abs_2p60_3p10_7p60"]
+size = Vector3(2.6, 3.1, 7.6)
+
+[sub_resource type="BoxMesh" id="abm_2p58_2p52_7p56"]
+size = Vector3(2.58, 2.52, 7.56)
+
+[sub_resource type="BoxMesh" id="abm_2p66_0p14_7p64"]
+size = Vector3(2.66, 0.14, 7.64)
+
+[sub_resource type="BoxMesh" id="abm_0p18_0p85_0p18"]
+size = Vector3(0.18, 0.85, 0.18)
+
+[sub_resource type="BoxMesh" id="abm_2p66_2p60_0p14"]
+size = Vector3(2.66, 2.6, 0.14)
+
+[sub_resource type="BoxMesh" id="abm_2p68_2p42_0p12"]
+size = Vector3(2.68, 2.42, 0.12)
+
+[sub_resource type="CylinderMesh" id="acm_0p46_0p46_0p34_10"]
+top_radius = 0.46
+bottom_radius = 0.46
+height = 0.34
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="acm_0p26_0p26_0p37_8"]
+top_radius = 0.2576
+bottom_radius = 0.2576
+height = 0.37
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="abs_2p40_2p50_3p20"]
+size = Vector3(2.4, 2.5, 3.2)
+
+[sub_resource type="BoxMesh" id="abm_2p20_0p44_3p10"]
+size = Vector3(2.2, 0.44, 3.1)
+
+[sub_resource type="BoxMesh" id="abm_1p62_0p96_1p48"]
+size = Vector3(1.62, 0.96, 1.48)
+
+[sub_resource type="BoxMesh" id="abm_2p28_1p62_1p64"]
+size = Vector3(2.28, 1.62, 1.64)
+
+[sub_resource type="BoxMesh" id="abm_2p04_0p62_0p08"]
+size = Vector3(2.04, 0.62, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_1p18_0p80_0p10"]
+size = Vector3(1.18, 0.8, 0.1)
+
+[sub_resource type="CylinderMesh" id="acm_0p08_0p08_2p25_8"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 2.25
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_2p38_0p28_0p24"]
+size = Vector3(2.38, 0.28, 0.24)
+
+[sub_resource type="CylinderMesh" id="acm_0p44_0p44_0p30_10"]
+top_radius = 0.44
+bottom_radius = 0.44
+height = 0.3
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="acm_0p25_0p25_0p33_8"]
+top_radius = 0.2464
+bottom_radius = 0.2464
+height = 0.33
+radial_segments = 8
+
+[sub_resource type="BoxShape3D" id="abs_2p50_2p75_7p20"]
+size = Vector3(2.5, 2.75, 7.2)
+
+[sub_resource type="BoxMesh" id="abm_2p42_1p18_6p80"]
+size = Vector3(2.42, 1.18, 6.8)
+
+[sub_resource type="BoxMesh" id="abm_2p38_1p02_6p60"]
+size = Vector3(2.38, 1.02, 6.6)
+
+[sub_resource type="BoxMesh" id="abm_2p46_0p24_6p72"]
+size = Vector3(2.46, 0.24, 6.72)
+
+[sub_resource type="BoxMesh" id="abm_0p76_0p16_0p76"]
+size = Vector3(0.76, 0.16, 0.76)
+
+[sub_resource type="BoxMesh" id="abm_1p88_0p90_0p78"]
+size = Vector3(1.88, 0.9, 0.78)
+
+[sub_resource type="BoxMesh" id="abm_2p14_0p74_0p08"]
+size = Vector3(2.14, 0.74, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_1p90_0p68_0p08"]
+size = Vector3(1.9, 0.68, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_2p48_0p26_0p24"]
+size = Vector3(2.48, 0.26, 0.24)
+
+[sub_resource type="BoxMesh" id="abm_1p32_0p42_0p10"]
+size = Vector3(1.32, 0.42, 0.1)
+
+[sub_resource type="CylinderMesh" id="acm_0p13_0p13_0p10_8"]
+top_radius = 0.13
+bottom_radius = 0.13
+height = 0.1
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_0p06_0p62_0p92"]
+size = Vector3(0.06, 0.62, 0.92)
+
+[sub_resource type="CylinderMesh" id="acm_0p46_0p46_0p32_10"]
+top_radius = 0.46
+bottom_radius = 0.46
+height = 0.32
+radial_segments = 10
+
+[sub_resource type="CylinderMesh" id="acm_0p26_0p26_0p35_8"]
+top_radius = 0.2576
+bottom_radius = 0.2576
+height = 0.35
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_0p68_0p48_26p80"]
+size = Vector3(0.68, 0.48, 26.8)
+
+[sub_resource type="BoxMesh" id="abm_0p54_1p35_11p40"]
+size = Vector3(0.54, 1.35, 11.4)
+
+[sub_resource type="BoxMesh" id="abm_0p58_1p95_7p60"]
+size = Vector3(0.58, 1.95, 7.6)
+
+[sub_resource type="BoxMesh" id="abm_0p76_0p24_8p00"]
+size = Vector3(0.76, 0.24, 8)
+
+[sub_resource type="BoxMesh" id="abm_2p35_0p16_17p50"]
+size = Vector3(2.35, 0.16, 17.5)
+
+[sub_resource type="CylinderMesh" id="acm_0p08_0p08_3p16_8"]
+top_radius = 0.08
+bottom_radius = 0.08
+height = 3.16
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_0p42_8p40_0p64"]
+size = Vector3(0.42, 8.4, 0.64)
+
+[sub_resource type="BoxMesh" id="abm_2p80_1p95_0p06"]
+size = Vector3(2.8, 1.95, 0.06)
+
+[sub_resource type="BoxMesh" id="abm_3p08_0p16_0p28"]
+size = Vector3(3.08, 0.16, 0.28)
+
+[sub_resource type="BoxMesh" id="abm_3p08_0p20_0p22"]
+size = Vector3(3.08, 0.2, 0.22)
+
+[sub_resource type="BoxMesh" id="abm_0p10_1p95_0p16"]
+size = Vector3(0.1, 1.95, 0.16)
+
+[sub_resource type="BoxMesh" id="abm_2p80_0p08_0p12"]
+size = Vector3(2.8, 0.08, 0.12)
+
+[sub_resource type="BoxMesh" id="abm_2p40_1p95_0p06"]
+size = Vector3(2.4, 1.95, 0.06)
+
+[sub_resource type="BoxMesh" id="abm_2p68_0p16_0p28"]
+size = Vector3(2.68, 0.16, 0.28)
+
+[sub_resource type="BoxMesh" id="abm_2p68_0p20_0p22"]
+size = Vector3(2.68, 0.2, 0.22)
+
+[sub_resource type="BoxMesh" id="abm_2p40_0p08_0p12"]
+size = Vector3(2.4, 0.08, 0.12)
+
+[sub_resource type="BoxMesh" id="abm_2p40_1p90_0p06"]
+size = Vector3(2.4, 1.9, 0.06)
+
+[sub_resource type="BoxMesh" id="abm_0p10_1p90_0p16"]
+size = Vector3(0.1, 1.9, 0.16)
+
+[sub_resource type="BoxMesh" id="abm_2p20_1p90_0p06"]
+size = Vector3(2.2, 1.9, 0.06)
+
+[sub_resource type="BoxMesh" id="abm_2p48_0p16_0p28"]
+size = Vector3(2.48, 0.16, 0.28)
+
+[sub_resource type="BoxMesh" id="abm_2p48_0p20_0p22"]
+size = Vector3(2.48, 0.2, 0.22)
+
+[sub_resource type="BoxMesh" id="abm_2p20_0p08_0p12"]
+size = Vector3(2.2, 0.08, 0.12)
+
+[sub_resource type="BoxMesh" id="abm_1p15_0p16_4p60"]
+size = Vector3(1.15, 0.16, 4.6)
+
+[sub_resource type="BoxMesh" id="abm_0p08_0p08_4p60"]
+size = Vector3(0.08, 0.08, 4.6)
+
+[sub_resource type="BoxMesh" id="abm_0p08_1p00_0p08"]
+size = Vector3(0.08, 1, 0.08)
+
+[sub_resource type="BoxMesh" id="abm_1p35_3p20_1p35"]
+size = Vector3(1.35, 3.2, 1.35)
+
+[sub_resource type="BoxMesh" id="abm_2p40_1p25_1p90"]
+size = Vector3(2.4, 1.25, 1.9)
+
+[sub_resource type="BoxMesh" id="abm_0p18_2p20_6p20"]
+size = Vector3(0.18, 2.2, 6.2)
+
+[sub_resource type="BoxMesh" id="abm_30p80_0p56_0p72"]
+size = Vector3(30.8, 0.56, 0.72)
+
+[sub_resource type="BoxMesh" id="abm_30p40_0p92_0p48"]
+size = Vector3(30.4, 0.92, 0.48)
+
+[sub_resource type="BoxMesh" id="abm_1p12_0p85_1p12"]
+size = Vector3(1.12, 0.85, 1.12)
+
+[sub_resource type="CylinderMesh" id="acm_0p40_0p46_6p50_12"]
+top_radius = 0.4
+bottom_radius = 0.46
+height = 6.5
+radial_segments = 12
+
+[sub_resource type="BoxMesh" id="abm_1p16_0p36_1p16"]
+size = Vector3(1.16, 0.36, 1.16)
+
+[sub_resource type="BoxMesh" id="abm_14p80_0p92_2p15"]
+size = Vector3(14.8, 0.92, 2.15)
+
+[sub_resource type="PrismMesh" id="apm_15p20_2p15_2p05"]
+left_to_right = 0.5
+size = Vector3(15.2, 2.15, 2.05)
+
+[sub_resource type="BoxMesh" id="abm_0p72_8p40_0p42"]
+size = Vector3(0.72, 8.4, 0.42)
+
+[sub_resource type="BoxMesh" id="abm_2p30_2p60_0p06"]
+size = Vector3(2.3, 2.6, 0.06)
+
+[sub_resource type="BoxMesh" id="abm_2p58_0p16_0p28"]
+size = Vector3(2.58, 0.16, 0.28)
+
+[sub_resource type="BoxMesh" id="abm_2p58_0p20_0p22"]
+size = Vector3(2.58, 0.2, 0.22)
+
+[sub_resource type="BoxMesh" id="abm_0p10_2p60_0p16"]
+size = Vector3(0.1, 2.6, 0.16)
+
+[sub_resource type="BoxMesh" id="abm_2p30_0p08_0p12"]
+size = Vector3(2.3, 0.08, 0.12)
+
+[sub_resource type="BoxMesh" id="abm_2p30_2p15_0p06"]
+size = Vector3(2.3, 2.15, 0.06)
+
+[sub_resource type="BoxMesh" id="abm_0p10_2p15_0p16"]
+size = Vector3(0.1, 2.15, 0.16)
+
+[sub_resource type="BoxMesh" id="abm_0p45_3p10_3p20"]
+size = Vector3(0.45, 3.1, 3.2)
+
+[sub_resource type="CylinderMesh" id="acm_1p18_1p18_0p28_14"]
+top_radius = 1.18
+bottom_radius = 1.18
+height = 0.28
+radial_segments = 14
+
+[sub_resource type="CylinderMesh" id="acm_0p44_0p44_0p44_8"]
+top_radius = 0.44
+bottom_radius = 0.44
+height = 0.44
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="acm_0p04_0p04_1p80_6"]
+top_radius = 0.035
+bottom_radius = 0.035
+height = 1.8
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="abm_0p68_0p46_26p80"]
+size = Vector3(0.68, 0.46, 26.8)
+
+[sub_resource type="BoxMesh" id="abm_0p56_1p55_13p00"]
+size = Vector3(0.56, 1.55, 13)
+
+[sub_resource type="BoxMesh" id="abm_0p54_0p95_5p20"]
+size = Vector3(0.54, 0.95, 5.2)
+
+[sub_resource type="BoxMesh" id="abm_2p15_0p16_11p20"]
+size = Vector3(2.15, 0.16, 11.2)
+
+[sub_resource type="BoxMesh" id="abm_0p46_8p40_0p62"]
+size = Vector3(0.46, 8.4, 0.62)
+
+[sub_resource type="CylinderMesh" id="acm_0p72_0p98_5p40_12"]
+top_radius = 0.72
+bottom_radius = 0.98
+height = 5.4
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="acm_1p04_1p04_0p32_12"]
+top_radius = 1.04
+bottom_radius = 1.04
+height = 0.32
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="acm_0p14_0p22_4p80_8"]
+top_radius = 0.14
+bottom_radius = 0.22
+height = 4.8
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_3p20_0p22_0p22"]
+size = Vector3(3.2, 0.22, 0.22)
+
+[sub_resource type="BoxMesh" id="abm_5p80_0p26_0p22"]
+size = Vector3(5.8, 0.26, 0.22)
+
+[sub_resource type="CylinderMesh" id="acm_0p12_0p12_8p20_8"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 8.2
+radial_segments = 8
+
+[sub_resource type="CylinderMesh" id="acm_0p09_0p09_8p20_8"]
+top_radius = 0.09
+bottom_radius = 0.09
+height = 8.2
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_2p20_0p24_0p42"]
+size = Vector3(2.2, 0.24, 0.42)
+
+[sub_resource type="BoxMesh" id="abm_2p00_0p24_0p42"]
+size = Vector3(2, 0.24, 0.42)
+
+[sub_resource type="BoxMesh" id="abm_2p60_0p24_0p42"]
+size = Vector3(2.6, 0.24, 0.42)
+
+[sub_resource type="BoxMesh" id="abm_2p40_0p24_0p42"]
+size = Vector3(2.4, 0.24, 0.42)
+
+[sub_resource type="BoxMesh" id="abm_2p50_0p24_0p42"]
+size = Vector3(2.5, 0.24, 0.42)
+
+[sub_resource type="CylinderMesh" id="acm_0p11_0p16_9p20_8"]
+top_radius = 0.11
+bottom_radius = 0.16
+height = 9.2
+radial_segments = 8
+
+[sub_resource type="BoxMesh" id="abm_2p60_0p16_0p16"]
+size = Vector3(2.6, 0.16, 0.16)
+
+[sub_resource type="BoxMesh" id="abm_31p60_0p05_0p05"]
+size = Vector3(31.6, 0.05, 0.05)
+
+[sub_resource type="BoxMesh" id="abm_0p05_0p05_27p40"]
+size = Vector3(0.05, 0.05, 27.4)
+
+[sub_resource type="BoxMesh" id="abm_41p00_0p04_0p04"]
+size = Vector3(41, 0.04, 0.04)
+
+[sub_resource type="BoxMesh" id="abm_10p00_13p00_14p00"]
+size = Vector3(10, 13, 14)
+
+[sub_resource type="PrismMesh" id="apm_10p80_4p60_14p80"]
+left_to_right = 0.5
+size = Vector3(10.8, 4.6, 14.8)
+
+[sub_resource type="PrismMesh" id="apm_2p40_9p50_2p40"]
+left_to_right = 0.5
+size = Vector3(2.4, 9.5, 2.4)
+
+[sub_resource type="BoxMesh" id="abm_18p00_12p00_12p00"]
+size = Vector3(18, 12, 12)
+
+[sub_resource type="PrismMesh" id="apm_18p80_3p80_12p80"]
+left_to_right = 0.5
+size = Vector3(18.8, 3.8, 12.8)
+
+[sub_resource type="BoxMesh" id="abm_10p00_11p00_22p00"]
+size = Vector3(10, 11, 22)
+
+[sub_resource type="BoxMesh" id="abm_12p00_12p40_24p00"]
+size = Vector3(12, 12.4, 24)
+
+[sub_resource type="BoxMesh" id="abm_4p50_14p00_4p50"]
+size = Vector3(4.5, 14, 4.5)
+
+[sub_resource type="BoxMesh" id="abm_5p80_4p80_5p80"]
+size = Vector3(5.8, 4.8, 5.8)
 
 [node name="TownPlaza" type="Node3D"]
 script = ExtResource("1_gm")
@@ -2126,217 +2751,679 @@ surface_material_override/0 = ExtResource("53_metal")
 shape = SubResource("bs_1p40_1p44_2p40")
 
 [node name="CarWreckPlazaW" type="StaticBody3D" parent="NavZones/NavTown"]
-transform = Transform3D(0.927184, 0, 0.374607, 0, 1, 0, -0.374607, 0, 0.927184, -12.2, 0, 5.5)
+transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, -12.2, 0, 5.5)
 collision_layer = 1
 collision_mask = 0
 
 [node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/CarWreckPlazaW"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
-shape = SubResource("bs_2p10_1p45_4p60")
+shape = SubResource("abs_2p10_1p45_4p60")
 
 [node name="Chassis" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
 cast_shadow = 1
-mesh = SubResource("bm_2p00_0p68_4p50")
+mesh = SubResource("abm_1p98_0p54_4p46")
 surface_material_override/0 = SubResource("mat_car_rust")
 
-[node name="Cabin" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, -0.15)
-cast_shadow = 1
-mesh = SubResource("bm_1p78_0p62_2p20")
-surface_material_override/0 = SubResource("mat_car_rust")
-
-[node name="HoodTrim" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 1.45)
+[node name="TrunkDeck" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -1.62)
 cast_shadow = 0
-mesh = SubResource("bm_1p90_0p12_1p20")
-surface_material_override/0 = ExtResource("53_metal")
+mesh = SubResource("abm_1p92_0p22_1p15")
+surface_material_override/0 = SubResource("mat_car_rust")
+
+[node name="CabinCore" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.12, -0.18)
+cast_shadow = 1
+mesh = SubResource("abm_1p74_0p52_2p05")
+surface_material_override/0 = SubResource("mat_car_rust")
+
+[node name="RoofCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, -0.18)
+cast_shadow = 0
+mesh = SubResource("abm_1p82_0p12_2p18")
+surface_material_override/0 = SubResource("mat_car_rust")
+
+[node name="SideGlassL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, 1.14, -0.18)
+cast_shadow = 0
+mesh = SubResource("abm_0p05_0p36_1p72")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="SideGlassR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.88, 1.14, -0.18)
+cast_shadow = 0
+mesh = SubResource("abm_0p05_0p36_1p72")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 0.8829, -0.4695, 0, 0.4695, 0.8829, 0, 1.12, 0.88)
+cast_shadow = 0
+mesh = SubResource("abm_1p66_0p52_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WindshieldR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 0.9135, 0.4067, 0, -0.4067, 0.9135, 0, 1.12, -1.24)
+cast_shadow = 0
+mesh = SubResource("abm_1p62_0p48_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="PoppedHood" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 0.9272, -0.3746, 0, 0.3746, 0.9272, 0, 1.06, 1.38)
+cast_shadow = 0
+mesh = SubResource("abm_1p88_0p08_1p28")
+surface_material_override/0 = SubResource("mat_car_rust")
+
+[node name="EngineBlock" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 1.52)
+cast_shadow = 0
+mesh = SubResource("abm_0p95_0p42_0p90")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="Grille" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 2.24)
+cast_shadow = 0
+mesh = SubResource("abm_1p22_0p28_0p10")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="HeadlightL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.68, 0.72, 2.24)
+cast_shadow = 0
+mesh = SubResource("acm_0p11_0p11_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
+
+[node name="HeadlightR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.68, 0.72, 2.24)
+cast_shadow = 0
+mesh = SubResource("acm_0p11_0p11_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
 
 [node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 2.28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 2.28)
 cast_shadow = 0
-mesh = SubResource("bm_2p08_0p18_0p24")
-surface_material_override/0 = ExtResource("53_metal")
+mesh = SubResource("abm_2p12_0p20_0p24")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, -2.28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, -2.28)
 cast_shadow = 0
-mesh = SubResource("bm_2p08_0p18_0p24")
-surface_material_override/0 = ExtResource("53_metal")
+mesh = SubResource("abm_2p12_0p20_0p24")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, -0.96, 0.32, 1.38)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, 1.36)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p34_0p34_0p25_10")
 surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, 1.36)
+cast_shadow = 0
+mesh = SubResource("acm_0p19_0p19_0p28_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, 0.96, 0.32, 1.38)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, 1.36)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p34_0p34_0p25_10")
 surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, 1.36)
+cast_shadow = 0
+mesh = SubResource("acm_0p19_0p19_0p28_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, -0.96, 0.32, -1.35)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, -1.36)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p34_0p34_0p25_10")
 surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.34, -1.36)
+cast_shadow = 0
+mesh = SubResource("acm_0p19_0p19_0p28_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, 0.96, 0.32, -1.35)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, -1.36)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p34_0p34_0p25_10")
 surface_material_override/0 = SubResource("mat_tire")
 
+[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaW"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.34, -1.36)
+cast_shadow = 0
+mesh = SubResource("acm_0p19_0p19_0p28_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
 [node name="CarWreckPlazaE" type="StaticBody3D" parent="NavZones/NavTown"]
-transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 12.2, 0, -5.5)
+transform = Transform3D(0.9659, 0, 0.2588, 0, 1, 0, -0.2588, 0, 0.9659, 12.2, 0, -5.5)
 collision_layer = 1
 collision_mask = 0
 
 [node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
-shape = SubResource("bs_2p10_1p45_4p60")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+shape = SubResource("abs_2p15_1p56_4p90")
 
-[node name="Chassis" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
-cast_shadow = 1
-mesh = SubResource("bm_2p00_0p68_4p50")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="Cabin" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, -0.15)
-cast_shadow = 1
-mesh = SubResource("bm_1p78_0p62_2p20")
-surface_material_override/0 = SubResource("mat_car_teal")
-
-[node name="HoodTrim" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 1.45)
+[node name="Frame" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.48, 0)
 cast_shadow = 0
-mesh = SubResource("bm_1p90_0p12_1p20")
-surface_material_override/0 = ExtResource("53_metal")
+mesh = SubResource("abm_1p92_0p36_4p78")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="HoodBody" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 1.62)
+cast_shadow = 1
+mesh = SubResource("abm_1p98_0p56_1p48")
+surface_material_override/0 = SubResource("mat_car_teal")
+
+[node name="CabBody" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, 0.22)
+cast_shadow = 1
+mesh = SubResource("abm_1p96_1p06_1p50")
+surface_material_override/0 = SubResource("mat_car_teal")
+
+[node name="CabRoof" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.72, 0.22)
+cast_shadow = 0
+mesh = SubResource("abm_2p02_0p12_1p60")
+surface_material_override/0 = SubResource("mat_car_teal")
+
+[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 0.9613, -0.2756, 0, 0.2756, 0.9613, 0, 1.38, 0.99)
+cast_shadow = 0
+mesh = SubResource("abm_1p76_0p48_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="SideGlassL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 1.36, 0.22)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p42_1p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="SideGlassR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 1.36, 0.22)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p42_1p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="BedFloor" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.68, -1.46)
+cast_shadow = 0
+mesh = SubResource("abm_1p94_0p16_2p02")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="BedWallL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.98, -1.46)
+cast_shadow = 0
+mesh = SubResource("abm_0p14_0p56_2p04")
+surface_material_override/0 = SubResource("mat_car_teal")
+
+[node name="BedWallR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.98, -1.46)
+cast_shadow = 0
+mesh = SubResource("abm_0p14_0p56_2p04")
+surface_material_override/0 = SubResource("mat_car_teal")
+
+[node name="Tailgate" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 0.3746, -0.9272, 0, 0.9272, 0.3746, 0, 0.72, -2.56)
+cast_shadow = 0
+mesh = SubResource("abm_1p88_0p52_0p10")
+surface_material_override/0 = SubResource("mat_car_teal")
+
+[node name="BedPlank0" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(0.9511, 0, -0.309, 0.0642, 0.9781, 0.1977, 0.3023, -0.2079, 0.9303, -0.34, 0.88, -1.55)
+cast_shadow = 0
+mesh = SubResource("abm_0p24_0p08_1p85")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="BedPlank1" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(0.9276, 0.1035, 0.3591, -0.0451, 0.9848, -0.1675, -0.371, 0.1392, 0.9182, 0.28, 0.92, -1.42)
+cast_shadow = 0
+mesh = SubResource("abm_0p22_0p08_1p65")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="Grille" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 2.38)
+cast_shadow = 0
+mesh = SubResource("abm_1p28_0p34_0p10")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="HeadlightL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.72, 0.88, 2.38)
+cast_shadow = 0
+mesh = SubResource("acm_0p12_0p12_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
+
+[node name="HeadlightR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.72, 0.88, 2.38)
+cast_shadow = 0
+mesh = SubResource("acm_0p12_0p12_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
 
 [node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 2.28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.42, 2.42)
 cast_shadow = 0
-mesh = SubResource("bm_2p08_0p18_0p24")
-surface_material_override/0 = ExtResource("53_metal")
-
-[node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, -2.28)
-cast_shadow = 0
-mesh = SubResource("bm_2p08_0p18_0p24")
-surface_material_override/0 = ExtResource("53_metal")
+mesh = SubResource("abm_2p14_0p22_0p24")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, -0.96, 0.32, 1.38)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, 1.56)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p38_0p38_0p28_10")
 surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, 1.56)
+cast_shadow = 0
+mesh = SubResource("acm_0p21_0p21_0p31_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, 0.96, 0.32, 1.38)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, 1.56)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p38_0p38_0p28_10")
 surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, 1.56)
+cast_shadow = 0
+mesh = SubResource("acm_0p21_0p21_0p31_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, -0.96, 0.32, -1.35)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, -1.52)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p38_0p38_0p28_10")
 surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.38, -1.52)
+cast_shadow = 0
+mesh = SubResource("acm_0p21_0p21_0p31_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, 0.96, 0.32, -1.35)
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, -1.52)
 cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
+mesh = SubResource("acm_0p38_0p38_0p28_10")
 surface_material_override/0 = SubResource("mat_tire")
 
+[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckPlazaE"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.38, -1.52)
+cast_shadow = 0
+mesh = SubResource("acm_0p21_0p21_0p31_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
 [node name="CarWreckAlley" type="StaticBody3D" parent="NavZones/NavTown"]
-transform = Transform3D(0.0697565, 0, 0.997564, 0, 1, 0, -0.997564, 0, 0.0697565, -18.5, 0, -34)
+transform = Transform3D(0.0698, 0, -0.9976, 0, 1, 0, 0.9976, 0, 0.0698, -18.5, 0, -34)
 collision_layer = 1
 collision_mask = 0
 
 [node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.725, 0)
-shape = SubResource("bs_2p10_1p45_4p60")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.88, 0)
+shape = SubResource("abs_2p12_1p76_4p70")
 
-[node name="Chassis" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+[node name="LowerBody" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.64, 0)
 cast_shadow = 1
-mesh = SubResource("bm_2p00_0p68_4p50")
+mesh = SubResource("abm_2p04_0p66_4p60")
 surface_material_override/0 = SubResource("mat_car_dark")
 
-[node name="Cabin" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.24, -0.15)
+[node name="RoofBox" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.28, -0.58)
 cast_shadow = 1
-mesh = SubResource("bm_1p78_0p62_2p20")
+mesh = SubResource("abm_1p94_0p72_3p25")
 surface_material_override/0 = SubResource("mat_car_dark")
 
-[node name="HoodTrim" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96, 1.45)
+[node name="RoofCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.68, -0.58)
 cast_shadow = 0
-mesh = SubResource("bm_1p90_0p12_1p20")
-surface_material_override/0 = ExtResource("53_metal")
-
-[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, 2.28)
-cast_shadow = 0
-mesh = SubResource("bm_2p08_0p18_0p24")
-surface_material_override/0 = ExtResource("53_metal")
-
-[node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.38, -2.28)
-cast_shadow = 0
-mesh = SubResource("bm_2p08_0p18_0p24")
-surface_material_override/0 = ExtResource("53_metal")
-
-[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, -0.96, 0.32, 1.38)
-cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, 0.96, 0.32, 1.38)
-cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, -0.96, 0.32, -1.35)
-cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
-transform = Transform3D(6.12323e-17, -1, 0, 1, 6.12323e-17, -0, 0, 0, 1, 0.96, 0.32, -1.35)
-cast_shadow = 0
-mesh = SubResource("cm_0p32_0p32_0p24_8")
-surface_material_override/0 = SubResource("mat_tire")
-
-[node name="SemiTrailer" type="StaticBody3D" parent="NavZones/NavTown"]
-transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -13.5, 1.55, 18.2)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
-mesh = SubResource("bm_2p60_3p10_7p60")
-surface_material_override/0 = ExtResource("53_metal")
-
-[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/SemiTrailer"]
-shape = SubResource("bs_2p60_3p10_7p60")
-
-[node name="SemiCab" type="StaticBody3D" parent="NavZones/NavTown"]
-transform = Transform3D(0.951057, 0, 0.309017, 0, 1, 0, -0.309017, 0, 0.951057, -12.6, 1.15, 13)
-collision_layer = 1
-collision_mask = 0
-
-[node name="Mesh" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
-mesh = SubResource("bm_2p30_2p30_2p80")
+mesh = SubResource("abm_2p00_0p12_3p36")
 surface_material_override/0 = SubResource("mat_car_rust")
 
+[node name="RackBarL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.76, 1.8, -0.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p08_0p10_2p40")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="RackBarR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.76, 1.8, -0.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p08_0p10_2p40")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 0.9511, -0.309, 0, 0.309, 0.9511, 0, 1.32, 1.06)
+cast_shadow = 0
+mesh = SubResource("abm_1p80_0p56_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="CargoGlassL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.98, 1.34, -0.55)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p46_2p35")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="CargoGlassR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.98, 1.34, -0.55)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p46_2p35")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="RearGlass" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.34, -2.22)
+cast_shadow = 0
+mesh = SubResource("abm_1p56_0p46_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 2.32)
+cast_shadow = 0
+mesh = SubResource("abm_2p14_0p22_0p22")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -2.32)
+cast_shadow = 0
+mesh = SubResource("abm_2p14_0p22_0p22")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, 1.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p36_0p36_0p26_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, 1.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p20_0p20_0p29_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, 1.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p36_0p36_0p26_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, 1.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p20_0p20_0p29_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, -1.42)
+cast_shadow = 0
+mesh = SubResource("acm_0p36_0p36_0p26_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -0.98, 0.36, -1.42)
+cast_shadow = 0
+mesh = SubResource("acm_0p20_0p20_0p29_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, -1.42)
+cast_shadow = 0
+mesh = SubResource("acm_0p36_0p36_0p26_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/CarWreckAlley"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.98, 0.36, -1.42)
+cast_shadow = 0
+mesh = SubResource("acm_0p20_0p20_0p29_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="SemiTrailer" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, 0.9848, -13.5, 0, 18.2)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, 0)
+shape = SubResource("abs_2p60_3p10_7p60")
+
+[node name="BoxBody" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 0)
+cast_shadow = 1
+mesh = SubResource("abm_2p58_2p52_7p56")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="RoofTrim" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.3, 0)
+cast_shadow = 0
+mesh = SubResource("abm_2p66_0p14_7p64")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="GearL" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.92, 0.42, -2.55)
+cast_shadow = 0
+mesh = SubResource("abm_0p18_0p85_0p18")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="GearR" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.92, 0.42, -2.55)
+cast_shadow = 0
+mesh = SubResource("abm_0p18_0p85_0p18")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="RearFrame" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 3.78)
+cast_shadow = 0
+mesh = SubResource("abm_2p66_2p60_0p14")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib0" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, -3)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib1" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, -2)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib2" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, -1)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib3" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 0)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib4" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 1)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib5" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 2)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SideRib6" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.02, 3)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_2p42_0p12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="WheelAL" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, 2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p34_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelALCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, 2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p37_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelAR" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, 2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p34_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelARCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, 2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p37_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelBL" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, 3.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p34_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelBLCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, 3.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p37_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelBR" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, 3.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p34_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelBRCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiTrailer"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, 3.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p37_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="SemiCab" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9511, 0, -0.309, 0, 1, 0, 0.309, 0, 0.9511, -12.6, 0, 13)
+collision_layer = 1
+collision_mask = 0
+
 [node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/SemiCab"]
-shape = SubResource("bs_2p30_2p30_2p80")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 0)
+shape = SubResource("abs_2p40_2p50_3p20")
+
+[node name="Frame" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_0p44_3p10")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="EngineSnout" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.18, -0.82)
+cast_shadow = 1
+mesh = SubResource("abm_1p62_0p96_1p48")
+surface_material_override/0 = SubResource("mat_car_rust")
+
+[node name="CabShell" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.56, 0.62)
+cast_shadow = 1
+mesh = SubResource("abm_2p28_1p62_1p64")
+surface_material_override/0 = SubResource("mat_car_rust")
+
+[node name="CabWindshield" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.88, -0.22)
+cast_shadow = 0
+mesh = SubResource("abm_2p04_0p62_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="Grille" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, -1.58)
+cast_shadow = 0
+mesh = SubResource("abm_1p18_0p80_0p10")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="StackL" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.22, 1.98, 1.32)
+cast_shadow = 0
+mesh = SubResource("acm_0p08_0p08_2p25_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="StackR" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.22, 1.98, 1.32)
+cast_shadow = 0
+mesh = SubResource("acm_0p08_0p08_2p25_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -1.62)
+cast_shadow = 0
+mesh = SubResource("abm_2p38_0p28_0p24")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="HeadlightL" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.86, 0.96, -1.58)
+cast_shadow = 0
+mesh = SubResource("acm_0p12_0p12_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
+
+[node name="HeadlightR" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.86, 0.96, -1.58)
+cast_shadow = 0
+mesh = SubResource("acm_0p12_0p12_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
+
+[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.12, 0.44, -0.92)
+cast_shadow = 0
+mesh = SubResource("acm_0p44_0p44_0p30_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.12, 0.44, -0.92)
+cast_shadow = 0
+mesh = SubResource("acm_0p25_0p25_0p33_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.12, 0.44, -0.92)
+cast_shadow = 0
+mesh = SubResource("acm_0p44_0p44_0p30_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.12, 0.44, -0.92)
+cast_shadow = 0
+mesh = SubResource("acm_0p25_0p25_0p33_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.12, 0.44, 0.95)
+cast_shadow = 0
+mesh = SubResource("acm_0p44_0p44_0p30_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.12, 0.44, 0.95)
+cast_shadow = 0
+mesh = SubResource("acm_0p25_0p25_0p33_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.12, 0.44, 0.95)
+cast_shadow = 0
+mesh = SubResource("acm_0p44_0p44_0p30_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/SemiCab"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.12, 0.44, 0.95)
+cast_shadow = 0
+mesh = SubResource("acm_0p25_0p25_0p33_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
 
 [node name="FencePaP_W" type="StaticBody3D" parent="NavZones/NavTown"]
 transform = Transform3D(6.12323e-17, 0, 1, 0, 1, 0, -1, 0, 6.12323e-17, -3.3, 1.05, 0.5)
@@ -2915,90 +4002,6 @@ cast_shadow = 0
 mesh = SubResource("qm_2p20_2p20")
 surface_material_override/0 = ExtResource("62_blood")
 
-[node name="CurbFire0" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -3.4, 0.72, -1.8)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire1" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, -5.8, 0.72, 2.8)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire2" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -4.6, 0.72, 4.2)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire3" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 3.4, 0.72, -1.5)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire4" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, 5.8, 0.72, 3)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire5" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, 4.6, 0.72, -3.2)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire6" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -3.5, 0.72, -5.8)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire7" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, 3.5, 0.72, -5.8)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire8" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.1, 0, 0, 0, 1.1, 0, 0, 0, 1.1, -9.2, 0.72, 13.5)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire9" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -4.2, 0.72, 14.2)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire10" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -12.2, 1.25, 6.6)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire11" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 12.2, 1.25, -4.4)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire12" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(1.0, 0, 0, 0, 1.0, 0, 0, 0, 1.0, -2.8, 0.72, -34.6)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
-[node name="CurbFire13" type="MeshInstance3D" parent="EnvDressing"]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, 2.8, 0.72, -34.6)
-cast_shadow = 0
-mesh = SubResource("qm_1p15_1p45")
-surface_material_override/0 = ExtResource("58_fire")
-
 [node name="GodRay0" type="MeshInstance3D" parent="EnvDressing"]
 transform = Transform3D(0.970296, 0.241922, 0, -0.230081, 0.922806, -0.309017, -0.074758, 0.299838, 0.951057, -25.5, 6.8, 1.2)
 cast_shadow = 0
@@ -3056,6 +4059,1382 @@ preprocess = 3.0
 visibility_aabb = AABB(-45, -10, -45, 90, 26, 90)
 process_material = SubResource("pm_ember")
 draw_pass_1 = SubResource("mesh_ember")
+
+[node name="YellowBusWreck" type="StaticBody3D" parent="NavZones/NavTown"]
+transform = Transform3D(0.9135, 0, 0.4067, 0, 1, 0, -0.4067, 0, 0.9135, 10.4, 0, 17.8)
+collision_layer = 1
+collision_mask = 0
+
+[node name="Col" type="CollisionShape3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.38, 0)
+shape = SubResource("abs_2p50_2p75_7p20")
+
+[node name="LowerBody" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.02, 0)
+cast_shadow = 1
+mesh = SubResource("abm_2p42_1p18_6p80")
+surface_material_override/0 = SubResource("mat_car_yellow")
+
+[node name="UpperCab" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.08, -0.06)
+cast_shadow = 1
+mesh = SubResource("abm_2p38_1p02_6p60")
+surface_material_override/0 = SubResource("mat_car_yellow")
+
+[node name="RoofCap" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.66, -0.06)
+cast_shadow = 0
+mesh = SubResource("abm_2p46_0p24_6p72")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="RoofVent" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.82, -0.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p76_0p16_0p76")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="NoseHood" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.98, 3.55)
+cast_shadow = 0
+mesh = SubResource("abm_1p88_0p90_0p78")
+surface_material_override/0 = SubResource("mat_car_yellow")
+
+[node name="WindshieldF" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.04, 3.26)
+cast_shadow = 0
+mesh = SubResource("abm_2p14_0p74_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="RearGlass" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.04, -3.38)
+cast_shadow = 0
+mesh = SubResource("abm_1p90_0p68_0p08")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="BumperF" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 3.92)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p26_0p24")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="BumperR" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -3.48)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p26_0p24")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="Grille" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 3.94)
+cast_shadow = 0
+mesh = SubResource("abm_1p32_0p42_0p10")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="HeadlightL" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, -0.82, 0.96, 3.94)
+cast_shadow = 0
+mesh = SubResource("acm_0p13_0p13_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
+
+[node name="HeadlightR" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0.82, 0.96, 3.94)
+cast_shadow = 0
+mesh = SubResource("acm_0p13_0p13_0p10_8")
+surface_material_override/0 = SubResource("mat_headlight")
+
+[node name="WinL0" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.04, -2.3)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinR0" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.04, -2.3)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinL1" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.04, -1)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinR1" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.04, -1)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinL2" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.04, 0.3)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinR2" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.04, 0.3)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinL3" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.04, 1.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinR3" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.04, 1.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinL4" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 2.04, 2.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WinR4" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.04, 2.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p06_0p62_0p92")
+surface_material_override/0 = SubResource("mat_car_glass")
+
+[node name="WheelFL" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, 2.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p32_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFLCap" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, 2.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p35_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelFR" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, 2.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p32_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelFRCap" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, 2.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p35_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelRL" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, -2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p32_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRLCap" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, -1.18, 0.46, -2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p35_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="WheelRR" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, -2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p46_0p46_0p32_10")
+surface_material_override/0 = SubResource("mat_tire")
+
+[node name="WheelRRCap" type="MeshInstance3D" parent="NavZones/NavTown/YellowBusWreck"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 1.18, 0.46, -2.05)
+cast_shadow = 0
+mesh = SubResource("acm_0p26_0p26_0p35_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+
+[node name="DinerCorniceE" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.78, 8.56, 1)
+cast_shadow = 1
+mesh = SubResource("abm_0p68_0p48_26p80")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerParapetE" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.92, 9.42, -5.8)
+cast_shadow = 1
+mesh = SubResource("abm_0p54_1p35_11p40")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerParapetMid" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.88, 9.72, 0)
+cast_shadow = 1
+mesh = SubResource("abm_0p58_1p95_7p60")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerParapetCap" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.84, 10.76, 0)
+cast_shadow = 0
+mesh = SubResource("abm_0p76_0p24_8p00")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerAwning" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9848, -0.1736, 0, 0.1736, 0.9848, 0, 0, 0, 1, -17.65, 3.28, 0.5)
+cast_shadow = 1
+mesh = SubResource("abm_2p35_0p16_17p50")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerAwningCol0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.65, 1.58, -7.4)
+cast_shadow = 0
+mesh = SubResource("acm_0p08_0p08_3p16_8")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerAwningCol1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.65, 1.58, -2.5)
+cast_shadow = 0
+mesh = SubResource("acm_0p08_0p08_3p16_8")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerAwningCol2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.65, 1.58, 2.5)
+cast_shadow = 0
+mesh = SubResource("acm_0p08_0p08_3p16_8")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerAwningCol3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.65, 1.58, 8.4)
+cast_shadow = 0
+mesh = SubResource("acm_0p08_0p08_3p16_8")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerPilaster0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.68, 4.2, -11.4)
+cast_shadow = 1
+mesh = SubResource("abm_0p42_8p40_0p64")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerPilaster1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.68, 4.2, -4.6)
+cast_shadow = 1
+mesh = SubResource("abm_0p42_8p40_0p64")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerPilaster2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.68, 4.2, -1.9)
+cast_shadow = 1
+mesh = SubResource("abm_0p42_8p40_0p64")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerPilaster3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.68, 4.2, 1.9)
+cast_shadow = 1
+mesh = SubResource("abm_0p42_8p40_0p64")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerPilaster4" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.68, 4.2, 5.2)
+cast_shadow = 1
+mesh = SubResource("abm_0p42_8p40_0p64")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerPilaster5" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.68, 4.2, 13.4)
+cast_shadow = 1
+mesh = SubResource("abm_0p42_8p40_0p64")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerWinG0Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.73, 1.65, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p80_1p95_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="DinerWinG0Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 0.615, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_3p08_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinG0Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 2.705, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_3p08_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinG0FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 1.65, -9.2)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinG0FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 1.65, -6.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinG0Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 1.73, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p80_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinG1Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.73, 1.65, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_1p95_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="DinerWinG1Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 0.615, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinG1Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 2.705, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinG1FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 1.65, 2.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinG1FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 1.65, 4.8)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinG1Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 1.73, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU0Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.73, 6.05, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_1p90_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="DinerWinU0Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 5.04, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinU0Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 7.08, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinU0FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.05, -9)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU0FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.05, -6.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU0Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.13, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU1Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.73, 6.05, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_1p90_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="DinerWinU1Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 5.04, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinU1Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 7.08, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinU1FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.05, -4.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU1FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.05, -2.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU1Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.13, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU2Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.73, 6.05, 11.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_1p90_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="DinerWinU2Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 5.04, 11.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinU2Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.65, 7.08, 11.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="DinerWinU2FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.05, 10.1)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU2FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.05, 12.3)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerWinU2Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -18.674, 6.13, 11.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerBalcLedge" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -18.18, 3.96, 7.5)
+cast_shadow = 0
+mesh = SubResource("abm_1p15_0p16_4p60")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="DinerBalcRailTop" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.68, 4.95, 7.5)
+cast_shadow = 0
+mesh = SubResource("abm_0p08_0p08_4p60")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerBalcPost0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.68, 4.46, 5.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p08_1p00_0p08")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerBalcPost1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.68, 4.46, 9.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p08_1p00_0p08")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerChimney" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 10.1, -6.5)
+cast_shadow = 1
+mesh = SubResource("abm_1p35_3p20_1p35")
+surface_material_override/0 = ExtResource("49_diner")
+
+[node name="DinerHVAC" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.5, 9.3, 9.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_1p25_1p90")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="DinerRoofSignFrame" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9945, -0.1045, 0, 0.1045, 0.9945, 0, 0, 0, 1, -21, 9.8, 2.5)
+cast_shadow = 0
+mesh = SubResource("abm_0p18_2p20_6p20")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankCorniceS" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.6, -17.68)
+cast_shadow = 1
+mesh = SubResource("abm_30p80_0p56_0p72")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankParapetS" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.28, -17.85)
+cast_shadow = 1
+mesh = SubResource("abm_30p40_0p92_0p48")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankColPlinth0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 0.425, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p12_0p85_1p12")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColShaft0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 4.1, -16.45)
+cast_shadow = 1
+mesh = SubResource("acm_0p40_0p46_6p50_12")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankColCap0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.2, 7.52, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p16_0p36_1p16")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColPlinth1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 0.425, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p12_0p85_1p12")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColShaft1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 4.1, -16.45)
+cast_shadow = 1
+mesh = SubResource("acm_0p40_0p46_6p50_12")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankColCap1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 7.52, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p16_0p36_1p16")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColPlinth2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 0.425, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p12_0p85_1p12")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColShaft2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 4.1, -16.45)
+cast_shadow = 1
+mesh = SubResource("acm_0p40_0p46_6p50_12")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankColCap2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.55, 7.52, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p16_0p36_1p16")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColPlinth3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 0.425, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p12_0p85_1p12")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankColShaft3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 4.1, -16.45)
+cast_shadow = 1
+mesh = SubResource("acm_0p40_0p46_6p50_12")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankColCap3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.2, 7.52, -16.45)
+cast_shadow = 0
+mesh = SubResource("abm_1p16_0p36_1p16")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankEntablature" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.16, -16.75)
+cast_shadow = 1
+mesh = SubResource("abm_14p80_0p92_2p15")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankPediment" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9.68, -16.78)
+cast_shadow = 1
+mesh = SubResource("apm_15p20_2p15_2p05")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankPilaster0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.5, 4.2, -17.68)
+cast_shadow = 0
+mesh = SubResource("abm_0p72_8p40_0p42")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankPilaster1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.8, 4.2, -17.68)
+cast_shadow = 0
+mesh = SubResource("abm_0p72_8p40_0p42")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankPilaster2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.8, 4.2, -17.68)
+cast_shadow = 0
+mesh = SubResource("abm_0p72_8p40_0p42")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankPilaster3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 4.2, -17.68)
+cast_shadow = 0
+mesh = SubResource("abm_0p72_8p40_0p42")
+surface_material_override/0 = ExtResource("50_bank")
+
+[node name="BankWinG0Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1.95, -17.73)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_2p60_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="BankWinG0Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.59, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinG0Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 3.33, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinG0FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.15, 1.95, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p60_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinG0FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.85, 1.95, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p60_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinG0Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 2.03, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinG1Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 1.95, -17.73)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_2p60_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="BankWinG1Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 0.59, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinG1Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 3.33, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinG1FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.65, 1.95, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p60_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinG1FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.95, 1.95, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p60_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinG1Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 2.03, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinU0Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 6.1, -17.73)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_2p15_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="BankWinU0Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 4.965, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinU0Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 7.255, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinU0FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13.15, 6.1, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p15_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinU0FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.85, 6.1, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p15_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinU0Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 6.18, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinU1Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 6.1, -17.73)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_2p15_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="BankWinU1Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 4.965, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinU1Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 7.255, -17.65)
+cast_shadow = 0
+mesh = SubResource("abm_2p58_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="BankWinU1FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.65, 6.1, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p15_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinU1FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.95, 6.1, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_2p15_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="BankWinU1Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.8, 6.18, -17.674)
+cast_shadow = 0
+mesh = SubResource("abm_2p30_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="VaultFrame" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.6, 1.55, -24.5)
+cast_shadow = 0
+mesh = SubResource("abm_0p45_3p10_3p20")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="VaultDoorDisc" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 1, 0, -0.829, 0, -0.5592, -0.5592, 0, 0.829, 12.6, 1.48, -23.6)
+cast_shadow = 1
+mesh = SubResource("acm_1p18_1p18_0p28_14")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="VaultWheel" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 1, 0, -0.829, 0, -0.5592, -0.5592, 0, 0.829, 12.42, 1.48, -23.48)
+cast_shadow = 0
+mesh = SubResource("acm_0p44_0p44_0p44_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="TellerBar0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 2.15, -22.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p04_0p04_1p80_6")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="TellerBar1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.3, 2.15, -22.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p04_0p04_1p80_6")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="TellerBar2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.1, 2.15, -22.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p04_0p04_1p80_6")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="TellerBar3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 2.15, -22.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p04_0p04_1p80_6")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="PowerCorniceW" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.78, 8.56, 1)
+cast_shadow = 1
+mesh = SubResource("abm_0p68_0p46_26p80")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerParapetN" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.92, 9.52, -5.5)
+cast_shadow = 1
+mesh = SubResource("abm_0p56_1p55_13p00")
+surface_material_override/0 = ExtResource("51_power_mat")
+
+[node name="PowerParapetRuin" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 0.9945, 0.1045, 0, -0.1045, 0.9945, 18.95, 9.15, 9.8)
+cast_shadow = 0
+mesh = SubResource("abm_0p54_0p95_5p20")
+surface_material_override/0 = ExtResource("51_power_mat")
+
+[node name="PowerAwning" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9781, 0.2079, 0, -0.2079, 0.9781, 0, 0, 0, 1, 17.75, 3.25, 0)
+cast_shadow = 1
+mesh = SubResource("abm_2p15_0p16_11p20")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerButtress0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.68, 4.2, -11.2)
+cast_shadow = 1
+mesh = SubResource("abm_0p46_8p40_0p62")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerButtress1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.68, 4.2, -4.5)
+cast_shadow = 1
+mesh = SubResource("abm_0p46_8p40_0p62")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerButtress2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.68, 4.2, -1.9)
+cast_shadow = 1
+mesh = SubResource("abm_0p46_8p40_0p62")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerButtress3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.68, 4.2, 1.9)
+cast_shadow = 1
+mesh = SubResource("abm_0p46_8p40_0p62")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerButtress4" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.68, 4.2, 5.2)
+cast_shadow = 1
+mesh = SubResource("abm_0p46_8p40_0p62")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerButtress5" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.68, 4.2, 13.2)
+cast_shadow = 1
+mesh = SubResource("abm_0p46_8p40_0p62")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerStack" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 11.2, -7.2)
+cast_shadow = 1
+mesh = SubResource("acm_0p72_0p98_5p40_12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerStackBand" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 13.1, -7.2)
+cast_shadow = 0
+mesh = SubResource("acm_1p04_1p04_0p32_12")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="PowerMast" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 10.9, 9.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p14_0p22_4p80_8")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="PowerCrossArm" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 12.6, 9.2)
+cast_shadow = 0
+mesh = SubResource("abm_3p20_0p22_0p22")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="PowerTruss0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9511, -0.309, 0, 0.309, 0.9511, 0, 0, 0, 1, 21.6, 9.15, 4.6)
+cast_shadow = 0
+mesh = SubResource("abm_5p80_0p26_0p22")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="PowerTruss1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9272, -0.3746, 0, 0.3746, 0.9272, 0, 0, 0, 1, 21.6, 9.15, 6.8)
+cast_shadow = 0
+mesh = SubResource("abm_5p80_0p26_0p22")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="PowerTruss2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.8988, -0.4384, 0, 0.4384, 0.8988, 0, 0, 0, 1, 21.6, 9.15, 9)
+cast_shadow = 0
+mesh = SubResource("abm_5p80_0p26_0p22")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="PowerWinG0Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.73, 1.75, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p80_1p95_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="PowerWinG0Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 0.715, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_3p08_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinG0Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 2.805, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_3p08_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinG0FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 1.75, -9.2)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinG0FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 1.75, -6.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinG0Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 1.83, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p80_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinG1Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.73, 1.75, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_1p95_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="PowerWinG1Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 0.715, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinG1Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 2.805, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinG1FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 1.75, 2.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinG1FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 1.75, 4.8)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p95_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinG1Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 1.83, 3.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinU0Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.73, 6.05, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_1p90_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="PowerWinU0Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 5.04, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinU0Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 7.08, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p68_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinU0FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 6.05, -9)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinU0FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 6.05, -6.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinU0Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 6.13, -7.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinU1Glass" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.73, 6.05, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_1p90_0p06")
+surface_material_override/0 = SubResource("mat_window_dark")
+
+[node name="PowerWinU1Sill" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 5.04, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p16_0p28")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinU1Hdr" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.65, 7.08, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p48_0p20_0p22")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="PowerWinU1FrmL" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 6.05, -4.6)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinU1FrmR" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 6.05, -2.4)
+cast_shadow = 0
+mesh = SubResource("abm_0p10_1p90_0p16")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerWinU1Mull" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 18.674, 6.13, -3.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_0p08_0p12")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerPipe0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.62, 4.1, -10.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p12_0p12_8p20_8")
+surface_material_override/0 = SubResource("mat_chrome_trim")
+
+[node name="PowerPipe1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.62, 4.1, -9.85)
+cast_shadow = 0
+mesh = SubResource("acm_0p09_0p09_8p20_8")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="PowerBalcLedge" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.18, 3.96, 7.5)
+cast_shadow = 0
+mesh = SubResource("abm_1p15_0p16_4p60")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="PowerBalcRailTop" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.68, 4.95, 7.5)
+cast_shadow = 0
+mesh = SubResource("abm_0p08_0p08_4p60")
+surface_material_override/0 = ExtResource("53_metal")
+
+[node name="LavaCurb0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.8, 0.12, -1.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, 0.9781, -6.8, 0.12, 2.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p00_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9511, 0, 0.309, 0, 1, 0, -0.309, 0, 0.9511, -3.8, 0.12, 5.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p60_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9945, 0, -0.1045, 0, 1, 0, 0.1045, 0, 0.9945, 0, 0.12, 5.6)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb4" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9272, 0, -0.3746, 0, 1, 0, 0.3746, 0, 0.9272, 4.2, 0.12, 5)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb5" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9903, 0, 0.1392, 0, 1, 0, -0.1392, 0, 0.9903, 6.9, 0.12, 1.8)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb6" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, 6.8, 0.12, -2.5)
+cast_shadow = 0
+mesh = SubResource("abm_2p20_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb7" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 3.8, 0.12, -5.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p50_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="LavaCurb8" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, -3.6, 0.12, -5.4)
+cast_shadow = 0
+mesh = SubResource("abm_2p40_0p24_0p42")
+surface_material_override/0 = ExtResource("48_concrete")
+
+[node name="UtilPole0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9991, 0.0418, 0.0029, -0.0419, 0.9967, 0.0697, 0, -0.0698, 0.9976, -15.8, 4.6, -13.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p11_0p16_9p20_8")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilCross0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, 0.0698, -0.9976, 0, 0.9976, 0.0698, 1, 0, 0, -15.8, 8.65, -13.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p60_0p16_0p16")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilPole1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9993, -0.0366, 0.0022, 0.0366, 0.9975, -0.061, 0, 0.061, 0.9981, 15.8, 4.6, -13.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p11_0p16_9p20_8")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilCross1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9981, -0.061, 0, 0.061, 0.9981, 0, 0, 0, 1, 15.8, 8.65, -13.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p60_0p16_0p16")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilPole2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9986, -0.0521, 0.0046, 0.0523, 0.9948, -0.087, 0, 0.0872, 0.9962, -15.8, 4.6, 14.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p11_0p16_9p20_8")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilCross2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0, -0.0872, -0.9962, 0, 0.9962, -0.0872, 1, 0, 0, -15.8, 8.65, 14.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p60_0p16_0p16")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilPole3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9989, 0.047, 0.0037, -0.0471, 0.9958, 0.0784, 0, -0.0785, 0.9969, 15.8, 4.6, 14.2)
+cast_shadow = 0
+mesh = SubResource("acm_0p11_0p16_9p20_8")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="UtilCross3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9969, 0.0785, 0, -0.0785, 0.9969, 0, 0, 0, 1, 15.8, 8.65, 14.2)
+cast_shadow = 0
+mesh = SubResource("abm_2p60_0p16_0p16")
+surface_material_override/0 = ExtResource("52_wood")
+
+[node name="PowerWire0" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.45, -13.2)
+cast_shadow = 0
+mesh = SubResource("abm_31p60_0p05_0p05")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="PowerWire1" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 8.45, 14.2)
+cast_shadow = 0
+mesh = SubResource("abm_31p60_0p05_0p05")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="PowerWire2" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.8, 8.4, 0.5)
+cast_shadow = 0
+mesh = SubResource("abm_0p05_0p05_27p40")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="PowerWire3" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.8, 8.4, 0.5)
+cast_shadow = 0
+mesh = SubResource("abm_0p05_0p05_27p40")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="PowerWire4" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.7431, 0, -0.6691, 0, 1, 0, 0.6691, 0, 0.7431, 0, 8.2, 0.5)
+cast_shadow = 0
+mesh = SubResource("abm_41p00_0p04_0p04")
+surface_material_override/0 = SubResource("mat_car_dark")
+
+[node name="SkyChurchBase" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9903, 0, -0.1392, 0, 1, 0, 0.1392, 0, 0.9903, -34, 6.5, -48)
+cast_shadow = 0
+mesh = SubResource("abm_10p00_13p00_14p00")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyChurchRoof" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9903, 0, -0.1392, 0, 1, 0, 0.1392, 0, 0.9903, -34, 15.2, -48)
+cast_shadow = 0
+mesh = SubResource("apm_10p80_4p60_14p80")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkySteeple" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9903, 0, -0.1392, 0, 1, 0, 0.1392, 0, 0.9903, -34, 21.5, -44)
+cast_shadow = 0
+mesh = SubResource("apm_2p40_9p50_2p40")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyHallBase" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9945, 0, 0.1045, 0, 1, 0, -0.1045, 0, 0.9945, 26, 6, -52)
+cast_shadow = 0
+mesh = SubResource("abm_18p00_12p00_12p00")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyHallRoof" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9945, 0, 0.1045, 0, 1, 0, -0.1045, 0, 0.9945, 26, 13.8, -52)
+cast_shadow = 0
+mesh = SubResource("apm_18p80_3p80_12p80")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyStoreW" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9976, 0, -0.0698, 0, 1, 0, 0.0698, 0, 0.9976, -50, 5.5, 4)
+cast_shadow = 0
+mesh = SubResource("abm_10p00_11p00_22p00")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyStoreE" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(0.9962, 0, 0.0872, 0, 1, 0, -0.0872, 0, 0.9962, 50, 6.2, -2)
+cast_shadow = 0
+mesh = SubResource("abm_12p00_12p40_24p00")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyWaterTowerLegs" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 7, -34)
+cast_shadow = 0
+mesh = SubResource("abm_4p50_14p00_4p50")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="SkyWaterTowerTank" type="MeshInstance3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 16.5, -34)
+cast_shadow = 0
+mesh = SubResource("abm_5p80_4p80_5p80")
+surface_material_override/0 = SubResource("mat_ruin")
+
+[node name="AAAFire0" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -3.4, 0.04, -1.8)
+
+[node name="AAAFireLight0" type="OmniLight3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 1.19, -1.8)
+light_color = Color(1, 0.42, 0.08, 1)
+light_energy = 2.4
+shadow_enabled = false
+omni_range = 10.5
+script = ExtResource("44_flicker")
+requires_power = false
+base_energy = 2.4
+unpowered_energy = 2.4
+powered_color = Color(1, 0.42, 0.08, 1)
+unpowered_color = Color(1, 0.42, 0.08, 1)
+flicker_intensity = 0.28
+flicker_speed = 9.2
+spark_mode = false
+
+[node name="AAAFire1" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -5.8, 0.04, 2.8)
+
+[node name="AAAFire2" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, -4.6, 0.04, 4.2)
+
+[node name="AAAFire3" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 3.4, 0.04, -1.5)
+
+[node name="AAAFireLight3" type="OmniLight3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 1.19, -1.5)
+light_color = Color(1, 0.42, 0.08, 1)
+light_energy = 2.4
+shadow_enabled = false
+omni_range = 10.5
+script = ExtResource("44_flicker")
+requires_power = false
+base_energy = 2.4
+unpowered_energy = 2.4
+powered_color = Color(1, 0.42, 0.08, 1)
+unpowered_color = Color(1, 0.42, 0.08, 1)
+flicker_intensity = 0.28
+flicker_speed = 9.2
+spark_mode = false
+
+[node name="AAAFire4" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 5.8, 0.04, 3)
+
+[node name="AAAFire5" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 4.6, 0.04, -3.2)
+
+[node name="AAAFire6" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -3.5, 0.04, -5.8)
+
+[node name="AAAFire7" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 3.5, 0.04, -5.8)
+
+[node name="AAAFire8" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -9.2, 0.04, 13.5)
+
+[node name="AAAFire9" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.92, 0, 0, 0, 0.92, 0, 0, 0, 0.92, -4.2, 0.04, 14.2)
+
+[node name="AAAFire10" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.85, 0, 0, 0, 0.85, 0, 0, 0, 0.85, -11.8, 0.95, 7)
+
+[node name="AAAFireLight10" type="OmniLight3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.8, 2.1, 7)
+light_color = Color(1, 0.42, 0.08, 1)
+light_energy = 2.4
+shadow_enabled = false
+omni_range = 10.5
+script = ExtResource("44_flicker")
+requires_power = false
+base_energy = 2.4
+unpowered_energy = 2.4
+powered_color = Color(1, 0.42, 0.08, 1)
+unpowered_color = Color(1, 0.42, 0.08, 1)
+flicker_intensity = 0.28
+flicker_speed = 9.2
+spark_mode = false
+
+[node name="AAAFire11" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.82, 0, 0, 0, 0.82, 0, 0, 0, 0.82, 12.2, 0.88, -4.4)
+
+[node name="AAAFire12" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0.04, -34.6)
+
+[node name="AAAFire13" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.98, 0, 0, 0, 0.98, 0, 0, 0, 0.98, 2.8, 0.04, -34.6)
+
+[node name="AAAFire14" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1.2, 0, 0, 0, 1.2, 0, 0, 0, 1.2, 18.2, 4.06, 7.5)
+
+[node name="AAAFireLight14" type="OmniLight3D" parent="EnvDressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.2, 5.21, 7.5)
+light_color = Color(1, 0.42, 0.08, 1)
+light_energy = 2.4
+shadow_enabled = false
+omni_range = 10.5
+script = ExtResource("44_flicker")
+requires_power = false
+base_energy = 2.4
+unpowered_energy = 2.4
+powered_color = Color(1, 0.42, 0.08, 1)
+unpowered_color = Color(1, 0.42, 0.08, 1)
+flicker_intensity = 0.28
+flicker_speed = 9.2
+spark_mode = false
+
+[node name="AAAFire15" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.8, 4.04, 6.2)
 
 [node name="PoweredLights" type="Node3D" parent="."]
 

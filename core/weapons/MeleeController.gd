@@ -34,6 +34,16 @@ func is_lunging() -> bool:
 	return _active and _lunge_timer > 0.0
 
 
+func is_lunging_attack() -> bool:
+	return _active and _is_lunging_attack
+
+
+func get_melee_progress() -> float:
+	if not _active:
+		return 0.0
+	return clampf(_elapsed / MELEE_DURATION, 0.0, 1.0)
+
+
 func get_lunge_velocity() -> Vector3:
 	return _lunge_velocity
 
@@ -42,11 +52,11 @@ func get_viewmodel_slash_offset() -> Transform3D:
 	if not _active:
 		return Transform3D.IDENTITY
 	var u: float = clampf(_elapsed / MELEE_DURATION, 0.0, 1.0)
-	var swing: float = sin(u * PI)
+	var duck: float = sin(u * PI)
 	var xform := Transform3D.IDENTITY
-	xform = xform.rotated(Vector3.UP, deg_to_rad(-28.0 * swing))
-	xform = xform.rotated(Vector3.RIGHT, deg_to_rad(-18.0 * swing))
-	xform.origin = Vector3(-0.08 * swing, -0.10 * swing, -0.06 * swing)
+	xform = xform.rotated(Vector3.UP, deg_to_rad(22.0 * duck))
+	xform = xform.rotated(Vector3.RIGHT, deg_to_rad(-34.0 * duck))
+	xform.origin = Vector3(-0.18 * duck, -0.32 * duck, 0.08 * duck)
 	return xform
 
 
@@ -119,6 +129,10 @@ func _resolve_melee_hit() -> void:
 	ev.hit_position = hb.global_position
 	var killed: bool = hb.receive_damage(ev, 1.0)
 	EventBus.hit_confirmed.emit(false, killed, ev.amount)
+	if _shooter != null:
+		var rig: Object = _shooter.get("camera_rig")
+		if rig != null and rig.has_method(&"add_trauma_punch"):
+			rig.call(&"add_trauma_punch", -2.2, 3.0)
 	AudioManager.play_2d(&"melee_hit", -2.5, randf_range(0.94, 1.06))
 
 

@@ -69,8 +69,10 @@ func apply_pap_camo(camo_mat: Material) -> void:
 
 
 func _apply_camo_recursive(node: Node, camo_mat: Material) -> void:
+	var lower: String = node.name.to_lower()
+	if lower.contains("hands") or lower.contains("arm") or lower.contains("sleeve") or lower.contains("glove") or lower.contains("knife"):
+		return
 	if node is MeshInstance3D:
-		var lower: String = node.name.to_lower()
 		if not lower.contains("flash") and not lower.contains("sight") and not lower.contains("ring_glow"):
 			(node as MeshInstance3D).material_overlay = camo_mat
 	for child: Node in node.get_children():
