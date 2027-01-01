@@ -104,7 +104,12 @@ static func _ensure_cache_loaded() -> void:
 
 	# First check any animations embedded inside zombie_character itself.
 	var temp_instance: Node = _cached_char_scene.instantiate()
+	var temp_skel: Skeleton3D = null
+	var skel_rel_path: String = ""
 	if temp_instance != null:
+		temp_skel = _find_node_of_type(temp_instance, "Skeleton3D") as Skeleton3D
+		if temp_skel != null:
+			skel_rel_path = _get_relative_node_path(temp_instance, temp_skel)
 		var embedded_ap: AnimationPlayer = _find_node_of_type(temp_instance, "AnimationPlayer") as AnimationPlayer
 		if embedded_ap != null:
 			for anim_name: StringName in embedded_ap.get_animation_list():
@@ -113,12 +118,13 @@ static func _ensure_cache_loaded() -> void:
 					var anim: Animation = embedded_ap.get_animation(anim_name)
 					if anim != null:
 						var dup: Animation = anim.duplicate() as Animation
+						if temp_skel != null and not skel_rel_path.is_empty():
+							_remap_animation_tracks(dup, skel_rel_path, temp_skel)
 						if LOOPING_CLIPS.has(normalized):
 							dup.loop_mode = Animation.LOOP_LINEAR
 						else:
 							dup.loop_mode = Animation.LOOP_NONE
 						lib.add_animation(normalized, dup)
-		temp_instance.queue_free()
 
 	# Then load standalone clip files (overriding embedded clips of the same name).
 	for clip_name: StringName in CLIP_NAMES:
@@ -130,6 +136,8 @@ static func _ensure_cache_loaded() -> void:
 			var anim: Animation = _extract_animation(clip_res)
 			if anim != null:
 				var dup: Animation = anim.duplicate() as Animation
+				if temp_skel != null and not skel_rel_path.is_empty():
+					_remap_animation_tracks(dup, skel_rel_path, temp_skel)
 				if LOOPING_CLIPS.has(clip_name):
 					dup.loop_mode = Animation.LOOP_LINEAR
 				else:
@@ -139,7 +147,61 @@ static func _ensure_cache_loaded() -> void:
 				lib.add_animation(clip_name, dup)
 				break
 
+	if temp_instance != null:
+		temp_instance.queue_free()
+
 	_cached_anim_lib = lib
+
+
+static func _get_relative_node_path(ancestor: Node, target: Node) -> String:
+	if ancestor == null or target == null:
+		return ""
+	if ancestor == target:
+		return "."
+	var parts: PackedStringArray = PackedStringArray()
+	var curr: Node = target
+	while curr != null and curr != ancestor:
+		parts.append(String(curr.name))
+		curr = curr.get_parent()
+	if curr != ancestor:
+		return ""
+	parts.reverse()
+	return "/".join(parts)
+
+
+static func _normalize_bone_key(raw_name: String) -> String:
+	var clean: String = raw_name.to_lower()
+	var colon_idx: int = clean.rfind(":")
+	if colon_idx >= 0:
+		clean = clean.substr(colon_idx + 1)
+	if clean.begins_with("mixamorig_"):
+		clean = clean.substr(10)
+	return clean
+
+
+static func _remap_animation_tracks(anim: Animation, skel_rel_path: String, skeleton: Skeleton3D) -> void:
+	if anim == null or skeleton == null or skel_rel_path.is_empty():
+		return
+	var bone_lookup: Dictionary = {}
+	var bone_count: int = skeleton.get_bone_count()
+	for i: int in bone_count:
+		var exact_name: String = skeleton.get_bone_name(i)
+		bone_lookup[_normalize_bone_key(exact_name)] = exact_name
+
+	for t: int in anim.get_track_count():
+		var tp: NodePath = anim.track_get_path(t)
+		var sub: String = String(tp.get_concatenated_subnames())
+		if sub.is_empty():
+			continue
+		var target_bone: String = ""
+		if skeleton.find_bone(sub) >= 0:
+			target_bone = sub
+		else:
+			var key: String = _normalize_bone_key(sub)
+			if bone_lookup.has(key):
+				target_bone = String(bone_lookup[key])
+		if not target_bone.is_empty():
+			anim.track_set_path(t, NodePath(skel_rel_path + ":" + target_bone))
 
 
 static func _extract_animation(res: Resource) -> Animation:
@@ -201,6 +263,9 @@ func _bind_mixamo_rig(
 	if char_inst == null:
 		return
 	char_inst.name = "MixamoCharacter"
+	# Mixamo characters face +Z; Godot 3D / ZombieAgent forward is -Z.
+	if char_inst is Node3D:
+		(char_inst as Node3D).rotation.y = PI
 	_visual_rig.add_child(char_inst)
 
 	# Hide placeholder mesh visuals (keep anchor hierarchy intact for fallback safety).
@@ -215,16 +280,24 @@ func _bind_mixamo_rig(
 	var skeleton: Skeleton3D = _find_node_of_type(char_inst, "Skeleton3D") as Skeleton3D
 	if skeleton != null:
 		_attach_hitbox_to_bone(skeleton, head_hb, ["head", "neck"], Vector3.ZERO)
-		_attach_hitbox_to_bone(skeleton, torso_hb, ["spine2", "spine1", "upperchest", "chest", "spine"], Vector3.ZERO)
+		var torso_attach: BoneAttachment3D = _attach_hitbox_to_bone(skeleton, torso_hb, ["spine2", "spine1", "upperchest", "chest", "spine"], Vector3.ZERO)
 		_attach_hitbox_to_bone(skeleton, limb_hb, ["hips", "pelvis", "leftupleg", "rightupleg"], Vector3(0.0, -0.45, 0.0))
+		if torso_attach != null and _torso_anchor != null:
+			var fire_aura: Node3D = _torso_anchor.get_node_or_null("FireAura") as Node3D
+			if fire_aura != null:
+				fire_aura.reparent(torso_attach, false)
+				fire_aura.transform = Transform3D(Basis.IDENTITY, Vector3.ZERO)
 
-	# Wire AnimationPlayer + AnimationTree state machine.
+	# Wire AnimationPlayer + AnimationTree (BlendTree -> TimeScale -> output).
 	if _cached_anim_lib != null and _cached_anim_lib.get_animation_list().size() > 0:
 		var ap: AnimationPlayer = _find_node_of_type(char_inst, "AnimationPlayer") as AnimationPlayer
 		if ap == null:
 			ap = AnimationPlayer.new()
 			ap.name = "MixamoAnimPlayer"
 			char_inst.add_child(ap)
+		ap.autoplay = ""
+		ap.stop()
+		ap.root_node = ap.get_path_to(char_inst)
 		if ap.has_animation_library(&"mixamo"):
 			ap.remove_animation_library(&"mixamo")
 		ap.add_animation_library(&"mixamo", _cached_anim_lib)
@@ -256,13 +329,24 @@ func _bind_mixamo_rig(
 				tr.xfade_time = 0.08 if (to_clip == &"swipe" or to_clip == &"death") else 0.14
 				sm.add_transition(from_clip, to_clip, tr)
 
+		var bt := AnimationNodeBlendTree.new()
+		bt.add_node(&"StateMachine", sm)
+		bt.add_node(&"TimeScale", AnimationNodeTimeScale.new())
+		bt.connect_node(&"TimeScale", 0, &"StateMachine")
+		bt.connect_node(&"output", 0, &"TimeScale")
+
+		# Add AnimationTree to the SceneTree BEFORE calling get_path_to().
 		_anim_tree = AnimationTree.new()
 		_anim_tree.name = "MixamoAnimTree"
-		_anim_tree.tree_root = sm
-		_anim_tree.anim_player = _anim_tree.get_path_to(ap)
 		char_inst.add_child(_anim_tree)
+		_anim_tree.tree_root = bt
+		_anim_tree.anim_player = _anim_tree.get_path_to(ap)
+		_anim_tree.root_node = _anim_tree.get_path_to(char_inst)
 		_anim_tree.active = true
-		_state_playback = _anim_tree.get("parameters/playback") as AnimationNodeStateMachinePlayback
+		_anim_tree.set("parameters/TimeScale/scale", 1.0)
+		_state_playback = _anim_tree.get("parameters/StateMachine/playback") as AnimationNodeStateMachinePlayback
+		if _state_playback != null:
+			_state_playback.start(&"walk", true)
 
 	has_mixamo_rig = true
 
@@ -272,40 +356,53 @@ func _attach_hitbox_to_bone(
 		hitbox: HitboxComponent,
 		candidates: Array[String],
 		local_offset: Vector3
-) -> void:
+) -> BoneAttachment3D:
 	if hitbox == null:
-		return
+		return null
 	var bone_idx: int = _find_bone_by_suffix(skeleton, candidates)
 	if bone_idx < 0:
-		return
+		return null
 	var attachment := BoneAttachment3D.new()
 	attachment.name = String(hitbox.name) + "_BoneAttach"
 	attachment.bone_idx = bone_idx
 	skeleton.add_child(attachment)
 	hitbox.reparent(attachment, false)
 	hitbox.transform = Transform3D(Basis.IDENTITY, local_offset)
+	return attachment
 
 
 func _find_bone_by_suffix(skeleton: Skeleton3D, candidates: Array[String]) -> int:
 	var count: int = skeleton.get_bone_count()
 	for cand: String in candidates:
 		for i: int in count:
-			var raw: String = skeleton.get_bone_name(i).to_lower()
-			var clean: String = raw
-			var colon_idx: int = clean.rfind(":")
-			if colon_idx >= 0:
-				clean = clean.substr(colon_idx + 1)
-			if clean.begins_with("mixamorig_"):
-				clean = clean.substr(10)
+			var clean: String = _normalize_bone_key(skeleton.get_bone_name(i))
 			if clean == cand or clean.ends_with("_" + cand):
 				return i
 	return -1
 
 
+func _get_time_scale_for_state(state_name: StringName) -> float:
+	match state_name:
+		&"swipe":
+			return 2.2
+		&"death":
+			return 2.0
+		&"barricade_tear":
+			return 1.35
+		&"run":
+			return 1.15
+		_:
+			return 1.0
+
+
 func play_state(state_name: StringName) -> void:
 	_current_state = state_name
-	if has_mixamo_rig and _state_playback != null and _available_clips.has(state_name):
-		_state_playback.travel(state_name)
+	if has_mixamo_rig and _anim_tree != null and _state_playback != null and _available_clips.has(state_name):
+		_anim_tree.set("parameters/TimeScale/scale", _get_time_scale_for_state(state_name))
+		if (state_name == &"swipe" or state_name == &"death") and _state_playback.get_current_node() == state_name:
+			_state_playback.start(state_name, true)
+		else:
+			_state_playback.travel(state_name)
 
 
 func reset_pose() -> void:
@@ -329,8 +426,9 @@ func reset_pose() -> void:
 		_leg_l.rotation = Vector3.ZERO
 	if _leg_r != null:
 		_leg_r.rotation = Vector3.ZERO
-	if has_mixamo_rig and _state_playback != null:
-		_state_playback.start(&"walk")
+	if has_mixamo_rig and _anim_tree != null and _state_playback != null:
+		_anim_tree.set("parameters/TimeScale/scale", 1.0)
+		_state_playback.start(&"walk", true)
 
 
 func apply_hit_flinch() -> void:

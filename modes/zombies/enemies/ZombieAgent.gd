@@ -11,7 +11,7 @@ const CRAWL_COLLIDER_HEIGHT: float = 0.80
 @export var attack_range: float = 1.70
 @export var attack_windup_sec: float = 0.42
 @export var attack_cooldown_sec: float = 1.30
-@export var death_duration_sec: float = 1.05
+@export var death_duration_sec: float = 1.35
 @export var barricade_tear_interval_sec: float = 1.15
 @export var vault_duration_sec: float = 0.65
 
