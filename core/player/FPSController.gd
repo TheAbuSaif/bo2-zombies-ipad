@@ -394,9 +394,11 @@ func _on_player_damaged(event: DamageEvent, _cur_hp: float, _max_hp: float) -> v
 	var roll_sign: float = -1.0 if _rng.randf() < 0.5 else 1.0
 	if event.damage_type == &"lava":
 		camera_rig.add_trauma_punch(2.0, roll_sign * 1.8, 0.22)
+		AudioManager.play_2d(&"sfx_lava_sizzle", -5.5, _rng.randf_range(0.90, 1.12))
+		AudioManager.play_2d(&"player_hurt", -3.0, _rng.randf_range(0.92, 1.08))
 	elif event.damage_type == &"explosive":
 		camera_rig.add_trauma_punch(5.5, roll_sign * 6.2, 0.58)
-		AudioManager.play_2d(&"player_hurt", -2.0, _rng.randf_range(0.88, 1.02))
+		AudioManager.play_2d(&"player_hurt", -0.5, _rng.randf_range(0.88, 1.02))
 	else:
 		camera_rig.add_trauma_punch(5.2, roll_sign * 6.4, 0.48)
-		AudioManager.play_2d(&"player_hurt", -2.0, _rng.randf_range(0.92, 1.08))
+		AudioManager.play_2d(&"player_hurt", -0.5, _rng.randf_range(0.93, 1.07))

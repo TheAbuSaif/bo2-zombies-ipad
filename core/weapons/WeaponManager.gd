@@ -365,7 +365,7 @@ func physics_update(delta: float, input: InputHandler, can_fire: bool, can_act: 
 	if _shell_clink_timer > 0.0:
 		_shell_clink_timer -= delta
 		if _shell_clink_timer <= 0.0:
-			AudioManager.play_2d(&"sfx_shell_clink", -14.5, randf_range(0.90, 1.15))
+			AudioManager.play_2d(&"sfx_shell_clink", -19.5, randf_range(0.90, 1.15))
 
 	# Handle cookable Frag grenade ([G]).
 	if _update_frag_grenade(delta, input, can_act):

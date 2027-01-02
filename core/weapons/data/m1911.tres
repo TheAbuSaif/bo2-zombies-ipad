@@ -39,6 +39,6 @@ viewmodel_scene = ExtResource("2_vm")
 hip_offset = Vector3(0.18, -0.17, -0.32)
 ads_offset = Vector3(0, -0.0231, -0.22)
 fire_sfx_key = &"pistol_shot"
-fire_volume_db = -3.5
+fire_volume_db = -1.5
 fire_pitch_jitter = 0.045
 pap_upgrade_data = ExtResource("3_pap")

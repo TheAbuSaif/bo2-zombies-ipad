@@ -69,8 +69,8 @@ func _allocate_pools() -> void:
 		p3.name = "Sfx3D_%02d" % i
 		p3.bus = &"SFX"
 		p3.attenuation_model = AudioStreamPlayer3D.ATTENUATION_INVERSE_DISTANCE
-		p3.unit_size = 5.5
-		p3.max_distance = 42.0
+		p3.unit_size = 9.0
+		p3.max_distance = 46.0
 		add_child(p3)
 		_pool_3d_sfx.append(p3)
 
@@ -280,15 +280,15 @@ func play_footstep(is_wood: bool, is_sprinting: bool = false) -> void:
 	play_2d(s, vol, pitch, &"SFX")
 
 
-func play_zombie_vocal(kind: StringName, world_pos: Vector3, volume_db: float = -4.5) -> void:
+func play_zombie_vocal(kind: StringName, world_pos: Vector3, volume_db: float = -2.5) -> void:
 	var key: StringName = &"zombie_%s" % String(kind)
 	var bank: Variant = _vocal_banks.get(key, null)
 	if bank is Array and not (bank as Array).is_empty():
 		var arr: Array = bank as Array
 		var s: AudioStream = arr[_rng.randi() % arr.size()] as AudioStream
-		play_3d(s, world_pos, volume_db, _rng.randf_range(0.90, 1.10), 28.0, &"SFX")
+		play_3d(s, world_pos, volume_db, _rng.randf_range(0.90, 1.10), 38.0, &"SFX")
 		return
-	play_3d(key, world_pos, volume_db, _rng.randf_range(0.85, 1.14), 28.0, &"SFX")
+	play_3d(key, world_pos, volume_db, _rng.randf_range(0.85, 1.14), 38.0, &"SFX")
 
 
 func play_announcer(kind: StringName, volume_db: float = -0.5, delay_sec: float = 0.16) -> void:
@@ -313,18 +313,16 @@ func play_announcer(kind: StringName, volume_db: float = -0.5, delay_sec: float 
 func _resolve_stream(key_or_stream: Variant) -> AudioStream:
 	if key_or_stream is AudioStream:
 		return key_or_stream as AudioStream
-	if key_or_stream is StringName:
-		var k: StringName = key_or_stream as StringName
+	if key_or_stream is StringName or key_or_stream is String:
+		var k: StringName = key_or_stream as StringName if key_or_stream is StringName else StringName(key_or_stream as String)
+		var bank: Variant = _vocal_banks.get(k, null)
+		if bank is Array and not (bank as Array).is_empty():
+			var arr: Array = bank as Array
+			return arr[_rng.randi() % arr.size()] as AudioStream
 		if _streams.has(k):
 			return _streams[k] as AudioStream
 		if _music_streams.has(k):
 			return _music_streams[k] as AudioStream
-	if key_or_stream is String:
-		var ks := StringName(key_or_stream as String)
-		if _streams.has(ks):
-			return _streams[ks] as AudioStream
-		if _music_streams.has(ks):
-			return _music_streams[ks] as AudioStream
 	return null
 
 
@@ -446,6 +444,7 @@ func _load_external_vocal_hooks() -> void:
 	_scan_vocal_group(&"zombie_groan", ["zombie_groan.wav", "zombie_groan_01.wav", "zombie_groan_02.wav", "zombie_groan_03.wav"])
 	_scan_vocal_group(&"zombie_attack", ["zombie_attack.wav", "zombie_attack_01.wav", "zombie_attack_02.wav", "zombie_attack_03.wav"])
 	_scan_vocal_group(&"zombie_death", ["zombie_death.wav", "zombie_death_01.wav", "zombie_death_02.wav", "zombie_death_03.wav"])
+	_scan_vocal_group(&"player_hurt", ["sfx_player_hurt_01.wav", "sfx_player_hurt_02.wav", "sfx_player_hurt_03.wav"])
 	_scan_vocal_group(&"announcer_max_ammo", ["announcer_max_ammo.wav"])
 	_scan_vocal_group(&"announcer_insta_kill", ["announcer_insta_kill.wav"])
 	_scan_vocal_group(&"announcer_double_points", ["announcer_double_points.wav"])

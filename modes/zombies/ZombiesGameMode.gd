@@ -106,7 +106,7 @@ func _ready() -> void:
 	EventBus.player_died.connect(_on_player_died)
 
 	# Start Town volcanic crackling fire & eerie wind ambient loop.
-	AudioManager.start_ambience("res://assets/audio/ambience/town_volcanic_loop.ogg", -7.5)
+	AudioManager.start_ambience("res://assets/audio/ambience/town_volcanic_loop.ogg", -11.0)
 
 	# Prepare initial player & HUD state; wait for first click/Tab before launching Round 1.
 	_reset_match_state()

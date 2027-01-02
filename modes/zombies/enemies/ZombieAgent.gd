@@ -128,7 +128,7 @@ func spawn_zombie(
 	_tear_timer = 0.0
 	_vault_progress = 0.0
 	_is_vaulting = false
-	_groan_timer = randf_range(3.2, 9.5)
+	_groan_timer = randf_range(1.2, 5.0)
 	_restore_standing_collider()
 	_set_fire_aura_active(false)
 	_set_hitboxes_enabled(true)
@@ -246,9 +246,9 @@ func _physics_process(delta: float) -> void:
 	if state_machine.current_state_id != &"dead":
 		_groan_timer -= delta
 		if _groan_timer <= 0.0:
-			_groan_timer = randf_range(5.5, 13.0)
-			if _distance_to_target_horiz() <= 24.0:
-				AudioManager.play_zombie_vocal(&"groan", global_position, -8.5)
+			_groan_timer = randf_range(3.8, 8.8)
+			if _distance_to_target_horiz() <= 32.0:
+				AudioManager.play_zombie_vocal(&"groan", global_position, -2.5)
 	state_machine.physics_step(delta)
 
 
@@ -324,7 +324,6 @@ func _try_deal_attack_damage() -> void:
 	var ev := DamageEvent.create(attack_damage, &"zombie_melee", self, &"zombie")
 	ev.hit_position = target_node.global_position
 	target_hc.apply_damage(ev)
-	AudioManager.play_zombie_vocal(&"attack", global_position, -4.0)
 
 
 func _on_damaged(event: DamageEvent, cur: float, _max: float) -> void:
@@ -506,8 +505,10 @@ class _AttackState extends AIState:
 		_timer = 0.0
 		_struck = false
 		var z: ZombieAgent = agent as ZombieAgent
-		if z != null and z.rig_adapter != null and not z.is_crawler:
-			z.rig_adapter.play_state(&"swipe")
+		if z != null:
+			if z.rig_adapter != null and not z.is_crawler:
+				z.rig_adapter.play_state(&"swipe")
+			AudioManager.play_zombie_vocal(&"attack", z.global_position, -1.0)
 
 	func physics_update(delta: float) -> void:
 		var z: ZombieAgent = agent as ZombieAgent
@@ -562,7 +563,7 @@ class _DeadState extends AIState:
 		if z.rig_adapter != null:
 			var is_hs: bool = z._last_damage_event != null and z._last_damage_event.is_headshot
 			z.rig_adapter.play_death(z.is_crawler, is_hs)
-		AudioManager.play_zombie_vocal(&"death", z.global_position, -4.5)
+		AudioManager.play_zombie_vocal(&"death", z.global_position, -1.5)
 
 	func physics_update(delta: float) -> void:
 		var z: ZombieAgent = agent as ZombieAgent
