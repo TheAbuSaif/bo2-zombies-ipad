@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=25 format=3]
 
 [ext_resource type="Material" path="res://assets/environment/materials/mat_aaa_fire.tres" id="1_fire"]
 [ext_resource type="Material" path="res://assets/environment/materials/mat_aaa_smoke.tres" id="2_smoke"]
@@ -6,73 +6,103 @@
 [ext_resource type="Texture2D" path="res://assets/environment/textures/ember_particle.png" id="4_ember"]
 
 [sub_resource type="Curve" id="curve_flame_scale"]
-_data = [Vector2(0, 0.45), 0.0, 2.2, 0, 0, Vector2(0.32, 1.0), 0.0, 0.0, 0, 0, Vector2(1, 0.25), -1.6, 0.0, 0, 0]
+_data = [Vector2(0, 0.62), 0.0, 1.5, 0, 0, Vector2(0.35, 1.08), 0.0, 0.0, 0, 0, Vector2(1, 0.45), -1.2, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="CurveTexture" id="ctex_flame_scale"]
 curve = SubResource("curve_flame_scale")
 
 [sub_resource type="Gradient" id="grad_flame_alpha"]
-offsets = PackedFloat32Array(0, 0.16, 0.72, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 0.85, 1, 1, 1, 0)
+offsets = PackedFloat32Array(0, 0.14, 0.62, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.96, 1, 0.92, 0.85, 0.72, 1, 0.6, 0.3, 0)
 
 [sub_resource type="GradientTexture1D" id="gtex_flame_alpha"]
 gradient = SubResource("grad_flame_alpha")
 
 [sub_resource type="ParticleProcessMaterial" id="pm_flames"]
 emission_shape = 3
-emission_box_extents = Vector3(0.38, 0.08, 0.38)
-angle_min = -18.0
-angle_max = 18.0
-direction = Vector3(0, 1, 0)
-spread = 16.0
-initial_velocity_min = 1.3
-initial_velocity_max = 2.6
-gravity = Vector3(0, 0.6, 0)
-damping_min = 0.6
-damping_max = 1.2
-scale_min = 0.75
-scale_max = 1.25
+emission_box_extents = Vector3(0.42, 0.06, 0.42)
+angle_min = -10.0
+angle_max = 10.0
+direction = Vector3(0.18, 1, -0.08)
+spread = 14.0
+initial_velocity_min = 0.75
+initial_velocity_max = 1.55
+gravity = Vector3(0.24, 0.75, -0.10)
+damping_min = 0.5
+damping_max = 0.95
+scale_min = 0.82
+scale_max = 1.28
 scale_curve = SubResource("ctex_flame_scale")
 color_ramp = SubResource("gtex_flame_alpha")
 
 [sub_resource type="QuadMesh" id="qm_flame"]
-size = Vector2(0.85, 1.05)
+size = Vector2(1.18, 1.58)
+material = ExtResource("1_fire")
+
+[sub_resource type="Curve" id="curve_base_scale"]
+_data = [Vector2(0, 0.78), 0.0, 0.8, 0, 0, Vector2(0.5, 1.05), 0.0, 0.0, 0, 0, Vector2(1, 0.65), -0.8, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="CurveTexture" id="ctex_base_scale"]
+curve = SubResource("curve_base_scale")
+
+[sub_resource type="ParticleProcessMaterial" id="pm_base_flames"]
+emission_shape = 3
+emission_box_extents = Vector3(0.32, 0.04, 0.32)
+angle_min = -8.0
+angle_max = 8.0
+direction = Vector3(0.08, 1, -0.04)
+spread = 12.0
+initial_velocity_min = 0.25
+initial_velocity_max = 0.62
+gravity = Vector3(0.10, 0.30, -0.05)
+damping_min = 0.4
+damping_max = 0.8
+scale_min = 0.85
+scale_max = 1.18
+scale_curve = SubResource("ctex_base_scale")
+color_ramp = SubResource("gtex_flame_alpha")
+
+[sub_resource type="QuadMesh" id="qm_base_flame"]
+size = Vector2(0.92, 1.02)
 material = ExtResource("1_fire")
 
 [sub_resource type="Curve" id="curve_smoke_scale"]
-_data = [Vector2(0, 0.75), 0.0, 1.2, 0, 0, Vector2(1, 2.2), 1.4, 0.0, 0, 0]
+_data = [Vector2(0, 0.68), 0.0, 1.3, 0, 0, Vector2(1, 2.35), 1.5, 0.0, 0, 0]
 point_count = 2
 
 [sub_resource type="CurveTexture" id="ctex_smoke_scale"]
 curve = SubResource("curve_smoke_scale")
 
 [sub_resource type="Gradient" id="grad_smoke_alpha"]
-offsets = PackedFloat32Array(0, 0.2, 0.68, 1)
-colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.38, 1, 1, 1, 0.28, 1, 1, 1, 0)
+offsets = PackedFloat32Array(0, 0.18, 0.62, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 0.88, 1, 1, 1, 0.55, 1, 1, 1, 0)
 
 [sub_resource type="GradientTexture1D" id="gtex_smoke_alpha"]
 gradient = SubResource("grad_smoke_alpha")
 
 [sub_resource type="ParticleProcessMaterial" id="pm_smoke"]
 emission_shape = 3
-emission_box_extents = Vector3(0.36, 0.12, 0.36)
+emission_box_extents = Vector3(0.38, 0.10, 0.38)
 angle_min = 0.0
 angle_max = 360.0
-direction = Vector3(0.35, 1, -0.15)
-spread = 22.0
-initial_velocity_min = 0.9
-initial_velocity_max = 1.7
-gravity = Vector3(0.18, 0.25, -0.08)
+angular_velocity_min = -16.0
+angular_velocity_max = 16.0
+direction = Vector3(0.34, 1, -0.15)
+spread = 18.0
+initial_velocity_min = 0.85
+initial_velocity_max = 1.55
+gravity = Vector3(0.24, 0.28, -0.12)
 damping_min = 0.3
-damping_max = 0.7
-scale_min = 0.85
-scale_max = 1.35
+damping_max = 0.6
+scale_min = 0.90
+scale_max = 1.38
 scale_curve = SubResource("ctex_smoke_scale")
 color_ramp = SubResource("gtex_smoke_alpha")
 
 [sub_resource type="QuadMesh" id="qm_smoke"]
-size = Vector2(1.15, 1.15)
+size = Vector2(1.55, 1.55)
 material = ExtResource("2_smoke")
 
 [sub_resource type="StandardMaterial3D" id="mat_spark"]
@@ -84,63 +114,70 @@ particles_anim_h_frames = 1
 particles_anim_v_frames = 1
 particles_anim_loop = false
 albedo_texture = ExtResource("4_ember")
-albedo_color = Color(3.2, 1.4, 0.32, 1)
+albedo_color = Color(2.4, 1.05, 0.24, 0.95)
 
 [sub_resource type="ParticleProcessMaterial" id="pm_sparks"]
 emission_shape = 3
-emission_box_extents = Vector3(0.36, 0.1, 0.36)
-direction = Vector3(0.2, 1, -0.1)
-spread = 28.0
-initial_velocity_min = 1.8
-initial_velocity_max = 3.8
-gravity = Vector3(0.15, -0.35, -0.08)
-scale_min = 0.45
-scale_max = 1.15
+emission_box_extents = Vector3(0.45, 0.08, 0.45)
+direction = Vector3(0.28, 1, -0.14)
+spread = 32.0
+initial_velocity_min = 1.4
+initial_velocity_max = 3.2
+gravity = Vector3(0.22, -0.25, -0.10)
+scale_min = 0.42
+scale_max = 1.05
 
 [sub_resource type="QuadMesh" id="qm_spark"]
-size = Vector2(0.08, 0.08)
+size = Vector2(0.06, 0.09)
 material = SubResource("mat_spark")
 
-[sub_resource type="CylinderMesh" id="cm_ember_base"]
-top_radius = 0.48
-bottom_radius = 0.62
-height = 0.06
-radial_segments = 10
+[sub_resource type="PlaneMesh" id="pm_ember_bed"]
+size = Vector2(0.88, 0.88)
 
 [node name="AAAFirePit" type="Node3D"]
 
-[node name="EmberCore" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+[node name="EmberBed" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.015, 0)
 cast_shadow = 0
-mesh = SubResource("cm_ember_base")
+mesh = SubResource("pm_ember_bed")
 surface_material_override/0 = ExtResource("3_lava")
 
-[node name="Flames" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.14, 0)
+[node name="BaseFlames" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
 cast_shadow = 0
-amount = 18
-lifetime = 0.85
+amount = 4
+lifetime = 0.72
 preprocess = 1.0
-visibility_aabb = AABB(-1.5, -0.5, -1.5, 3, 3.8, 3)
+visibility_aabb = AABB(-1.4, -0.4, -1.4, 2.8, 2.8, 2.8)
+process_material = SubResource("pm_base_flames")
+draw_pass_1 = SubResource("qm_base_flame")
+
+[node name="Flames" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.56, 0)
+cast_shadow = 0
+amount = 9
+lifetime = 0.96
+preprocess = 1.2
+visibility_aabb = AABB(-1.8, -0.5, -1.8, 3.6, 4.4, 3.6)
 process_material = SubResource("pm_flames")
 draw_pass_1 = SubResource("qm_flame")
 
 [node name="Smoke" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0)
 cast_shadow = 0
-amount = 10
-lifetime = 2.2
-preprocess = 1.5
-visibility_aabb = AABB(-2.2, -0.5, -2.2, 4.8, 5.2, 4.8)
+amount = 6
+lifetime = 2.6
+preprocess = 1.8
+visibility_aabb = AABB(-2.5, -0.5, -2.5, 5.2, 5.8, 5.2)
 process_material = SubResource("pm_smoke")
 draw_pass_1 = SubResource("qm_smoke")
 
 [node name="Sparks" type="GPUParticles3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
 cast_shadow = 0
-amount = 10
-lifetime = 1.5
+amount = 8
+lifetime = 1.65
 preprocess = 1.0
-visibility_aabb = AABB(-1.8, -0.5, -1.8, 3.6, 5.0, 3.6)
+visibility_aabb = AABB(-2.0, -0.5, -2.0, 4.0, 5.2, 4.0)
 process_material = SubResource("pm_sparks")
 draw_pass_1 = SubResource("qm_spark")

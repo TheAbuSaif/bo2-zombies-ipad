@@ -1,9 +1,13 @@
 class_name FPSHandsRig
 extends Node3D
-## Real 49-bone skinned tactical gloved FPS arms driven by res://assets/weapons/models/fps_arms.glb.
-## Uses exact analytical 2-bone arm IK in Skeleton3D space so both right and left hands
-## lock accurately to every weapon's exact grip and handguard/forend — and choreographs
-## realistic BO2 left-hand reload motions (mag grab -> pull -> fresh mag slap -> rack / shell load).
+## Visually verified 49-bone skinned tactical gloved FPS arms driven by
+## res://assets/weapons/models/fps_arms.glb.
+## - True-to-life human scale (0.66x raw glTF) so hands frame pistols & rifles naturally.
+## - Analytical 2-bone arm IK + ergonomic per-weapon wrist orientations (right palm flush
+##   on grip backstrap; left palm cupped around pistol grip or supinated palm-up cradling
+##   rifle/SMG/shotgun handguards cleanly in front of magazines).
+## - Inward negative-X finger flexion curl wrapping fingers tightly around grips & triggers.
+## - Choreographed BO2 left-hand reload motions (mag grab -> pouch -> slap -> bolt rack).
 
 const ARMS_GLB_PATH: String = "res://assets/weapons/models/fps_arms.glb"
 
@@ -16,15 +20,26 @@ var _l_wrist: int = -1
 var _r_arm: int = -1
 var _r_elbow: int = -1
 var _r_wrist: int = -1
-var _r_finger_bones: Array[int] = []
-var _l_finger_bones: Array[int] = []
 
-# Target wrist positions in WeaponViewmodel local space (grip = Z=0, barrel = -Z).
-var _right_rest_target: Vector3 = Vector3(0.016, -0.056, 0.068)
-var _left_rest_target: Vector3 = Vector3(-0.024, -0.062, 0.054)
-var _left_mag_target: Vector3 = Vector3(-0.015, -0.105, -0.085)
-var _left_rack_target: Vector3 = Vector3(-0.022, 0.018, -0.055)
-var _left_pouch_target: Vector3 = Vector3(-0.18, -0.26, 0.04)
+var _r_grip_fingers: Array[int] = []
+var _r_index_fingers: Array[int] = []
+var _r_thumb_bones: Array[int] = []
+var _l_grip_fingers: Array[int] = []
+var _l_thumb_bones: Array[int] = []
+
+# Target wrist positions & weapon-space Euler rotations (deg) verified via 3D skinned contact sheet.
+var _right_rest_target: Vector3 = Vector3(0.022, -0.072, 0.100)
+var _left_rest_target: Vector3 = Vector3(-0.026, -0.090, 0.088)
+var _right_wrist_euler_deg: Vector3 = Vector3(14.0, 0.0, 20.0)
+var _left_wrist_euler_deg: Vector3 = Vector3(12.0, 18.0, -28.0)
+var _left_reload_wrist_deg: Vector3 = Vector3(8.0, 14.0, 18.0)
+var _curl_r_deg: float = -38.0
+var _curl_l_deg: float = -36.0
+var _curl_idx_r_deg: float = -18.0
+
+var _left_mag_target: Vector3 = Vector3(-0.010, -0.112, -0.080)
+var _left_rack_target: Vector3 = Vector3(-0.024, 0.008, -0.065)
+var _left_pouch_target: Vector3 = Vector3(-0.18, -0.25, 0.05)
 
 var _weapon_id: String = ""
 var _is_dual_wield: bool = false
@@ -33,10 +48,15 @@ var _is_pistol: bool = false
 var _reload_active: bool = false
 var _reload_progress: float = 0.0
 var _use_custom_targets: bool = false
-var _custom_right_target: Vector3 = Vector3(0.016, -0.056, 0.068)
-var _custom_left_target: Vector3 = Vector3(-0.024, -0.062, 0.054)
-var _right_cur_target: Vector3 = Vector3(0.016, -0.056, 0.068)
-var _left_cur_target: Vector3 = Vector3(-0.024, -0.062, 0.054)
+var _custom_right_target: Vector3 = Vector3(0.022, -0.072, 0.100)
+var _custom_left_target: Vector3 = Vector3(-0.026, -0.090, 0.088)
+var _custom_right_euler_deg: Vector3 = Vector3(14.0, 0.0, 20.0)
+var _custom_left_euler_deg: Vector3 = Vector3(12.0, 18.0, -28.0)
+
+var _right_cur_target: Vector3 = Vector3(0.022, -0.072, 0.100)
+var _left_cur_target: Vector3 = Vector3(-0.026, -0.090, 0.088)
+var _right_cur_euler_deg: Vector3 = Vector3(14.0, 0.0, 20.0)
+var _left_cur_euler_deg: Vector3 = Vector3(12.0, 18.0, -28.0)
 
 
 func _ready() -> void:
@@ -54,11 +74,12 @@ func _spawn_arms_model() -> void:
 		return
 	_arms_root = inst as Node3D
 	_arms_root.name = "SketchfabFPSArms"
-	# Rotate Y=180 so hands point -Z forward, L arm on -X, R arm on +X.
-	# Positioned so both short pistols and long rifles (M14/Galil/HAMR/Olympia) sit inside comfortable elbow bend.
-	_arms_root.position = Vector3(0.0, -0.085, 0.06)
+	# Rotate Y=180 so hands point -Z forward (L on -X, R on +X).
+	# Raw fps_arms.glb is ~1.45x human hand size; 0.66x matches authentic BO2 soldier proportions
+	# and gives comfortable elbow bend on both pistols and long rifles.
+	_arms_root.position = Vector3(0.0, -0.080, 0.100)
 	_arms_root.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-	_arms_root.scale = Vector3(0.95, 0.95, 0.95)
+	_arms_root.scale = Vector3(0.66, 0.66, 0.66)
 	add_child(_arms_root)
 
 	_disable_shadows_recursive(_arms_root)
@@ -92,28 +113,47 @@ func _find_skeleton_recursive(node: Node) -> Skeleton3D:
 
 
 func _cache_finger_bones() -> void:
-	_r_finger_bones.clear()
-	_l_finger_bones.clear()
+	_r_grip_fingers.clear()
+	_r_index_fingers.clear()
+	_r_thumb_bones.clear()
+	_l_grip_fingers.clear()
+	_l_thumb_bones.clear()
 	if _skel == null:
 		return
 	for i: int in _skel.get_bone_count():
 		var bn: String = _skel.get_bone_name(i)
 		if bn.begins_with("R_middle") or bn.begins_with("R_ring") or bn.begins_with("R_pink"):
-			_r_finger_bones.append(i)
+			_r_grip_fingers.append(i)
+		elif bn.begins_with("R_point"):
+			_r_index_fingers.append(i)
+		elif bn.begins_with("R_thumb2") or bn.begins_with("R_thumb3"):
+			_r_thumb_bones.append(i)
 		elif bn.begins_with("L_middle") or bn.begins_with("L_ring") or bn.begins_with("L_pink") or bn.begins_with("L_point"):
-			_l_finger_bones.append(i)
+			_l_grip_fingers.append(i)
+		elif bn.begins_with("L_thumb2") or bn.begins_with("L_thumb3"):
+			_l_thumb_bones.append(i)
 
 
 func _apply_grip_finger_curl() -> void:
 	if _skel == null:
 		return
-	# Natural clenched tactical grip curl on top of the model's already-curved hand rest pose.
-	var q_curl_r := Quaternion.from_euler(Vector3(deg_to_rad(14.0), 0.0, 0.0))
-	var q_curl_l := Quaternion.from_euler(Vector3(deg_to_rad(10.0), 0.0, 0.0))
-	for b: int in _r_finger_bones:
+	# In fps_arms.glb, local -X rotation flexes (curls) fingers tightly INWARD toward the palm!
+	var q_curl_r := Quaternion(Vector3.RIGHT, deg_to_rad(_curl_r_deg))
+	var q_idx_r := Quaternion(Vector3.RIGHT, deg_to_rad(_curl_idx_r_deg))
+	var q_thumb_r := Quaternion(Vector3.RIGHT, deg_to_rad(-18.0))
+	var q_curl_l := Quaternion(Vector3.RIGHT, deg_to_rad(_curl_l_deg))
+	var q_thumb_l := Quaternion(Vector3.RIGHT, deg_to_rad(-14.0))
+
+	for b: int in _r_grip_fingers:
 		_skel.set_bone_pose_rotation(b, _skel.get_bone_rest(b).basis.get_rotation_quaternion() * q_curl_r)
-	for b: int in _l_finger_bones:
+	for b: int in _r_index_fingers:
+		_skel.set_bone_pose_rotation(b, _skel.get_bone_rest(b).basis.get_rotation_quaternion() * q_idx_r)
+	for b: int in _r_thumb_bones:
+		_skel.set_bone_pose_rotation(b, _skel.get_bone_rest(b).basis.get_rotation_quaternion() * q_thumb_r)
+	for b: int in _l_grip_fingers:
 		_skel.set_bone_pose_rotation(b, _skel.get_bone_rest(b).basis.get_rotation_quaternion() * q_curl_l)
+	for b: int in _l_thumb_bones:
+		_skel.set_bone_pose_rotation(b, _skel.get_bone_rest(b).basis.get_rotation_quaternion() * q_thumb_l)
 
 
 func configure_for_weapon(data: WeaponData) -> void:
@@ -131,45 +171,105 @@ func configure_for_weapon(data: WeaponData) -> void:
 
 	if _is_dual_wield:
 		# Mustang & Sally Akimbo: symmetric left & right grips at X = +-0.18!
-		_right_rest_target = Vector3(0.195, -0.056, 0.068)
-		_left_rest_target = Vector3(-0.195, -0.056, 0.068)
-		_left_mag_target = Vector3(-0.195, -0.24, 0.09)
-		_left_rack_target = Vector3(-0.195, -0.056, 0.068)
+		_right_rest_target = Vector3(0.202, -0.072, 0.100)
+		_left_rest_target = Vector3(-0.202, -0.072, 0.100)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(14.0, 0.0, -20.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -38.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.202, -0.24, 0.10)
+		_left_rack_target = Vector3(-0.202, -0.072, 0.100)
+	elif _weapon_id.contains("python") or _weapon_id.contains("cobra"):
+		_right_rest_target = Vector3(0.022, -0.070, 0.088)
+		_left_rest_target = Vector3(-0.026, -0.086, 0.076)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(12.0, 18.0, -28.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -36.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.032, -0.042, -0.055)
+		_left_rack_target = Vector3(-0.026, -0.086, 0.076)
+	elif _weapon_id.contains("ray_gun"):
+		_right_rest_target = Vector3(0.022, -0.084, 0.082)
+		_left_rest_target = Vector3(-0.028, -0.098, 0.070)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(12.0, 18.0, -28.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -36.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.022, -0.025, -0.070)
+		_left_rack_target = Vector3(-0.028, -0.098, 0.070)
 	elif _is_pistol:
-		_right_rest_target = Vector3(0.016, -0.055, 0.068)
-		# Two-handed BO2 Weaver cup right under/beside right grip.
-		_left_rest_target = Vector3(-0.026, -0.064, 0.058)
-		_left_mag_target = Vector3(-0.012, -0.105, 0.015)
-		_left_rack_target = Vector3(-0.016, 0.018, -0.045)
+		# M1911: right hand flush on beavertail, left hand cupped cleanly underneath/around right fingers!
+		_right_rest_target = Vector3(0.022, -0.072, 0.100)
+		_left_rest_target = Vector3(-0.026, -0.090, 0.088)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(12.0, 18.0, -28.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -36.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.010, -0.112, 0.015)
+		_left_rack_target = Vector3(-0.016, 0.010, -0.045)
 	elif _weapon_id.contains("mp5") or _weapon_id.contains("kollider"):
-		_right_rest_target = Vector3(0.016, -0.058, 0.072)
-		_left_rest_target = Vector3(-0.022, -0.042, -0.135)
-		_left_mag_target = Vector3(-0.014, -0.118, -0.088)
-		_left_rack_target = Vector3(-0.032, 0.032, -0.145)
+		# MP5: left palm supinated (+78 deg) cleanly cradling ribbed forend IN FRONT of curved mag!
+		_right_rest_target = Vector3(0.022, -0.076, 0.088)
+		_left_rest_target = Vector3(-0.002, -0.068, -0.140)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(12.0, -16.0, 78.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -34.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.010, -0.125, -0.085)
+		_left_rack_target = Vector3(-0.030, 0.020, -0.155)
 	elif _weapon_id.contains("galil") or _weapon_id.contains("lamentation"):
-		_right_rest_target = Vector3(0.016, -0.060, 0.074)
-		_left_rest_target = Vector3(-0.024, -0.048, -0.205)
-		_left_mag_target = Vector3(-0.014, -0.135, -0.115)
-		_left_rack_target = Vector3(0.022, 0.018, -0.085)
+		_right_rest_target = Vector3(0.022, -0.082, 0.088)
+		_left_rest_target = Vector3(0.000, -0.066, -0.200)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(10.0, -16.0, 80.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -34.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.010, -0.140, -0.115)
+		_left_rack_target = Vector3(0.022, 0.014, -0.095)
 	elif _weapon_id.contains("hamr") or _weapon_id.contains("hmr"):
-		_right_rest_target = Vector3(0.018, -0.062, 0.076)
-		_left_rest_target = Vector3(-0.028, -0.056, -0.215)
-		_left_mag_target = Vector3(-0.016, -0.148, -0.110)
-		_left_rack_target = Vector3(-0.034, 0.022, -0.125)
+		_right_rest_target = Vector3(0.024, -0.086, 0.115)
+		_left_rest_target = Vector3(-0.004, -0.074, -0.200)
+		_right_wrist_euler_deg = Vector3(14.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(10.0, -16.0, 76.0)
+		_curl_r_deg = -38.0
+		_curl_l_deg = -32.0
+		_curl_idx_r_deg = -18.0
+		_left_mag_target = Vector3(-0.012, -0.150, -0.110)
+		_left_rack_target = Vector3(-0.032, 0.018, -0.130)
 	elif _weapon_id.contains("olympia") or _weapon_id.contains("hades"):
-		_right_rest_target = Vector3(0.016, -0.050, 0.076)
-		_left_rest_target = Vector3(-0.022, -0.036, -0.225)
-		_left_mag_target = Vector3(-0.020, -0.018, -0.135)
-		_left_rack_target = Vector3(-0.022, -0.036, -0.225)
+		# Olympia: tucked 1.4cm lower so top sighting rib & bead sight remain 100% unobstructed!
+		_right_rest_target = Vector3(0.020, -0.070, 0.132)
+		_left_rest_target = Vector3(0.004, -0.062, -0.200)
+		_right_wrist_euler_deg = Vector3(12.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(10.0, -14.0, 74.0)
+		_curl_r_deg = -36.0
+		_curl_l_deg = -36.0
+		_curl_idx_r_deg = -16.0
+		_left_mag_target = Vector3(-0.016, -0.022, -0.135)
+		_left_rack_target = Vector3(0.004, -0.062, -0.200)
 	else:
 		# M14 / Mnesia & standard rifles
-		_right_rest_target = Vector3(0.016, -0.052, 0.074)
-		_left_rest_target = Vector3(-0.022, -0.038, -0.230)
-		_left_mag_target = Vector3(-0.014, -0.125, -0.105)
-		_left_rack_target = Vector3(0.020, 0.016, -0.085)
+		_right_rest_target = Vector3(0.022, -0.074, 0.118)
+		_left_rest_target = Vector3(0.002, -0.056, -0.195)
+		_right_wrist_euler_deg = Vector3(12.0, 0.0, 20.0)
+		_left_wrist_euler_deg = Vector3(10.0, -14.0, 82.0)
+		_curl_r_deg = -36.0
+		_curl_l_deg = -34.0
+		_curl_idx_r_deg = -16.0
+		_left_mag_target = Vector3(-0.010, -0.130, -0.105)
+		_left_rack_target = Vector3(0.020, 0.014, -0.095)
 
 	_right_cur_target = _right_rest_target
 	_left_cur_target = _left_rest_target
+	_right_cur_euler_deg = _right_wrist_euler_deg
+	_left_cur_euler_deg = _left_wrist_euler_deg
+	_apply_grip_finger_curl()
 
 
 func update_reload_state(delta: float, is_reloading: bool, reload_progress: float) -> void:
@@ -179,11 +279,19 @@ func update_reload_state(delta: float, is_reloading: bool, reload_progress: floa
 	_solve_both_arms(delta)
 
 
-func set_custom_targets(delta: float, right_target: Vector3, left_target: Vector3) -> void:
+func set_custom_targets(
+		delta: float,
+		right_target: Vector3,
+		left_target: Vector3,
+		right_euler_deg: Vector3 = Vector3(14.0, 0.0, 20.0),
+		left_euler_deg: Vector3 = Vector3(12.0, 14.0, -18.0)
+) -> void:
 	_use_custom_targets = true
 	_reload_active = false
 	_custom_right_target = right_target
 	_custom_left_target = left_target
+	_custom_right_euler_deg = right_euler_deg
+	_custom_left_euler_deg = left_euler_deg
 	_solve_both_arms(delta)
 
 
@@ -200,6 +308,8 @@ func _solve_both_arms(delta: float) -> void:
 
 	var target_r: Vector3 = _custom_right_target if _use_custom_targets else _right_rest_target
 	var target_l: Vector3 = _custom_left_target if _use_custom_targets else _left_rest_target
+	var euler_r: Vector3 = _custom_right_euler_deg if _use_custom_targets else _right_wrist_euler_deg
+	var euler_l: Vector3 = _custom_left_euler_deg if _use_custom_targets else _left_wrist_euler_deg
 
 	if not _use_custom_targets and _reload_active:
 		var p: float = _reload_progress
@@ -208,18 +318,17 @@ func _solve_both_arms(delta: float) -> void:
 			target_r = _right_rest_target + Vector3(0.04 * dip, -0.19 * dip, 0.04 * dip)
 			target_l = _left_rest_target + Vector3(-0.04 * dip, -0.19 * dip, 0.04 * dip)
 		elif _is_shell_reload:
-			# Shell-by-shell (Olympia breech / Python cylinder): reach down to ammo pouch then stuff shell in!
+			var blend_r: float = sin(p * PI)
+			euler_l = _left_wrist_euler_deg.lerp(_left_reload_wrist_deg, blend_r)
 			if p < 0.45:
-				var a: float = smoothstep(0.0, 0.45, p)
-				target_l = _left_rest_target.lerp(_left_pouch_target, a)
+				target_l = _left_rest_target.lerp(_left_pouch_target, smoothstep(0.0, 0.45, p))
 			elif p < 0.85:
-				var b: float = smoothstep(0.45, 0.85, p)
-				target_l = _left_pouch_target.lerp(_left_mag_target, b)
+				target_l = _left_pouch_target.lerp(_left_mag_target, smoothstep(0.45, 0.85, p))
 			else:
-				var c: float = smoothstep(0.85, 1.0, p)
-				target_l = _left_mag_target.lerp(_left_rest_target, c)
+				target_l = _left_mag_target.lerp(_left_rest_target, smoothstep(0.85, 1.0, p))
 		else:
-			# Classic BO2 staged magazine reload: grab mag -> pull to pouch -> slap fresh mag in -> rack bolt -> return!
+			var blend_r: float = sin(p * PI)
+			euler_l = _left_wrist_euler_deg.lerp(_left_reload_wrist_deg, blend_r)
 			if p < 0.20:
 				target_l = _left_rest_target.lerp(_left_mag_target, smoothstep(0.0, 0.20, p))
 			elif p < 0.44:
@@ -234,15 +343,15 @@ func _solve_both_arms(delta: float) -> void:
 	var smooth: float = 1.0 - exp(-24.0 * maxf(delta, 0.004))
 	_right_cur_target = _right_cur_target.lerp(target_r, smooth)
 	_left_cur_target = _left_cur_target.lerp(target_l, smooth)
+	_right_cur_euler_deg = _right_cur_euler_deg.lerp(euler_r, smooth)
+	_left_cur_euler_deg = _left_cur_euler_deg.lerp(euler_l, smooth)
 
-	# Transform WeaponViewmodel targets into Skeleton3D local space.
 	var skel_inv: Transform3D = _skel.global_transform.affine_inverse()
 	var target_r_sk: Vector3 = skel_inv * to_global(_right_cur_target)
 	var target_l_sk: Vector3 = skel_inv * to_global(_left_cur_target)
 
-	# Pole vectors in raw Skeleton3D space (note raw +X = Left, raw -X = Right, raw +Y = Up).
-	_solve_two_bone_ik(_r_arm, _r_elbow, _r_wrist, target_r_sk, Vector3(-0.78, -0.62, -0.10))
-	_solve_two_bone_ik(_l_arm, _l_elbow, _l_wrist, target_l_sk, Vector3(0.78, -0.62, -0.10))
+	_solve_two_bone_ik(_r_arm, _r_elbow, _r_wrist, target_r_sk, Vector3(-0.78, -0.62, -0.10), _right_cur_euler_deg)
+	_solve_two_bone_ik(_l_arm, _l_elbow, _l_wrist, target_l_sk, Vector3(0.78, -0.62, -0.10), _left_cur_euler_deg)
 
 
 func _solve_two_bone_ik(
@@ -250,7 +359,8 @@ func _solve_two_bone_ik(
 		elbow_idx: int,
 		wrist_idx: int,
 		target_sk: Vector3,
-		pole_dir_sk: Vector3
+		pole_dir_sk: Vector3,
+		wrist_euler_vm_deg: Vector3
 ) -> void:
 	var rest_s_g: Transform3D = _skel.get_bone_global_rest(shoulder_idx)
 	var rest_e_g: Transform3D = _skel.get_bone_global_rest(elbow_idx)
@@ -274,7 +384,6 @@ func _solve_two_bone_ik(
 	var d: float = clampf(dist_raw, absf(len1 - len2) + (len1 + len2) * 0.02, (len1 + len2) * 0.992)
 	var d_hat: Vector3 = to_target / dist_raw
 
-	# Project pole direction perpendicular to shoulder->target line.
 	var pole_perp: Vector3 = pole_dir_sk - d_hat * pole_dir_sk.dot(d_hat)
 	if pole_perp.length_squared() < 0.0001:
 		pole_perp = Vector3(0.0, -1.0, 0.0) - d_hat * (-d_hat.y)
@@ -288,7 +397,7 @@ func _solve_two_bone_ik(
 	var parent_s: int = _skel.get_bone_parent(shoulder_idx)
 	var parent_s_basis: Basis = _skel.get_bone_global_pose(parent_s).basis.orthonormalized() if parent_s >= 0 else Basis.IDENTITY
 
-	# 1. Shoulder swing from rest upper-arm vector -> solved upper-arm vector.
+	# 1. Shoulder swing
 	var rest_u_dir: Vector3 = upper_vec_rest.normalized()
 	var solved_u_dir: Vector3 = (b_solved - a_pos).normalized()
 	var q_swing_s: Quaternion = _quat_from_to(rest_u_dir, solved_u_dir)
@@ -296,7 +405,7 @@ func _solve_two_bone_ik(
 	var local_s_basis: Basis = (parent_s_basis.inverse() * solved_s_g_basis).orthonormalized()
 	_skel.set_bone_pose_rotation(shoulder_idx, local_s_basis.get_rotation_quaternion())
 
-	# 2. Elbow swing from rotated rest forearm vector -> solved forearm vector.
+	# 2. Elbow swing
 	var rest_e_in_s: Basis = (rest_s_g.basis.inverse() * rest_e_g.basis).orthonormalized()
 	var pre_e_g_basis: Basis = (solved_s_g_basis * rest_e_in_s).orthonormalized()
 	var pre_l_dir: Vector3 = (Basis(q_swing_s) * lower_vec_rest.normalized()).normalized()
@@ -306,8 +415,16 @@ func _solve_two_bone_ik(
 	var local_e_basis: Basis = (solved_s_g_basis.inverse() * solved_e_g_basis).orthonormalized()
 	_skel.set_bone_pose_rotation(elbow_idx, local_e_basis.get_rotation_quaternion())
 
-	# 3. Keep wrist aligned straight forward along rest palm orientation for clean weapon grip.
-	var local_w_basis: Basis = (solved_e_g_basis.inverse() * rest_w_g.basis).orthonormalized()
+	# 3. Ergonomic weapon-space wrist roll/pitch/yaw converted cleanly into Y=180 Skeleton3D space!
+	var r_vm: Basis = Basis.from_euler(Vector3(
+		deg_to_rad(wrist_euler_vm_deg.x),
+		deg_to_rad(wrist_euler_vm_deg.y),
+		deg_to_rad(wrist_euler_vm_deg.z)
+	))
+	var ry180: Basis = Basis.from_euler(Vector3(0.0, PI, 0.0))
+	var r_sk: Basis = ry180 * r_vm * ry180
+	var target_w_g_basis: Basis = (r_sk * rest_w_g.basis).orthonormalized()
+	var local_w_basis: Basis = (solved_e_g_basis.inverse() * target_w_g_basis).orthonormalized()
 	_skel.set_bone_pose_rotation(wrist_idx, local_w_basis.get_rotation_quaternion())
 
 

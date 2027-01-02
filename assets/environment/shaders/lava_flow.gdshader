@@ -1,62 +1,84 @@
 shader_type spatial;
-render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+render_mode blend_mix, depth_draw_never, cull_back, diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 crust_color : source_color = vec4(0.06, 0.04, 0.03, 1.0);
-uniform vec4 magma_deep : source_color = vec4(0.95, 0.16, 0.02, 1.0);
-uniform vec4 magma_hot : source_color = vec4(1.0, 0.72, 0.12, 1.0);
-uniform float uv_scale = 0.28;
-uniform float scroll_speed = 0.065;
-uniform float emission_strength = 3.8;
+// AAA Black Ops 2 Town volcanic basalt & boiling magma floor shader:
+// - Seamless 1024x1024 PBR obsidian crust + high-relief normal map + glowing magma fissure veins
+// - Dual-layer slow crust drift + opposing hot sub-crust magma convection surge
+// - Organic jagged rock-fracture perimeter dissolution (zero rectangular or circular box edges!)
+uniform sampler2D lava_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D lava_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D lava_mask : filter_linear_mipmap, repeat_enable; // R=heat, G=incandescent_core, B=crust_height
 
-varying vec3 world_pos;
+uniform vec4 crust_tint : source_color = vec4(0.55, 0.50, 0.48, 1.0);
+uniform vec4 magma_deep : source_color = vec4(0.88, 0.08, 0.01, 1.0);
+uniform vec4 magma_mid : source_color = vec4(1.0, 0.34, 0.03, 1.0);
+uniform vec4 magma_hot : source_color = vec4(1.0, 0.84, 0.24, 1.0);
 
-float hash21(vec2 p) {
-	p = fract(p * vec2(123.34, 456.21));
-	p += dot(p, p + 45.32);
-	return fract(p.x * p.y);
-}
+uniform float uv_scale = 0.24;
+uniform float crust_drift = 0.010;
+uniform float magma_flow = 0.052;
+uniform float normal_strength = 1.65;
+uniform float emission_strength = 2.75;
+uniform float edge_softness = 0.26;
 
-float noise2(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	float a = hash21(i);
-	float b = hash21(i + vec2(1.0, 0.0));
-	float c = hash21(i + vec2(0.0, 1.0));
-	float d = hash21(i + vec2(1.0, 1.0));
-	return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-float fbm(vec2 p) {
-	float v = 0.0;
-	float a = 0.5;
-	for (int i = 0; i < 3; i++) {
-		v += a * noise2(p);
-		p *= 2.05;
-		a *= 0.5;
-	}
-	return v;
-}
+varying vec3 v_world_pos;
 
 void vertex() {
-	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 uv = world_pos.xz * uv_scale;
-	vec2 flow_a = uv + vec2(TIME * scroll_speed, TIME * scroll_speed * 0.45);
-	vec2 flow_b = uv * 1.45 - vec2(TIME * scroll_speed * 0.65, -TIME * scroll_speed * 0.35);
+	vec2 w_uv = v_world_pos.xz * uv_scale;
 
-	float n1 = fbm(flow_a);
-	float n2 = fbm(flow_b + vec2(n1 * 1.25, -n1 * 0.9));
-	float vein = abs(n2 - 0.5) * 2.0;
-	float crack = 1.0 - smoothstep(0.05, 0.36, vein);
-	float pulse = 0.88 + 0.12 * sin(TIME * 2.4 + n1 * 6.0);
-	float hot = smoothstep(0.45, 0.95, crack) * pulse;
+	// Layer 1: heavy cooled obsidian/basalt crust plates drifting imperceptibly slowly.
+	vec2 crust_uv = w_uv + vec2(TIME * crust_drift, TIME * crust_drift * 0.45);
+	// Subtle heat-wave ripple warping only the glowing fissures.
+	float wobble_x = sin(w_uv.y * 5.2 + TIME * 1.65) * 0.014;
+	float wobble_y = cos(w_uv.x * 4.8 - TIME * 1.40) * 0.014;
 
-	vec3 magma_col = mix(magma_deep.rgb, magma_hot.rgb, hot);
-	ALBEDO = mix(crust_color.rgb, magma_col * 0.25, crack);
-	ROUGHNESS = mix(0.92, 0.35, crack);
-	METALLIC = 0.0;
-	EMISSION = magma_col * (crack * emission_strength * pulse);
+	vec3 alb_base = texture(lava_albedo, crust_uv).rgb;
+	vec3 msk_base = texture(lava_mask, crust_uv).rgb; // R=heat, G=core, B=height
+	vec3 nrm_base = texture(lava_normal, crust_uv).rgb;
+
+	// Layer 2: opposing deeper boiling magma current seen through the fractured fissures!
+	vec2 flow_uv = w_uv * 1.38 + vec2(-TIME * magma_flow + wobble_x, TIME * magma_flow * 0.62 + wobble_y);
+	vec3 msk_flow = texture(lava_mask, flow_uv).rgb;
+
+	// Secondary fine basalt micro-detail & secondary pulse wave across the street pit.
+	vec2 detail_uv = w_uv * 2.15 + vec2(TIME * 0.018, -TIME * 0.014);
+	float msk_detail = texture(lava_mask, detail_uv).r;
+
+	// Organic jagged fracture dissolution along UV perimeter so lava melts seamlessly into Town asphalt!
+	vec2 d_edge = min(UV, vec2(1.0) - UV);
+	float min_edge = min(d_edge.x, d_edge.y);
+	// Perturb perimeter cleanly with multi-scale basalt crust height so edges follow jagged rock cracks!
+	float jagged = (msk_base.b * 0.58 + msk_flow.b * 0.42) - 0.38;
+	float edge_mask = smoothstep(0.01, edge_softness, min_edge + jagged * edge_softness * 0.92);
+
+	// Outer scorched cooling border: magma cools into dark crimson hairline embers near perimeter!
+	float edge_cool = smoothstep(0.02, edge_softness * 1.25, min_edge + jagged * edge_softness * 0.65);
+
+	// Combine primary crust cracks with live scrolling under-crust convection surges.
+	float surge = 0.68 + 0.32 * sin(TIME * 1.9 + msk_flow.r * 5.2 + w_uv.x * 1.7 - w_uv.y * 1.3);
+	float heat = clamp(msk_base.r * (0.78 + msk_flow.r * 0.62) + msk_base.r * msk_detail * 0.25, 0.0, 1.0);
+	heat *= mix(0.28, 1.0, edge_cool);
+
+	// Narrow incandescent hot fissure centers (prevents flat yellow blowout!).
+	float hot_core = clamp(msk_base.g * (0.72 + msk_flow.r * 0.55) * surge, 0.0, 1.0) * edge_cool;
+
+	// Physically calibrated blackbody volcanic magma ramp: dark basalt -> blood red -> fiery orange -> hot gold core.
+	vec3 magma_col = mix(magma_deep.rgb, magma_mid.rgb, smoothstep(0.12, 0.58, heat));
+	magma_col = mix(magma_col, magma_hot.rgb, smoothstep(0.32, 0.88, hot_core));
+
+	// Cooled rocky basalt plates stay dark charred charcoal-obsidian and react to dynamic lights/muzzle flashes!
+	vec3 basalt_col = alb_base * crust_tint.rgb * (1.0 - heat * 0.85);
+	ALBEDO = mix(basalt_col, magma_col * 0.22, smoothstep(0.15, 0.75, heat));
+	NORMAL_MAP = nrm_base;
+	NORMAL_MAP_DEPTH = normal_strength * (1.0 - hot_core * 0.65);
+	ROUGHNESS = mix(0.94, 0.24, smoothstep(0.20, 0.80, heat));
+	METALLIC = 0.04;
+
+	float glow_factor = smoothstep(0.08, 0.92, heat) * (0.65 + hot_core * 0.85) * surge;
+	EMISSION = magma_col * glow_factor * emission_strength;
+	ALPHA = clamp(edge_mask, 0.0, 1.0);
 }

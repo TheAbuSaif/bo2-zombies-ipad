@@ -1,8 +1,11 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://assets/environment/shaders/aaa_smoke_particle.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/smoke_atlas_2x2.png" id="2_tex"]
 
 [resource]
+render_priority = 1
 shader = ExtResource("1_sh")
-shader_parameter/smoke_speed = 0.75
-shader_parameter/max_opacity = 0.48
+shader_parameter/smoke_atlas = ExtResource("2_tex")
+shader_parameter/max_opacity = 0.44
+shader_parameter/underglow_strength = 0.72

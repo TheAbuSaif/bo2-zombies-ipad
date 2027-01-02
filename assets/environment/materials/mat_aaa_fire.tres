@@ -1,8 +1,13 @@
-[gd_resource type="ShaderMaterial" load_steps=2 format=3]
+[gd_resource type="ShaderMaterial" load_steps=3 format=3]
 
 [ext_resource type="Shader" path="res://assets/environment/shaders/aaa_fire_particle.gdshader" id="1_sh"]
+[ext_resource type="Texture2D" path="res://assets/environment/textures/fire_flipbook_4x4.png" id="2_tex"]
 
 [resource]
+render_priority = 2
 shader = ExtResource("1_sh")
-shader_parameter/flame_speed = 2.6
-shader_parameter/intensity = 3.2
+shader_parameter/fire_flipbook = ExtResource("2_tex")
+shader_parameter/anim_fps = 14.0
+shader_parameter/hdr_boost = 1.85
+shader_parameter/distortion_amp = 0.016
+shader_parameter/opacity_scale = 0.92

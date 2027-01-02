@@ -1,4 +1,4 @@
-[gd_scene load_steps=438 format=3]
+[gd_scene load_steps=442 format=3]
 
 [ext_resource type="Script" path="res://modes/zombies/ZombiesGameMode.gd" id="1_gm"]
 [ext_resource type="Resource" path="res://core/weapons/data/m1911.tres" id="2_m1911"]
@@ -1378,11 +1378,20 @@ bottom_radius = 2.6
 height = 0.03
 radial_segments = 16
 
-[sub_resource type="CylinderMesh" id="crater_lava_core"]
-top_radius = 1.18
-bottom_radius = 1.35
-height = 0.06
-radial_segments = 14
+[sub_resource type="PlaneMesh" id="pm_lava_center_we"]
+size = Vector2(4.45, 9.85)
+
+[sub_resource type="PlaneMesh" id="pm_lava_center_n"]
+size = Vector2(14.8, 4.25)
+
+[sub_resource type="PlaneMesh" id="pm_lava_south"]
+size = Vector2(9.2, 3.85)
+
+[sub_resource type="PlaneMesh" id="pm_lava_alley"]
+size = Vector2(10.2, 3.85)
+
+[sub_resource type="PlaneMesh" id="crater_lava_core"]
+size = Vector2(3.45, 3.45)
 
 [sub_resource type="BoxMesh" id="crater_slab_a"]
 size = Vector3(1.15, 0.14, 0.85)
@@ -5174,8 +5183,6 @@ flicker_intensity = 0.28
 flicker_speed = 9.2
 spark_mode = false
 
-[node name="AAAFire1" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
-transform = Transform3D(0.95, 0, 0, 0, 0.95, 0, 0, 0, 0.95, -5.8, 0.04, 2.8)
 
 [node name="AAAFire2" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
 transform = Transform3D(1.25, 0, 0, 0, 1.25, 0, 0, 0, 1.25, -4.6, 0.04, 4.2)
@@ -5202,14 +5209,10 @@ spark_mode = false
 [node name="AAAFire4" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
 transform = Transform3D(1.18, 0, 0, 0, 1.18, 0, 0, 0, 1.18, 5.8, 0.04, 3)
 
-[node name="AAAFire5" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
-transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 4.6, 0.04, -3.2)
 
 [node name="AAAFire6" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
 transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, -3.5, 0.04, -5.8)
 
-[node name="AAAFire7" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
-transform = Transform3D(1.05, 0, 0, 0, 1.05, 0, 0, 0, 1.05, 3.5, 0.04, -5.8)
 
 [node name="AAAFire8" parent="EnvDressing" instance=ExtResource("64_fire_pit")]
 transform = Transform3D(1.15, 0, 0, 0, 1.15, 0, 0, 0, 1.15, -9.2, 0.04, 13.5)
@@ -5577,6 +5580,9 @@ light_energy = 1.65
 shadow_enabled = false
 omni_range = 6.5
 
+[node name="CraterFire" parent="EnvDressing/CraterPlazaSE" instance=ExtResource("64_fire_pit")]
+transform = Transform3D(0.75, 0, 0, 0, 0.80, 0, 0, 0, 0.75, 0.08, 0.04, -0.05)
+
 [node name="CraterAlleyE" type="Node3D" parent="EnvDressing"]
 transform = Transform3D(0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, 0.9781, 26.8, 0, -25.8)
 
@@ -5652,8 +5658,9 @@ affect_players = true
 affect_enemies = true
 
 [node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaCenterW"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.018, 0)
 cast_shadow = 0
-mesh = SubResource("bm_3p00_0p08_8p20")
+mesh = SubResource("pm_lava_center_we")
 surface_material_override/0 = ExtResource("57_lava")
 
 [node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaCenterW"]
@@ -5679,8 +5686,9 @@ affect_players = true
 affect_enemies = true
 
 [node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaCenterE"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.018, 0)
 cast_shadow = 0
-mesh = SubResource("bm_3p00_0p08_8p20")
+mesh = SubResource("pm_lava_center_we")
 surface_material_override/0 = ExtResource("57_lava")
 
 [node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaCenterE"]
@@ -5706,8 +5714,9 @@ affect_players = true
 affect_enemies = true
 
 [node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaCenterN"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.018, 0)
 cast_shadow = 0
-mesh = SubResource("bm_12p60_0p08_2p80")
+mesh = SubResource("pm_lava_center_n")
 surface_material_override/0 = ExtResource("57_lava")
 
 [node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaCenterN"]
@@ -5733,8 +5742,9 @@ affect_players = true
 affect_enemies = true
 
 [node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaSouthCrack"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.018, 0)
 cast_shadow = 0
-mesh = SubResource("bm_7p50_0p08_2p40")
+mesh = SubResource("pm_lava_south")
 surface_material_override/0 = ExtResource("57_lava")
 
 [node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaSouthCrack"]
@@ -5760,8 +5770,9 @@ affect_players = true
 affect_enemies = true
 
 [node name="Mesh" type="MeshInstance3D" parent="LavaHazards/LavaAlley"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.018, 0)
 cast_shadow = 0
-mesh = SubResource("bm_8p50_0p08_2p40")
+mesh = SubResource("pm_lava_alley")
 surface_material_override/0 = ExtResource("57_lava")
 
 [node name="Col" type="CollisionShape3D" parent="LavaHazards/LavaAlley"]

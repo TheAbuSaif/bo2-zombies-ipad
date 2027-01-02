@@ -1,41 +1,18 @@
 shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 
-uniform float smoke_speed = 0.75;
-uniform float max_opacity = 0.48;
-
-float hash21(vec2 p) {
-	p = fract(p * vec2(234.17, 789.31));
-	p += dot(p, p + 31.7);
-	return fract(p.x * p.y);
-}
-
-float noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	vec2 u = f * f * (3.0 - 2.0 * f);
-	return mix(
-		mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
-		mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
-		u.y
-	);
-}
-
-float fbm(vec2 p) {
-	float v = 0.0;
-	float amp = 0.5;
-	for (int i = 0; i < 3; i++) {
-		v += amp * noise(p);
-		p *= 2.05;
-		amp *= 0.5;
-	}
-	return v;
-}
+// Photorealistic 2x2 billowing volcanic smoke atlas with warm fiery under-lighting.
+uniform sampler2D smoke_atlas : source_color, filter_linear_mipmap, repeat_clamp;
+uniform float max_opacity = 0.44;
+uniform float underglow_strength = 0.72;
 
 varying float v_seed;
+varying float v_life;
 
 void vertex() {
-	v_seed = fract(sin(float(INSTANCE_ID) * 78.233) * 19.19);
+	v_seed = fract(sin(float(INSTANCE_ID) * 78.233 + 1.3) * 19.19);
+	v_life = INSTANCE_CUSTOM.y;
+
 	float sx = length(MODEL_MATRIX[0].xyz);
 	float sy = length(MODEL_MATRIX[1].xyz);
 	float ang = INSTANCE_CUSTOM.x;
@@ -55,18 +32,25 @@ void vertex() {
 }
 
 void fragment() {
-	float seed = v_seed * 13.7;
-	vec2 centered = UV - vec2(0.5);
-	float dist = length(centered);
-	float radial = 1.0 - smoothstep(0.14, 0.49, dist);
+	float cell = floor(v_seed * 4.0);
+	float col = mod(cell, 2.0);
+	float row = floor(cell / 2.0);
+	vec2 uv = UV;
+	if (fract(v_seed * 7.3) > 0.5) {
+		uv.x = 1.0 - uv.x;
+	}
+	vec2 atlas_uv = (vec2(col, row) + clamp(uv, vec2(0.015), vec2(0.985))) * 0.5;
+	vec4 tex = texture(smoke_atlas, atlas_uv);
 
-	float n = fbm(UV * 3.4 + vec2(seed, -TIME * smoke_speed));
-	float puff = radial * smoothstep(0.18, 0.76, n + 0.25);
+	// Soft circular edge guard ensures zero visible quad borders at any rotation.
+	float rad = 1.0 - smoothstep(0.32, 0.50, length(UV - vec2(0.5)));
+	float density = tex.a * rad;
 
-	// Warm underglow from flames/lava below the lower half of the smoke plume
-	float underglow = clamp(UV.y * 0.9 - (1.0 - COLOR.a) * 0.5, 0.0, 1.0) * smoothstep(0.25, 0.85, puff);
-	vec3 col_soot = vec3(0.06, 0.05, 0.05);
-	vec3 col_warm = vec3(0.42, 0.16, 0.05);
-	ALBEDO = mix(col_soot, col_warm, underglow * 0.85);
-	ALPHA = clamp(puff * COLOR.a * max_opacity, 0.0, 1.0);
+	// Dark charcoal smoke body lit softly from underneath by the fire/lava glow!
+	vec3 soot = tex.rgb * vec3(0.24, 0.21, 0.20);
+	float belly = smoothstep(0.25, 0.85, UV.y) * (1.0 - smoothstep(0.15, 0.85, v_life));
+	vec3 ember_bounce = vec3(0.75, 0.24, 0.05) * underglow_strength * belly * (0.45 + tex.r * 0.8);
+
+	ALBEDO = soot + ember_bounce;
+	ALPHA = clamp(density * COLOR.a * max_opacity, 0.0, 1.0);
 }

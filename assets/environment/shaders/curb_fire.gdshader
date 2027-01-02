@@ -1,14 +1,17 @@
 shader_type spatial;
-render_mode blend_add, depth_draw_never, cull_disabled, unshaded;
+render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 
-uniform sampler2D fire_tex : source_color, filter_linear;
-uniform vec4 tint_color : source_color = vec4(1.0, 0.62, 0.18, 1.0);
-uniform float hdr_energy = 3.2;
-uniform float sway_speed = 6.5;
+// Y-billboard photorealistic curb / burning-zombie flame lick sampling the 4x4 fire flipbook.
+uniform sampler2D fire_tex : source_color, filter_linear_mipmap, repeat_clamp;
+uniform vec4 tint_color : source_color = vec4(1.0, 0.88, 0.72, 0.94);
+uniform float hdr_energy = 1.85;
+uniform float sway_speed = 13.0;
+
+varying float v_phase;
 
 void vertex() {
-	// Y-axis billboard facing camera horizontally.
 	vec3 world_origin = MODEL_MATRIX[3].xyz;
+	v_phase = fract(sin(dot(world_origin.xz, vec2(12.9898, 78.233))) * 43758.5453) * 16.0;
 	vec3 to_cam = INV_VIEW_MATRIX[3].xyz - world_origin;
 	to_cam.y = 0.0;
 	if (length(to_cam) > 0.001) {
@@ -26,13 +29,24 @@ void vertex() {
 	}
 }
 
+vec4 sample_fire_cell(float cell_idx, vec2 uv) {
+	float idx = mod(cell_idx, 16.0);
+	float col = mod(idx, 4.0);
+	float row = floor(idx / 4.0);
+	vec2 atlas_uv = (vec2(col, row) + clamp(uv, vec2(0.015), vec2(0.985))) * 0.25;
+	return texture(fire_tex, atlas_uv);
+}
+
 void fragment() {
-	float phase = TIME * sway_speed + MODEL_MATRIX[3].x * 1.7 + MODEL_MATRIX[3].z * 2.3;
 	vec2 uv = UV;
 	float lift = 1.0 - uv.y;
-	uv.x += sin(phase + lift * 6.0) * 0.065 * lift;
-	vec4 tex = texture(fire_tex, clamp(uv, vec2(0.01), vec2(0.99)));
-	float flicker = 0.80 + 0.20 * sin(phase * 1.9);
+	uv.x = clamp(uv.x + sin(TIME * 7.2 + v_phase + lift * 8.5) * 0.022 * lift, 0.01, 0.99);
+
+	float f = TIME * sway_speed + v_phase;
+	float f0 = floor(f);
+	vec4 tex = mix(sample_fire_cell(f0, uv), sample_fire_cell(f0 + 1.0, uv), smoothstep(0.0, 1.0, fract(f)));
+
+	float flicker = 0.88 + 0.12 * sin(TIME * 10.5 + v_phase * 2.1);
 	ALBEDO = tex.rgb * tint_color.rgb * hdr_energy * flicker;
-	ALPHA = tex.a * tint_color.a;
+	ALPHA = clamp(tex.a * tint_color.a, 0.0, 1.0);
 }

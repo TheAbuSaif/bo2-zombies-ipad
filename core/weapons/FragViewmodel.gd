@@ -74,7 +74,7 @@ func update_frag_visual(delta: float, is_cooking: bool, cook_progress: float) ->
 			rotation_degrees = Vector3(-75.0, 12.0, -16.0).lerp(Vector3(-95.0, 20.0, -30.0), b)
 		_set_pin_state(false, 1.0)
 		if _hands != null:
-			_hands.set_custom_targets(delta, Vector3(0.025, -0.025, 0.075), Vector3(-0.34, -0.28, 0.14))
+			_hands.set_custom_targets(delta, Vector3(0.026, -0.036, 0.092), Vector3(-0.34, -0.28, 0.14), Vector3(12.0, 0.0, 16.0))
 		return
 
 	if not is_cooking:
@@ -91,8 +91,8 @@ func update_frag_visual(delta: float, is_cooking: bool, cook_progress: float) ->
 		var pull_u: float = clampf(p / 0.11, 0.0, 1.0)
 		_set_pin_state(p < 0.11, pull_u)
 		if _hands != null:
-			var l_pull: Vector3 = Vector3(-0.045, 0.025, 0.045).lerp(Vector3(-0.22, -0.04, 0.08), pull_u)
-			_hands.set_custom_targets(delta, Vector3(0.025, -0.025, 0.075), l_pull)
+			var l_pull: Vector3 = Vector3(-0.042, 0.020, 0.068).lerp(Vector3(-0.22, -0.04, 0.10), pull_u)
+			_hands.set_custom_targets(delta, Vector3(0.026, -0.036, 0.092), l_pull, Vector3(12.0, 0.0, 16.0), Vector3(10.0, 18.0, -20.0))
 	else:
 		_set_pin_state(false, 1.0)
 		var tension: float = smoothstep(0.35, 1.0, p)
@@ -103,7 +103,7 @@ func update_frag_visual(delta: float, is_cooking: bool, cook_progress: float) ->
 		position = base_pos + Vector3(jitter_x, jitter_y, 0.0)
 		rotation_degrees = Vector3(-8.0, -12.0, 16.0).lerp(Vector3(-18.0, -16.0, 24.0), cock_t)
 		if _hands != null:
-			_hands.set_custom_targets(delta, Vector3(0.025, -0.025, 0.075), Vector3(-0.34, -0.26, 0.14))
+			_hands.set_custom_targets(delta, Vector3(0.026, -0.036, 0.092), Vector3(-0.34, -0.26, 0.14), Vector3(12.0, 0.0, 16.0))
 
 
 func _offset_in_parent_space(n: Node3D, vm_offset: Vector3) -> Vector3:

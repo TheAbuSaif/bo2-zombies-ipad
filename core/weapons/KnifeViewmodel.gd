@@ -76,5 +76,11 @@ func update_knife_animation(active: bool, progress: float, is_lunge: bool) -> vo
 			rotation_degrees = Vector3(-24.0, 22.0, -16.0).lerp(Vector3(-36.0, 78.0, 42.0), b)
 
 	if _hands != null:
-		# Right hand locks firmly onto knife handle, left hand tucked cleanly off-screen below.
-		_hands.set_custom_targets(get_process_delta_time(), Vector3(0.015, 0.002, 0.082), Vector3(-0.36, -0.32, 0.16))
+		# Right hand locks firmly onto knife handle at 0.66x human scale, left hand tucked off-screen.
+		_hands.set_custom_targets(
+			get_process_delta_time(),
+			Vector3(0.022, -0.008, 0.094),
+			Vector3(-0.36, -0.32, 0.16),
+			Vector3(10.0, 0.0, 18.0),
+			Vector3(0.0, 0.0, 0.0)
+		)
