@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 
 // Y-billboard photorealistic curb / burning-zombie flame lick sampling the 4x4 fire flipbook.
-uniform sampler2D fire_tex : source_color, filter_linear_mipmap, repeat_clamp;
+uniform sampler2D fire_tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform vec4 tint_color : source_color = vec4(1.0, 0.88, 0.72, 0.94);
 uniform float hdr_energy = 1.85;
 uniform float sway_speed = 13.0;

@@ -3,7 +3,7 @@ render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 
 // Photorealistic 4x4 animated fire flipbook (16 frames) with cross-frame interpolation,
 // subtle liquid heat-ripple UV distortion, and ACES-safe blackbody emission (no white blowout!).
-uniform sampler2D fire_flipbook : source_color, filter_linear_mipmap, repeat_clamp;
+uniform sampler2D fire_flipbook : source_color, filter_linear_mipmap, repeat_disable;
 uniform float anim_fps = 14.0;
 uniform float hdr_boost = 1.85;
 uniform float distortion_amp = 0.016;

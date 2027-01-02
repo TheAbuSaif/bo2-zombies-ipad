@@ -2,7 +2,7 @@ shader_type spatial;
 render_mode blend_mix, depth_draw_never, cull_disabled, unshaded;
 
 // Photorealistic 2x2 billowing volcanic smoke atlas with warm fiery under-lighting.
-uniform sampler2D smoke_atlas : source_color, filter_linear_mipmap, repeat_clamp;
+uniform sampler2D smoke_atlas : source_color, filter_linear_mipmap, repeat_disable;
 uniform float max_opacity = 0.44;
 uniform float underglow_strength = 0.72;
 
