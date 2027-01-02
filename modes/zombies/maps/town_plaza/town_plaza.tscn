@@ -130,7 +130,7 @@ fog_sky_affect = 0.62
 geometry_parsed_geometry_type = 1
 geometry_source_geometry_mode = 0
 cell_size = 0.25
-cell_height = 0.2
+cell_height = 0.25
 agent_height = 1.85
 agent_radius = 0.42
 agent_max_climb = 0.45
@@ -1492,13 +1492,13 @@ radial_segments = 10
 rings = 6
 
 [sub_resource type="QuadMesh" id="qm_diner_int_neon"]
-size = Vector3(2.8, 1.4)
+size = Vector2(2.8, 1.4)
 
 [sub_resource type="QuadMesh" id="qm_poster_std"]
-size = Vector3(0.76, 1.14)
+size = Vector2(0.76, 1.14)
 
 [sub_resource type="QuadMesh" id="qm_poster_sm"]
-size = Vector3(0.62, 0.92)
+size = Vector2(0.62, 0.92)
 
 [sub_resource type="BoxMesh" id="bm_breach_void"]
 size = Vector3(2.4, 1.8, 0.22)

@@ -1,16 +1,18 @@
 class_name StartScreen
 extends Node3D
 ## Cinematic BO2 / BO3 Zombies Start Screen:
-## Rotating 3D shattered Earth globe with glowing Hanford/Green Run lava fissures,
-## volcanic ash/ember particles, subtle mouse parallax camera orbit, Treyarch-grade
-## cracked steel title logo, sleek Solo Play / Settings / Controls menu, and fade deploy.
+## Dynamic 2K HDR shattered Earth globe with animated flowing Hanford/Green Run lava fissures
+## and underlit volcanic storm clouds, sculpted Sketchfab orbital asteroids/meteorites textured
+## with magma-veined obsidian basalt, a slowly tumbling derelict Cold-War satellite, smooth
+## parallax camera orbit, Treyarch-grade title logo, and fail-safe scene deploy.
 
 const TOWN_SCENE_PATH: String = "res://modes/zombies/maps/town_plaza/town_plaza.tscn"
+
+@export var orbital_rock_material: Material = null
 
 @onready var _globe: MeshInstance3D = $EarthPivot/FracturedEarth
 @onready var _atmo_shell: MeshInstance3D = $EarthPivot/AtmosphereShell
 @onready var _debris_ring: Node3D = get_node_or_null("EarthPivot/DebrisRing") as Node3D
-@onready var _beacon_ring: MeshInstance3D = $EarthPivot/FracturedEarth/HanfordBeacon
 @onready var _cam_pivot: Node3D = $CameraPivot
 @onready var _camera: Camera3D = $CameraPivot/Camera3D
 @onready var _rim_light: OmniLight3D = $EarthPivot/VolcanicRimLight
@@ -26,8 +28,10 @@ const TOWN_SCENE_PATH: String = "res://modes/zombies/maps/town_plaza/town_plaza.
 
 var _time: float = 0.0
 var _launching: bool = false
+var _scene_change_started: bool = false
 var _fade_alpha: float = 1.0
 var _mouse_norm: Vector2 = Vector2.ZERO
+var _orbit_bodies: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -63,9 +67,58 @@ func _ready() -> void:
 		_pause_menu.restart_requested.connect(_on_play_pressed)
 		_pause_menu.main_menu_requested.connect(func() -> void: _pause_menu.close_menu())
 
-	# Position Earth initially so North America & the glowing Hanford WA crater face camera cleanly.
+	# Frame North America + the glowing Hanford WA impact caldera heroically toward the camera!
 	if _globe != null:
-		_globe.rotation_degrees = Vector3(16.0, 48.0, -9.0)
+		_globe.rotation_degrees = Vector3(14.0, 128.0, -8.0)
+
+	# Dress sculpted Sketchfab orbital rocks with magma-veined volcanic basalt shader & per-body tumble!
+	_setup_orbital_debris()
+
+
+func _setup_orbital_debris() -> void:
+	_orbit_bodies.clear()
+	if _debris_ring == null:
+		return
+	var idx: int = 0
+	for child: Node in _debris_ring.get_children():
+		if not (child is Node3D):
+			continue
+		var n3: Node3D = child as Node3D
+		var is_sat: bool = n3.name.to_lower().contains("satellite")
+		if not is_sat and orbital_rock_material != null:
+			_apply_material_recursive(n3, orbital_rock_material)
+		else:
+			_disable_shadows_recursive(n3)
+		var spd: float = 0.09 if is_sat else (0.14 + float(idx % 3) * 0.07)
+		var spin_vec := Vector3(
+			spd * (1.0 if idx % 2 == 0 else -0.85),
+			spd * (0.72 if is_sat else 1.25),
+			spd * (-0.55 if idx % 3 == 0 else 0.65)
+		)
+		_orbit_bodies.append({
+			"node": n3,
+			"base_y": n3.position.y,
+			"phase": float(idx) * 1.17,
+			"bob_amp": 0.045 if is_sat else 0.065,
+			"spin": spin_vec,
+		})
+		idx += 1
+
+
+func _apply_material_recursive(node: Node, mat: Material) -> void:
+	if node is MeshInstance3D:
+		var mi: MeshInstance3D = node as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.material_override = mat
+	for c: Node in node.get_children():
+		_apply_material_recursive(c, mat)
+
+
+func _disable_shadows_recursive(node: Node) -> void:
+	if node is GeometryInstance3D:
+		(node as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for c: Node in node.get_children():
+		_disable_shadows_recursive(c)
 
 
 func _input(event: InputEvent) -> void:
@@ -93,18 +146,21 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 
-	# Slow ominous BO2 globe rotation with orbiting volcanic debris & subtle breathing ember rim light.
+	# Slow ominous BO2 globe rotation with individually tumbling 3D asteroids & derelict satellite!
 	if _globe != null:
-		_globe.rotation.y += delta * 0.036
+		_globe.rotation.y += delta * 0.032
 	if _atmo_shell != null:
 		_atmo_shell.rotation.y -= delta * 0.012
 	if _debris_ring != null:
-		_debris_ring.rotation.y += delta * 0.065
-	if _beacon_ring != null:
-		var pulse: float = 1.0 + sin(_time * 4.2) * 0.22
-		_beacon_ring.scale = Vector3(pulse, pulse, pulse)
+		_debris_ring.rotation.y += delta * 0.052
+	for entry: Dictionary in _orbit_bodies:
+		var n3: Node3D = entry["node"] as Node3D
+		if n3 != null and is_instance_valid(n3):
+			var sp: Vector3 = entry["spin"] as Vector3
+			n3.rotation += sp * delta
+			n3.position.y = float(entry["base_y"]) + sin(_time * 0.85 + float(entry["phase"])) * float(entry["bob_amp"])
 	if _rim_light != null:
-		_rim_light.light_energy = 2.6 + sin(_time * 2.4) * 0.35 + cos(_time * 5.2) * 0.18
+		_rim_light.light_energy = 3.1 + sin(_time * 2.2) * 0.42 + cos(_time * 4.9) * 0.22
 
 	# Smooth cinematic camera parallax + gentle floating drift.
 	if _cam_pivot != null:
@@ -118,14 +174,19 @@ func _process(delta: float) -> void:
 		var glow: float = 0.94 + 0.06 * sin(_time * 2.2)
 		_logo_rect.modulate = Color(1.0, glow, glow * 0.96, 1.0)
 
-	# Cinematic fade-in on arrival and fade-to-black on deploy.
+	# Cinematic fade-in on arrival and fail-safe single-shot scene deploy.
 	if _launching:
 		_fade_alpha = minf(_fade_alpha + delta * 1.85, 1.0)
 		if _fade_rect != null:
 			_fade_rect.visible = true
 			_fade_rect.color.a = _fade_alpha
-		if _fade_alpha >= 0.99:
-			get_tree().change_scene_to_file(TOWN_SCENE_PATH)
+		if _fade_alpha >= 0.99 and not _scene_change_started:
+			_scene_change_started = true
+			var err: Error = get_tree().change_scene_to_file(TOWN_SCENE_PATH)
+			if err != OK:
+				push_error("StartScreen: Failed to load %s (err=%d)" % [TOWN_SCENE_PATH, int(err)])
+				_launching = false
+				_scene_change_started = false
 	elif _fade_alpha > 0.0:
 		_fade_alpha = maxf(_fade_alpha - delta * 1.25, 0.0)
 		if _fade_rect != null:
@@ -142,6 +203,7 @@ func _on_play_pressed() -> void:
 	if _launching:
 		return
 	_launching = true
+	_scene_change_started = false
 	AudioManager.play_ui(&"ui_click", -3.0, 0.90)
 	AudioManager.play_music(&"round_start", -5.0, false)
 

@@ -335,6 +335,34 @@
       "license": "CC Attribution",
       "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
       "file_path": "/home/antigravity/assets/environment/models/props/rock_rubble.glb"
+    },
+    {
+      "file": "assets/ui/models/orbital_asteroid_a.glb",
+      "source": "Sketchfab",
+      "uid": "1cf93f26dbc34a08a31367ea8929117f",
+      "title": "Asteroid with minerals",
+      "usage": "Title screen orbital volcanic debris"
+    },
+    {
+      "file": "assets/ui/models/orbital_asteroid_b.glb",
+      "source": "Sketchfab",
+      "uid": "d3b95b50c02a482d927f224b623bb83d",
+      "title": "Asteroid",
+      "usage": "Title screen orbital volcanic debris"
+    },
+    {
+      "file": "assets/ui/models/orbital_meteorite.glb",
+      "source": "Sketchfab",
+      "uid": "f649328ea80c426eb500477c6d6e4734",
+      "title": "Meteorite",
+      "usage": "Title screen orbital volcanic crust chunk"
+    },
+    {
+      "file": "assets/ui/models/orbital_satellite.glb",
+      "source": "Sketchfab",
+      "uid": "964642731c274468bf9f7c03dbfdb8b9",
+      "title": "Low Poly Satellite",
+      "usage": "Title screen derelict orbital satellite"
     }
   ]
 }
