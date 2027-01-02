@@ -41,6 +41,14 @@ collision_mask = 0
 [node name="BlockerShape" type="CollisionShape3D" parent="BlockerBody"]
 shape = SubResource("BoxShape3D_blocker")
 
+[node name="NavBlocker" type="NavigationObstacle3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.45, 0)
+height = 3.2
+vertices = PackedVector3Array(-1.75, 0, -0.55, 1.75, 0, -0.55, 1.75, 0, 0.55, -1.75, 0, 0.55)
+affect_navigation_mesh = true
+carve_navigation_mesh = true
+avoidance_enabled = false
+
 [node name="DoorVisual" type="Node3D" parent="."]
 
 [node name="PlankLow" type="MeshInstance3D" parent="DoorVisual"]

@@ -9,6 +9,7 @@ const TOWN_SCENE_PATH: String = "res://modes/zombies/maps/town_plaza/town_plaza.
 
 @onready var _globe: MeshInstance3D = $EarthPivot/FracturedEarth
 @onready var _atmo_shell: MeshInstance3D = $EarthPivot/AtmosphereShell
+@onready var _debris_ring: Node3D = get_node_or_null("EarthPivot/DebrisRing") as Node3D
 @onready var _beacon_ring: MeshInstance3D = $EarthPivot/FracturedEarth/HanfordBeacon
 @onready var _cam_pivot: Node3D = $CameraPivot
 @onready var _camera: Camera3D = $CameraPivot/Camera3D
@@ -62,9 +63,9 @@ func _ready() -> void:
 		_pause_menu.restart_requested.connect(_on_play_pressed)
 		_pause_menu.main_menu_requested.connect(func() -> void: _pause_menu.close_menu())
 
-	# Position Earth initially so North America & the glowing Hanford crater face camera right.
+	# Position Earth initially so North America & the glowing Hanford WA crater face camera cleanly.
 	if _globe != null:
-		_globe.rotation_degrees = Vector3(14.0, -34.0, -8.0)
+		_globe.rotation_degrees = Vector3(16.0, 48.0, -9.0)
 
 
 func _input(event: InputEvent) -> void:
@@ -92,16 +93,18 @@ func _input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	_time += delta
 
-	# Slow ominous BO2 globe rotation with subtle breathing ember rim light.
+	# Slow ominous BO2 globe rotation with orbiting volcanic debris & subtle breathing ember rim light.
 	if _globe != null:
-		_globe.rotation.y += delta * 0.042
+		_globe.rotation.y += delta * 0.036
 	if _atmo_shell != null:
-		_atmo_shell.rotation.y -= delta * 0.015
+		_atmo_shell.rotation.y -= delta * 0.012
+	if _debris_ring != null:
+		_debris_ring.rotation.y += delta * 0.065
 	if _beacon_ring != null:
-		var pulse: float = 1.0 + sin(_time * 4.2) * 0.24
+		var pulse: float = 1.0 + sin(_time * 4.2) * 0.22
 		_beacon_ring.scale = Vector3(pulse, pulse, pulse)
 	if _rim_light != null:
-		_rim_light.light_energy = 5.4 + sin(_time * 2.7) * 0.65 + cos(_time * 5.9) * 0.35
+		_rim_light.light_energy = 2.6 + sin(_time * 2.4) * 0.35 + cos(_time * 5.2) * 0.18
 
 	# Smooth cinematic camera parallax + gentle floating drift.
 	if _cam_pivot != null:

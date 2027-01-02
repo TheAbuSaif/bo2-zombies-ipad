@@ -76,6 +76,8 @@ func get_purchases_remaining(perk: PerkData) -> int:
 func try_buy_perk(perk: PerkData, pm: PointsManager, machine_pos: Vector3 = Vector3.ZERO) -> bool:
 	if perk == null or pm == null or _is_downed:
 		return false
+	if _player != null and _player.weapon_manager != null and _player.weapon_manager.is_drinking():
+		return false
 	if has_perk(perk.perk_id) or is_machine_exhausted(perk):
 		return false
 	if not pm.try_spend(perk.cost, &"perk_buy"):
@@ -85,7 +87,9 @@ func try_buy_perk(perk: PerkData, pm: PointsManager, machine_pos: Vector3 = Vect
 	_owned_perks.append(perk)
 	_purchase_counts[perk.perk_id] = int(_purchase_counts.get(perk.perk_id, 0)) + 1
 	_apply_perk_effects()
-	AudioManager.play_2d(&"sfx_perk_drink", -3.0, 1.0)
+	if _player != null:
+		_player.start_drink_animation(perk.badge_color, 2.15)
+	AudioManager.play_2d(&"sfx_perk_drink", -2.5, 1.0)
 	if machine_pos != Vector3.ZERO:
 		AudioManager.play_music_3d(perk.jingle_sfx_key, machine_pos, -1.5, 32.0)
 	else:

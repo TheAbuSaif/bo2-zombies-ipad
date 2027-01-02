@@ -203,6 +203,138 @@
       "license": "CC Attribution",
       "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
       "file_path": "/home/antigravity/assets/environment/models/prop_trash_dumpster.glb"
+    },
+    {
+      "asset_id": "diner_table",
+      "source": "Poly Haven",
+      "uid": "wooden_table_02",
+      "title": "Wooden Table 02",
+      "author": "Serhii Khromov",
+      "author_url": "https://polyhaven.com",
+      "model_url": "https://polyhaven.com/a/wooden_table_02",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file_path": "/home/antigravity/assets/environment/models/props/diner_table.glb"
+    },
+    {
+      "asset_id": "diner_chair",
+      "source": "Sketchfab",
+      "uid": "3f95ffdc194047ada2d9391828a5d234",
+      "title": "Old Wooden Chair",
+      "author": "MaX3Dd",
+      "author_url": "https://sketchfab.com/MaX3Dd",
+      "model_url": "https://sketchfab.com/3d-models/old-wooden-chair-3f95ffdc194047ada2d9391828a5d234",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/diner_chair.glb"
+    },
+    {
+      "asset_id": "diner_dartboard",
+      "source": "Poly Haven",
+      "uid": "dartboard",
+      "title": "Dartboard",
+      "author": "Satyaki Mandal",
+      "author_url": "https://polyhaven.com",
+      "model_url": "https://polyhaven.com/a/dartboard",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file_path": "/home/antigravity/assets/environment/models/props/diner_dartboard.glb"
+    },
+    {
+      "asset_id": "floor_lamp",
+      "source": "Sketchfab",
+      "uid": "33eb258d9873435690254cfbb0ea46ec",
+      "title": "Floor Lamp",
+      "author": "bilgehan.korkmaz",
+      "author_url": "https://sketchfab.com/bilgehan.korkmaz",
+      "model_url": "https://sketchfab.com/3d-models/floor-lamp-33eb258d9873435690254cfbb0ea46ec",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/floor_lamp.glb"
+    },
+    {
+      "asset_id": "hanging_bulb_lamp",
+      "source": "Sketchfab",
+      "uid": "0f5519beb6644e5ea714055382c20d5f",
+      "title": "Lamp_02 lowpoly",
+      "author": "chris_models",
+      "author_url": "https://sketchfab.com/chris_models",
+      "model_url": "https://sketchfab.com/3d-models/lamp-02-lowpoly-0f5519beb6644e5ea714055382c20d5f",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/hanging_bulb_lamp.glb"
+    },
+    {
+      "asset_id": "banker_lamp",
+      "source": "Sketchfab",
+      "uid": "c53c0856cea944b284ff97465823853e",
+      "title": "Vintage desk lamp",
+      "author": "dusan.lamos",
+      "author_url": "https://sketchfab.com/dusan.lamos",
+      "model_url": "https://sketchfab.com/3d-models/vintage-desk-lamp-c53c0856cea944b284ff97465823853e",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/banker_lamp.glb"
+    },
+    {
+      "asset_id": "cash_stack",
+      "source": "Sketchfab",
+      "uid": "b4c255d55dfa45118b965a41cfa29fcb",
+      "title": "Dollars Money",
+      "author": "cs",
+      "author_url": "https://sketchfab.com/DevFaisal",
+      "model_url": "https://sketchfab.com/3d-models/dollars-money-b4c255d55dfa45118b965a41cfa29fcb",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/cash_stack.glb"
+    },
+    {
+      "asset_id": "gold_ingot",
+      "source": "Sketchfab",
+      "uid": "0d1ff6b3e6d045cba78889caf7f5bc6e",
+      "title": "Fine Gold Bar",
+      "author": "Incg5764",
+      "author_url": "https://sketchfab.com/incg5764",
+      "model_url": "https://sketchfab.com/3d-models/fine-gold-bar-0d1ff6b3e6d045cba78889caf7f5bc6e",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/gold_ingot.glb"
+    },
+    {
+      "asset_id": "office_desk",
+      "source": "Sketchfab",
+      "uid": "67cc4558a0e74bb6be61a1af1eb13b66",
+      "title": "Antique wooden desk",
+      "author": "Lorenzo Drago",
+      "author_url": "https://sketchfab.com/LorenzoDrago",
+      "model_url": "https://sketchfab.com/3d-models/antique-wooden-desk-67cc4558a0e74bb6be61a1af1eb13b66",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/office_desk.glb"
+    },
+    {
+      "asset_id": "electrical_panel",
+      "source": "Poly Haven",
+      "uid": "utility_box_01",
+      "title": "Utility Box 01",
+      "author": "James Ray Cock",
+      "author_url": "https://polyhaven.com",
+      "model_url": "https://polyhaven.com/a/utility_box_01",
+      "license": "CC0 1.0 Universal (Public Domain)",
+      "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "file_path": "/home/antigravity/assets/environment/models/props/electrical_panel.glb"
+    },
+    {
+      "asset_id": "rock_rubble",
+      "source": "Sketchfab",
+      "uid": "b6f5b85cf95648fe98dae6a5eee44e41",
+      "title": "Rock Big",
+      "author": "LazyRedPanda",
+      "author_url": "https://sketchfab.com/consul92",
+      "model_url": "https://sketchfab.com/3d-models/rock-big-b6f5b85cf95648fe98dae6a5eee44e41",
+      "license": "CC Attribution",
+      "license_url": "https://api.sketchfab.com/v3/licenses/322a749bcfa841b29dff1e8a1bb74b0b",
+      "file_path": "/home/antigravity/assets/environment/models/props/rock_rubble.glb"
     }
   ]
 }

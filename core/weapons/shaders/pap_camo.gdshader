@@ -1,43 +1,61 @@
 shader_type spatial;
-render_mode blend_mix, depth_draw_opaque, cull_back;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
-// Authentic Call of Duty: Black Ops 2 Pack-a-Punch etching & pulsing cyber-circuit camo.
-uniform vec4 circuit_color : source_color = vec4(0.14, 0.82, 1.0, 1.0);
-uniform vec4 ember_color : source_color = vec4(1.0, 0.46, 0.08, 1.0);
-uniform vec4 metal_base : source_color = vec4(0.08, 0.10, 0.13, 1.0);
-uniform float scroll_speed = 0.48;
-uniform float line_density = 14.0;
-uniform float overlay_alpha = 0.62;
-uniform float emission_strength = 2.4;
+// Authentic Call of Duty: Black Ops 2 Pack-a-Punch full metallic PBR weapon skin!
+// Uses object-space triplanar projection so engraved silver baroque filigree & circuit etching
+// wraps seamlessly with uniform scale across every Sketchfab weapon mesh (zero UV stretching!).
+// Supports both standard BO2 TranZit engraved gunmetal/silver camo AND Porter's X2 Cobalt Blue Ray Gun!
+uniform sampler2D skin_albedo : source_color, filter_linear_mipmap, repeat_enable;
+uniform sampler2D skin_normal : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform sampler2D skin_emissive : source_color, filter_linear_mipmap, repeat_enable;
+uniform float triplanar_scale = 5.2;
+uniform float metallic_val = 0.88;
+uniform float roughness_val = 0.24;
+uniform float emission_strength = 1.45;
+uniform vec4 tint_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
+uniform vec4 emissive_tint : source_color = vec4(1.0, 0.92, 0.80, 1.0);
 
-float hash21(vec2 p) {
-	p = fract(p * vec2(234.34, 435.345));
-	p += dot(p, p + 34.23);
-	return fract(p.x * p.y);
+varying vec3 v_obj_pos;
+varying vec3 v_obj_nrm;
+
+void vertex() {
+	// Convert local mesh vertices to real-world meters regardless of Sketchfab GLB import scale
+	// (e.g., MP5 0.0009x vs Ray Gun 0.15x vs M1911 1.07x), while keeping pattern bolted to the gun!
+	vec3 world_scale = vec3(
+		length(MODEL_MATRIX[0].xyz),
+		length(MODEL_MATRIX[1].xyz),
+		length(MODEL_MATRIX[2].xyz)
+	);
+	v_obj_pos = VERTEX * world_scale;
+	v_obj_nrm = normalize(NORMAL);
+}
+
+vec3 sample_triplanar(sampler2D tex, vec3 p, vec3 w) {
+	vec3 x = texture(tex, p.zy * triplanar_scale).rgb;
+	vec3 y = texture(tex, p.xz * triplanar_scale).rgb;
+	vec3 z = texture(tex, p.xy * triplanar_scale).rgb;
+	return x * w.x + y * w.y + z * w.z;
 }
 
 void fragment() {
-	vec2 uv = UV * line_density;
-	vec2 cell = floor(uv);
-	vec2 f = fract(uv) - 0.5;
-	float h = hash21(cell);
+	vec3 bw = pow(abs(normalize(v_obj_nrm)), vec3(4.0));
+	bw /= max(bw.x + bw.y + bw.z, 0.0001);
 
-	// Etched circuit-trace geometric linework (BO2 TranZit/Town PaP aesthetic).
-	float d = (h > 0.5) ? abs(f.x + f.y) : abs(f.x - f.y);
-	float trace = smoothstep(0.11, 0.03, abs(d - 0.25));
-	float node_dot = smoothstep(0.12, 0.05, length(f)) * step(0.62, h);
+	vec3 alb = sample_triplanar(skin_albedo, v_obj_pos, bw) * tint_color.rgb;
+	vec3 nrm = sample_triplanar(skin_normal, v_obj_pos, bw);
+	vec3 em = sample_triplanar(skin_emissive, v_obj_pos, bw);
 
-	// Sweeping plasma wave pulses running down the barrel & receiver.
-	float pulse1 = pow(0.5 + 0.5 * sin(UV.x * 9.0 + UV.y * 5.0 - TIME * 3.6), 3.0);
-	float pulse2 = pow(0.5 + 0.5 * sin((UV.x - UV.y) * 12.0 + TIME * 2.4), 4.0);
-	float pattern = clamp(trace * 0.9 + node_dot * 1.1, 0.0, 1.0);
+	// Raised silver filigree & cobalt alloy gleams crisply while dark etched recesses stay matte.
+	float luma = dot(alb, vec3(0.299, 0.587, 0.114));
+	float groove_mask = clamp(1.0 - luma * 1.65, 0.0, 1.0);
 
-	vec3 glow_tint = mix(circuit_color.rgb, ember_color.rgb, clamp(pulse2 * 0.85, 0.0, 1.0));
-	float energy = pattern * (0.45 + pulse1 * 1.15) + pulse2 * 0.28;
+	// Gentle living energy breath along the fine etched circuit traces ONLY.
+	float pulse = 0.80 + 0.20 * sin(TIME * 2.6 + (v_obj_pos.x + v_obj_pos.z) * 18.0);
 
-	ALBEDO = mix(metal_base.rgb, glow_tint * 0.72, pattern);
-	METALLIC = 0.92;
-	ROUGHNESS = mix(0.24, 0.12, pattern);
-	EMISSION = glow_tint * energy * emission_strength;
-	ALPHA = clamp(overlay_alpha * (0.48 + pattern * 0.52), 0.0, 0.88);
+	ALBEDO = alb;
+	NORMAL_MAP = nrm;
+	NORMAL_MAP_DEPTH = 0.85;
+	METALLIC = mix(metallic_val, metallic_val * 0.48, groove_mask);
+	ROUGHNESS = clamp(roughness_val + groove_mask * 0.34, 0.12, 0.85);
+	EMISSION = em * emissive_tint.rgb * emission_strength * pulse;
 }

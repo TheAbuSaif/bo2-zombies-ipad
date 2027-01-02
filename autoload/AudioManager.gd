@@ -291,15 +291,23 @@ func play_zombie_vocal(kind: StringName, world_pos: Vector3, volume_db: float = 
 	play_3d(key, world_pos, volume_db, _rng.randf_range(0.85, 1.14), 28.0, &"SFX")
 
 
-func play_announcer(kind: StringName, volume_db: float = -2.5) -> void:
+func play_announcer(kind: StringName, volume_db: float = -0.5, delay_sec: float = 0.16) -> void:
 	var key: StringName = &"announcer_%s" % String(kind)
+	var stream_to_play: Variant = null
 	var bank: Variant = _vocal_banks.get(key, null)
 	if bank is Array and not (bank as Array).is_empty():
-		var arr: Array = bank as Array
-		play_2d(arr[0], volume_db, 1.0, &"SFX")
+		stream_to_play = (bank as Array)[0]
+	elif _streams.has(key):
+		stream_to_play = key
+	if stream_to_play == null:
 		return
-	if _streams.has(key):
-		play_2d(key, volume_db, 1.0, &"SFX")
+	if delay_sec > 0.001 and is_inside_tree():
+		var t: SceneTreeTimer = get_tree().create_timer(delay_sec, false)
+		t.timeout.connect(func() -> void:
+			play_2d(stream_to_play, volume_db, 1.0, &"SFX")
+		)
+	else:
+		play_2d(stream_to_play, volume_db, 1.0, &"SFX")
 
 
 func _resolve_stream(key_or_stream: Variant) -> AudioStream:

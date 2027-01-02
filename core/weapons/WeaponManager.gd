@@ -12,8 +12,10 @@ const START_FRAGS: int = 2
 const HANDS_SCENE: PackedScene = preload("res://core/weapons/hands/fps_hands.tscn")
 const KNIFE_SCENE: PackedScene = preload("res://core/weapons/viewmodels/vm_combat_knife.tscn")
 const FRAG_VM_SCENE: PackedScene = preload("res://core/weapons/viewmodels/vm_frag_grenade.tscn")
+const BOTTLE_VM_SCENE: PackedScene = preload("res://core/weapons/viewmodels/vm_perk_bottle.tscn")
 
 static var _pap_camo_mat: ShaderMaterial = null
+static var _pap_raygun_mat: ShaderMaterial = null
 
 var slots: Array[Dictionary] = []
 var active_slot: int = 0
@@ -37,6 +39,7 @@ var _pool_manager: PoolManager = null
 var _current_vm: WeaponViewmodel = null
 var _knife_vm: KnifeViewmodel = null
 var _frag_vm: FragViewmodel = null
+var _bottle_vm: PerkBottleViewmodel = null
 var _recoil := RecoilController.new()
 
 var _fire_cooldown: float = 0.0
@@ -69,6 +72,12 @@ func setup(camera: Camera3D, viewmodel_mount: Node3D, shooter: Node3D, pool_mana
 				_frag_vm = f_inst as FragViewmodel
 				_viewmodel_mount.add_child(_frag_vm)
 				_frag_vm.visible = false
+		if _bottle_vm == null and BOTTLE_VM_SCENE != null:
+			var b_inst: Node = BOTTLE_VM_SCENE.instantiate()
+			if b_inst is PerkBottleViewmodel:
+				_bottle_vm = b_inst as PerkBottleViewmodel
+				_viewmodel_mount.add_child(_bottle_vm)
+				_bottle_vm.visible = false
 
 
 func get_recoil_controller() -> RecoilController:
@@ -81,6 +90,22 @@ func is_ads() -> bool:
 
 func is_reloading() -> bool:
 	return _reloading
+
+
+func is_drinking() -> bool:
+	return _bottle_vm != null and _bottle_vm.is_drinking()
+
+
+func start_drink_animation(liquid_color: Color, duration_sec: float = 2.15) -> void:
+	cancel_reload()
+	if _cooking_frag:
+		_cooking_frag = false
+		EventBus.frag_cook_changed.emit(false, 0.0)
+	_is_ads = false
+	ads_alpha = 0.0
+	EventBus.weapon_ads_changed.emit(false, 0.0)
+	if _bottle_vm != null:
+		_bottle_vm.start_drink(liquid_color, duration_sec)
 
 
 func get_current_weapon() -> WeaponData:
@@ -137,6 +162,8 @@ func reset_loadout(starter_weapon: WeaponData) -> void:
 	_is_ads = false
 	_dry_fire_played = false
 	_shell_clink_timer = 0.0
+	if _bottle_vm != null:
+		_bottle_vm.cancel_drink()
 	_recoil.reset()
 
 	if starter_weapon != null:
@@ -484,13 +511,16 @@ func update_visuals(
 	if _knife_vm != null:
 		_knife_vm.update_knife_animation(melee_active, melee_progress, melee_is_lunge)
 
+	if _bottle_vm != null:
+		_bottle_vm.update_drink(delta)
+
 	var frag_prog: float = clampf(_frag_cook_elapsed / FRAG_FUSE_SEC, 0.0, 1.0) if _cooking_frag else 0.0
 	if _frag_vm != null:
 		_frag_vm.update_frag_visual(delta, _cooking_frag, frag_prog)
 
-	# Duck active firearm smoothly while cooking or throwing M67 Frag Grenade.
-	var frag_busy: bool = _cooking_frag or (_frag_vm != null and _frag_vm.visible)
-	_frag_duck_alpha = lerpf(_frag_duck_alpha, 1.0 if frag_busy else 0.0, 1.0 - exp(-16.0 * delta))
+	# Duck active firearm smoothly while cooking/throwing M67 Frag OR drinking Perk-a-Cola!
+	var busy_other: bool = _cooking_frag or (_frag_vm != null and _frag_vm.visible) or is_drinking()
+	_frag_duck_alpha = lerpf(_frag_duck_alpha, 1.0 if busy_other else 0.0, 1.0 - exp(-16.0 * delta))
 
 	if _current_vm == null:
 		return
@@ -501,8 +531,8 @@ func update_visuals(
 	var combined_xform: Transform3D = melee_xform
 	if _frag_duck_alpha > 0.005:
 		var frag_duck := Transform3D.IDENTITY
-		frag_duck = frag_duck.rotated(Vector3.RIGHT, deg_to_rad(-32.0 * _frag_duck_alpha))
-		frag_duck.origin = Vector3(-0.08 * _frag_duck_alpha, -0.36 * _frag_duck_alpha, 0.06 * _frag_duck_alpha)
+		frag_duck = frag_duck.rotated(Vector3.RIGHT, deg_to_rad(-38.0 * _frag_duck_alpha))
+		frag_duck.origin = Vector3(-0.08 * _frag_duck_alpha, -0.42 * _frag_duck_alpha, 0.08 * _frag_duck_alpha)
 		combined_xform = combined_xform * frag_duck
 
 	_current_vm.update_pose(
@@ -691,15 +721,68 @@ func _rebuild_viewmodel() -> void:
 				_current_vm.add_child(h_inst)
 				(h_inst as FPSHandsRig).configure_for_weapon(weapon)
 		if weapon.is_pack_a_punched:
-			if _pap_camo_mat == null and ResourceLoader.exists("res://core/weapons/shaders/pap_camo.gdshader"):
-				var sh: Shader = load("res://core/weapons/shaders/pap_camo.gdshader") as Shader
-				if sh != null:
-					_pap_camo_mat = ShaderMaterial.new()
-					_pap_camo_mat.shader = sh
-			if _pap_camo_mat != null:
-				_current_vm.apply_pap_camo(_pap_camo_mat)
+			var wid_l: String = String(weapon.weapon_id).to_lower()
+			var is_raygun: bool = wid_l.contains("ray_gun") or wid_l.contains("porters")
+			var pap_mat: ShaderMaterial = _get_or_create_pap_material(is_raygun)
+			if pap_mat != null:
+				_current_vm.apply_pap_camo(pap_mat)
 	else:
 		inst.queue_free()
+
+
+func _get_or_create_pap_material(is_raygun: bool) -> ShaderMaterial:
+	if is_raygun and _pap_raygun_mat != null:
+		return _pap_raygun_mat
+	if not is_raygun and _pap_camo_mat != null:
+		return _pap_camo_mat
+	if not ResourceLoader.exists("res://core/weapons/shaders/pap_camo.gdshader"):
+		return null
+	var sh: Shader = load("res://core/weapons/shaders/pap_camo.gdshader") as Shader
+	if sh == null:
+		return null
+
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	if is_raygun:
+		# Authentic BO2 Porter's X2 Ray Gun: deep cobalt-sapphire blue & black metallic chassis
+		# with glowing electric-cyan etched circuit traces (paired with crimson-magenta plasma core!).
+		var alb: Texture2D = load("res://assets/weapons/textures/pap_raygun_blue_albedo.png") as Texture2D
+		var nrm: Texture2D = load("res://assets/weapons/textures/pap_raygun_blue_normal.png") as Texture2D
+		var em: Texture2D = load("res://assets/weapons/textures/pap_raygun_blue_emissive.png") as Texture2D
+		if alb != null:
+			mat.set_shader_parameter(&"skin_albedo", alb)
+		if nrm != null:
+			mat.set_shader_parameter(&"skin_normal", nrm)
+		if em != null:
+			mat.set_shader_parameter(&"skin_emissive", em)
+		mat.set_shader_parameter(&"triplanar_scale", 3.6)
+		mat.set_shader_parameter(&"metallic_val", 0.84)
+		mat.set_shader_parameter(&"roughness_val", 0.22)
+		mat.set_shader_parameter(&"emission_strength", 1.35)
+		mat.set_shader_parameter(&"tint_color", Color(1.0, 1.0, 1.0, 1.0))
+		mat.set_shader_parameter(&"emissive_tint", Color(0.35, 0.82, 1.0, 1.0))
+		_pap_raygun_mat = mat
+		return _pap_raygun_mat
+	else:
+		# Authentic BO2 TranZit/Town Pack-a-Punch: engraved silver/gunmetal baroque circuit filigree
+		# with subtle glowing orange/cyan circuit micro-traces.
+		var alb: Texture2D = load("res://assets/weapons/textures/pap_bo2_albedo.png") as Texture2D
+		var nrm: Texture2D = load("res://assets/weapons/textures/pap_bo2_normal.png") as Texture2D
+		var em: Texture2D = load("res://assets/weapons/textures/pap_bo2_emissive.png") as Texture2D
+		if alb != null:
+			mat.set_shader_parameter(&"skin_albedo", alb)
+		if nrm != null:
+			mat.set_shader_parameter(&"skin_normal", nrm)
+		if em != null:
+			mat.set_shader_parameter(&"skin_emissive", em)
+		mat.set_shader_parameter(&"triplanar_scale", 5.2)
+		mat.set_shader_parameter(&"metallic_val", 0.88)
+		mat.set_shader_parameter(&"roughness_val", 0.24)
+		mat.set_shader_parameter(&"emission_strength", 1.45)
+		mat.set_shader_parameter(&"tint_color", Color(1.0, 1.0, 1.0, 1.0))
+		mat.set_shader_parameter(&"emissive_tint", Color(1.0, 0.90, 0.78, 1.0))
+		_pap_camo_mat = mat
+		return _pap_camo_mat
 
 
 func _emit_active_state() -> void:

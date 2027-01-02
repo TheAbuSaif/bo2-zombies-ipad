@@ -18,6 +18,9 @@ var nav_controller: StaggeredNavController = null
 var is_active: bool = false
 
 var _hitbox_rids: Array[RID] = []
+var _stuck_timer: float = 0.0
+var _stuck_anchor_pos: Vector3 = Vector3.ZERO
+var _unstick_side: float = 1.0
 
 
 func _ready() -> void:
@@ -38,6 +41,15 @@ func get_hitbox_rids() -> Array[RID]:
 	return _hitbox_rids
 
 
+func get_stuck_duration() -> float:
+	return _stuck_timer
+
+
+func reset_stuck_tracker() -> void:
+	_stuck_timer = 0.0
+	_stuck_anchor_pos = global_position
+
+
 func activate_at(spawn_pos: Vector3, target: Node3D, max_hp: float, speed: float, p_nav_controller: StaggeredNavController) -> void:
 	global_position = spawn_pos
 	velocity = Vector3.ZERO
@@ -45,6 +57,9 @@ func activate_at(spawn_pos: Vector3, target: Node3D, max_hp: float, speed: float
 	move_speed = speed
 	nav_controller = p_nav_controller
 	is_active = true
+	_stuck_timer = 0.0
+	_stuck_anchor_pos = spawn_pos
+	_unstick_side = 1.0 if randf() > 0.5 else -1.0
 	if body_collider != null:
 		body_collider.disabled = false
 	if health_component != null:
@@ -57,6 +72,8 @@ func activate_at(spawn_pos: Vector3, target: Node3D, max_hp: float, speed: float
 func on_pool_acquire() -> void:
 	is_active = true
 	velocity = Vector3.ZERO
+	_stuck_timer = 0.0
+	_stuck_anchor_pos = global_position
 	if body_collider != null:
 		body_collider.disabled = false
 
@@ -65,6 +82,7 @@ func on_pool_release() -> void:
 	is_active = false
 	velocity = Vector3.ZERO
 	target_node = null
+	_stuck_timer = 0.0
 	if nav_controller != null:
 		nav_controller.unregister_agent(self)
 	if state_machine != null:
@@ -79,20 +97,48 @@ func recompute_nav_target() -> void:
 	nav_agent.target_position = target_node.global_position
 
 
-func step_navigation_movement(delta: float, speed_override: float = -1.0, extra_horiz_vel: Vector3 = Vector3.ZERO) -> void:
+func step_navigation_movement(delta: float, speed_override: float = -1.0, extra_horiz_vel: Vector3 = Vector3.ZERO, override_target_pos: Vector3 = Vector3.INF) -> void:
 	var speed: float = speed_override if speed_override >= 0.0 else move_speed
 	var desired_dir := Vector3.ZERO
 
 	if target_node != null and is_instance_valid(target_node) and speed > 0.0:
+		var use_override: bool = override_target_pos.is_finite()
+		var goal_pos: Vector3 = override_target_pos if use_override else target_node.global_position
 		var nav_map: RID = nav_agent.get_navigation_map() if nav_agent != null else RID()
-		var use_nav: bool = nav_agent != null and nav_map.is_valid() and NavigationServer3D.map_get_iteration_id(nav_map) > 0
-		var steer_pos: Vector3 = target_node.global_position
+		var use_nav: bool = not use_override and nav_agent != null and nav_map.is_valid() and NavigationServer3D.map_get_iteration_id(nav_map) > 0
+		var steer_pos: Vector3 = goal_pos
 		if use_nav and not nav_agent.is_navigation_finished():
-			steer_pos = nav_agent.get_next_path_position()
+			var next_pt: Vector3 = nav_agent.get_next_path_position()
+			var d_next: Vector3 = next_pt - global_position
+			d_next.y = 0.0
+			# If next path point collapsed onto our own position while still far from target, steer directly and force repath!
+			if d_next.length_squared() > 0.025:
+				steer_pos = next_pt
+			else:
+				recompute_nav_target()
+		elif use_nav and global_position.distance_to(goal_pos) > 2.2:
+			# Nav finished early (e.g. reached edge of a 2F island or blocked door) -> keep moving & force repath!
+			recompute_nav_target()
+
 		var to_steer: Vector3 = steer_pos - global_position
 		to_steer.y = 0.0
 		if to_steer.length_squared() > 0.01:
 			desired_dir = to_steer.normalized()
+
+		# Track horizontal movement progress so stuck zombies automatically sidestep corners/barriers.
+		var moved_sq: float = Vector2(global_position.x - _stuck_anchor_pos.x, global_position.z - _stuck_anchor_pos.z).length_squared()
+		if moved_sq > 0.30:
+			_stuck_anchor_pos = global_position
+			_stuck_timer = 0.0
+		elif global_position.distance_to(goal_pos) > 2.0:
+			_stuck_timer += delta
+			if _stuck_timer > 1.2 and desired_dir.length_squared() > 0.01:
+				# Gentle lateral slip around snagging props/doorframes while keeping forward chase momentum.
+				var side := Vector3(-desired_dir.z, 0.0, desired_dir.x) * _unstick_side
+				desired_dir = (desired_dir * 0.55 + side * 0.85).normalized()
+				if fmod(_stuck_timer, 1.5) < delta:
+					_unstick_side *= -1.0
+					recompute_nav_target()
 
 	var combined_horiz := desired_dir * speed + Vector3(extra_horiz_vel.x, 0.0, extra_horiz_vel.z)
 	var max_horiz_speed: float = maxf(speed * 1.15, speed + 0.5)

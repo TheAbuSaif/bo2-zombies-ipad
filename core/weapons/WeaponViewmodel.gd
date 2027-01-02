@@ -151,8 +151,10 @@ func _apply_camo_recursive(node: Node, camo_mat: Material) -> void:
 	if lower.contains("hands") or lower.contains("arm") or lower.contains("sleeve") or lower.contains("glove") or lower.contains("knife"):
 		return
 	if node is MeshInstance3D:
-		if not lower.contains("flash") and not lower.contains("sight") and not lower.contains("plasma") and not lower.contains("glass") and not lower.contains("meter"):
-			(node as MeshInstance3D).material_overlay = camo_mat
+		if not lower.contains("flash") and not lower.contains("sight") and not lower.contains("plasma") and not lower.contains("glass") and not lower.contains("meter") and not lower.contains("grip") and not lower.contains("handle"):
+			var mi: MeshInstance3D = node as MeshInstance3D
+			mi.material_overlay = null
+			mi.material_override = camo_mat
 	for child: Node in node.get_children():
 		_apply_camo_recursive(child, camo_mat)
 

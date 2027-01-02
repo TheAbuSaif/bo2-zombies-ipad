@@ -6,6 +6,8 @@ extends BaseAgent
 
 const STAND_COLLIDER_HEIGHT: float = 1.78
 const CRAWL_COLLIDER_HEIGHT: float = 0.80
+const XRAY_SHADER: Shader = preload("res://modes/zombies/enemies/shaders/zombie_xray_outline.gdshader")
+static var _xray_mat: ShaderMaterial = null
 
 @export var attack_damage: float = 34.0
 @export var attack_range: float = 1.70
@@ -29,6 +31,7 @@ var pool_manager: PoolManager = null
 var assigned_barricade: BarricadeWindow = null
 var is_crawler: bool = false
 var is_ignited: bool = false
+var is_xray_highlighted: bool = false
 
 var _attack_cooldown: float = 0.0
 var _hit_flash_timer: float = 0.0
@@ -65,6 +68,29 @@ func _ready() -> void:
 	state_machine.register_state(&"dead", _DeadState.new(), self)
 
 
+func set_xray_highlight(enabled: bool) -> void:
+	if is_xray_highlighted == enabled:
+		return
+	is_xray_highlighted = enabled
+	var overlay: Material = null
+	if enabled:
+		if _xray_mat == null and XRAY_SHADER != null:
+			_xray_mat = ShaderMaterial.new()
+			_xray_mat.shader = XRAY_SHADER
+		overlay = _xray_mat
+	if visual_rig != null:
+		_apply_xray_recursive(visual_rig, overlay)
+
+
+func _apply_xray_recursive(node: Node, overlay: Material) -> void:
+	if node is MeshInstance3D:
+		var nlow: String = node.name.to_lower()
+		if not nlow.contains("eye") and not nlow.contains("fire") and not nlow.contains("smoke"):
+			(node as MeshInstance3D).material_overlay = overlay
+	for child: Node in node.get_children():
+		_apply_xray_recursive(child, overlay)
+
+
 func _set_fire_aura_active(active: bool) -> void:
 	if _fire_aura != null:
 		_fire_aura.visible = active
@@ -91,6 +117,7 @@ func spawn_zombie(
 		nav_layers_mask: int = 1
 ) -> void:
 	_cleanup_barricade_claims()
+	set_xray_highlight(false)
 	pool_manager = p_pool_manager
 	is_crawler = false
 	is_ignited = false
@@ -118,6 +145,7 @@ func spawn_zombie(
 		move_speed = speed
 		nav_controller = p_nav_controller
 		is_active = true
+		reset_stuck_tracker()
 		if body_collider != null:
 			body_collider.disabled = false
 		if health_component != null:
@@ -135,6 +163,7 @@ func spawn_zombie(
 
 func on_pool_release() -> void:
 	_cleanup_barricade_claims()
+	set_xray_highlight(false)
 	super.on_pool_release()
 	is_crawler = false
 	is_ignited = false
@@ -430,8 +459,10 @@ class _VaultState extends AIState:
 class _ChaseState extends AIState:
 	func enter() -> void:
 		var z: ZombieAgent = agent as ZombieAgent
-		if z != null and z.rig_adapter != null:
-			z.rig_adapter.play_state(z._get_locomotion_clip())
+		if z != null:
+			z.reset_stuck_tracker()
+			if z.rig_adapter != null:
+				z.rig_adapter.play_state(z._get_locomotion_clip())
 
 	func physics_update(delta: float) -> void:
 		var z: ZombieAgent = agent as ZombieAgent
@@ -439,19 +470,30 @@ class _ChaseState extends AIState:
 			return
 		if z.target_node == null or not is_instance_valid(z.target_node):
 			return
+		var y_diff: float = absf(z.target_node.global_position.y - z.global_position.y)
 		if z._is_target_downed():
 			var d: float = z._distance_to_target_horiz()
-			if d <= 2.8:
+			if d <= 2.8 and y_diff <= 1.85:
 				z.velocity.x = 0.0
 				z.velocity.z = 0.0
 				z._face_world_pos(z.target_node.global_position, delta)
 				if z.rig_adapter != null:
 					z.rig_adapter.update_pose(delta, 0.2)
 				return
-		elif z._attack_cooldown <= 0.0 and z._distance_to_target_horiz() <= z.attack_range:
+		elif z._attack_cooldown <= 0.0 and z._distance_to_target_horiz() <= z.attack_range and y_diff <= 1.85:
 			state_machine.transition_to(&"attack")
 			return
-		z.step_navigation_movement(delta, -1.0, z._compute_horde_separation())
+
+		# Smart multi-floor descent guidance & anti-softlock recovery for 2nd-floor / Back-Alley stragglers.
+		var override_goal := Vector3.INF
+		var stuck_sec: float = z.get_stuck_duration()
+		if z.global_position.y > 2.6 and z.target_node.global_position.y < 1.8 and stuck_sec >= 1.6:
+			override_goal = z._get_nearest_upper_exit(z.global_position)
+		if stuck_sec >= 7.5 and z.global_position.distance_to(z.target_node.global_position) > 9.0:
+			z._try_relocate_if_trapped()
+			return
+
+		z.step_navigation_movement(delta, -1.0, z._compute_horde_separation(), override_goal)
 		if z.rig_adapter != null:
 			z.rig_adapter.update_pose(delta, z.move_speed)
 
@@ -492,6 +534,7 @@ class _DeadState extends AIState:
 		if z == null:
 			return
 		z._cleanup_barricade_claims()
+		z.set_xray_highlight(false)
 		if z.is_ignited:
 			var ev: DamageEvent = z._last_damage_event
 			var suppress_explosion: bool = ev != null and (ev.is_headshot or ev.damage_type == &"nuke")
@@ -531,3 +574,58 @@ class _DeadState extends AIState:
 		if z._death_timer <= 0.0:
 			if z.pool_manager != null:
 				z.pool_manager.release(&"zombie", z)
+
+
+func _get_nearest_upper_exit(pos: Vector3) -> Vector3:
+	# Exact 2nd-floor stair-tops and balcony drop-down ledges across Power, Diner, and Bank.
+	var exits: Array[Vector3] = [
+		Vector3(21.6, 4.0, -3.2),  # Power staircase descent
+		Vector3(17.8, 4.0, 7.5),   # Power balcony drop-down into Plaza
+		Vector3(-21.6, 4.0, -3.2), # Diner staircase descent
+		Vector3(-17.8, 4.0, 7.5),  # Diner balcony drop-down into Plaza
+		Vector3(9.9, 4.0, -20.8),  # Bank staircase descent
+		Vector3(-4.5, 4.0, -17.0), # Bank balcony drop-down into Plaza
+	]
+	var best: Vector3 = exits[0]
+	var best_d: float = 9999.0
+	for pt: Vector3 in exits:
+		var d: float = pos.distance_to(pt)
+		if d < best_d:
+			best_d = d
+			best = pt
+	return best
+
+
+func _try_relocate_if_trapped() -> void:
+	var zm: ZoneManager = get_tree().get_first_node_in_group(&"zone_manager") as ZoneManager
+	if zm == null or target_node == null or not is_instance_valid(target_node):
+		reset_stuck_tracker()
+		return
+	var active_wins: Array[BarricadeWindow] = zm.get_active_barricades()
+	if active_wins.is_empty():
+		reset_stuck_tracker()
+		return
+	# Prefer a ground-floor window within 10..34m of the player so the zombie rejoins the fight immediately.
+	var best_win: BarricadeWindow = active_wins[0]
+	var best_score: float = -9999.0
+	for w: BarricadeWindow in active_wins:
+		var d: float = w.global_position.distance_to(target_node.global_position)
+		var sc: float = 0.0
+		if w.global_position.y < 1.5:
+			sc += 20.0
+		if d >= 9.0 and d <= 34.0:
+			sc += 15.0 - absf(d - 18.0) * 0.4
+		else:
+			sc -= absf(d - 18.0) * 0.5
+		if sc > best_score:
+			best_score = sc
+			best_win = w
+	_cleanup_barricade_claims()
+	assigned_barricade = best_win
+	global_position = best_win.get_spawn_position()
+	velocity = Vector3.ZERO
+	reset_stuck_tracker()
+	if nav_controller != null:
+		nav_controller.unregister_agent(self)
+	_claimed_slot_pos = best_win.claim_slot(self)
+	state_machine.transition_to(&"barricade_approach")

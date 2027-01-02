@@ -3,12 +3,15 @@ extends Interactable
 ## Point-buyable doorway/debris barrier that unlocks a zone and enables its
 ## NavigationLink3D bridge in O(1) with zero runtime NavMesh rebake hitch.
 
+signal door_opened(door: BuyableDoor)
+
 @export var door_label: String = "Diner"
 @export var cost: int = 750
 @export var target_zone: StringName = &"diner"
 @export var nav_link_path: NodePath = NodePath("")
 
 @onready var _blocker_shape: CollisionShape3D = $BlockerBody/BlockerShape
+@onready var _nav_blocker: NavigationObstacle3D = get_node_or_null("NavBlocker") as NavigationObstacle3D
 @onready var _door_visual: Node3D = $DoorVisual
 @onready var _label: Label3D = $DoorVisual/DoorLabel
 
@@ -43,6 +46,7 @@ func interact(_actor: Node) -> bool:
 	var zm: ZoneManager = get_tree().get_first_node_in_group(&"zone_manager") as ZoneManager
 	if zm != null:
 		zm.unlock_zone(target_zone)
+	door_opened.emit(self)
 	AudioManager.play_3d(&"door_open", global_position, -2.0, 1.0)
 	return true
 
@@ -59,6 +63,9 @@ func _refresh_visuals() -> void:
 		_door_visual.visible = not is_opened
 	if _blocker_shape != null:
 		_blocker_shape.set_deferred(&"disabled", is_opened)
+	if _nav_blocker != null:
+		_nav_blocker.affect_navigation_mesh = not is_opened
+		_nav_blocker.carve_navigation_mesh = not is_opened
 	set_deferred(&"monitorable", not is_opened)
 	if _nav_link != null:
 		_nav_link.enabled = is_opened

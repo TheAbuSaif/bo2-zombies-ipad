@@ -29,6 +29,12 @@ var _dive_pitch_deg: float = 0.0
 var _trauma: float = 0.0
 var _shake_time: float = 0.0
 
+# Perk-a-Cola head-tilt-back drinking camera overlay.
+var _drink_elapsed: float = 0.0
+var _drink_duration: float = 0.0
+var _drink_pitch_deg: float = 0.0
+var _drink_roll_deg: float = 0.0
+
 
 func _ready() -> void:
 	if camera != null:
@@ -61,12 +67,21 @@ func reset() -> void:
 	_dive_pitch_deg = 0.0
 	_trauma = 0.0
 	_shake_time = 0.0
+	_drink_elapsed = 0.0
+	_drink_duration = 0.0
+	_drink_pitch_deg = 0.0
+	_drink_roll_deg = 0.0
 	position.y = _current_eye_height
 	rotation = Vector3.ZERO
 	if camera != null:
 		camera.position = Vector3.ZERO
 		camera.rotation = Vector3.ZERO
 		camera.fov = GameSettings.fov
+
+
+func trigger_drink_tilt(duration_sec: float = 2.15) -> void:
+	_drink_elapsed = 0.0
+	_drink_duration = maxf(duration_sec, 0.8)
 
 
 func apply_mouse_look(body: Node3D, delta_mouse: Vector2, is_ads: bool) -> void:
@@ -157,6 +172,25 @@ func update_camera(
 	var target_dive_pitch: float = 4.5 if is_diving else (-2.0 if is_dive_sliding else 0.0)
 	_dive_pitch_deg = lerpf(_dive_pitch_deg, target_dive_pitch, 1.0 - exp(-9.5 * delta))
 
+	# Smooth head-tilt-back while chugging a Perk-a-Cola bottle (+16.5 deg upward pitch).
+	var target_drink_pitch: float = 0.0
+	var target_drink_roll: float = 0.0
+	if _drink_duration > 0.0:
+		_drink_elapsed += delta
+		var dp: float = _drink_elapsed / _drink_duration
+		if dp >= 1.0:
+			_drink_duration = 0.0
+			_drink_elapsed = 0.0
+		elif dp >= 0.28 and dp <= 0.88:
+			var tilt_in: float = smoothstep(0.28, 0.46, dp)
+			var tilt_out: float = 1.0 - smoothstep(0.74, 0.88, dp)
+			var tilt_w: float = tilt_in * tilt_out
+			var gulp_nod: float = sin(dp * PI * 8.0) * 1.1 * tilt_w
+			target_drink_pitch = 16.5 * tilt_w + gulp_nod
+			target_drink_roll = 2.6 * tilt_w
+	_drink_pitch_deg = lerpf(_drink_pitch_deg, target_drink_pitch, 1.0 - exp(-10.0 * delta))
+	_drink_roll_deg = lerpf(_drink_roll_deg, target_drink_roll, 1.0 - exp(-10.0 * delta))
+
 	# Smoothly blend viewbob weight so dive/recovery never pops viewbob on/off in 1 frame.
 	var want_bob: float = 1.0 if (is_grounded and not is_diving and not is_dive_sliding and horiz_speed > 0.6) else 0.0
 	_bob_weight = lerpf(_bob_weight, want_bob, 1.0 - exp(-9.0 * delta))
@@ -173,13 +207,13 @@ func update_camera(
 
 	position.y = _current_eye_height + bob_y + _landing_dip
 	rotation.x = clampf(
-		pitch_rad + deg_to_rad(recoil_pitch_deg + _punch_pitch_deg + _dive_pitch_deg + shake_pitch),
+		pitch_rad + deg_to_rad(recoil_pitch_deg + _punch_pitch_deg + _dive_pitch_deg + _drink_pitch_deg + shake_pitch),
 		deg_to_rad(-89.0),
 		deg_to_rad(89.0)
 	)
 	if camera != null:
 		camera.position = shake_pos
 		camera.rotation.y = deg_to_rad(recoil_yaw_deg + _punch_yaw_deg + shake_yaw)
-		camera.rotation.z = deg_to_rad(_punch_roll_deg + _dive_roll_deg + bob_roll + shake_roll)
+		camera.rotation.z = deg_to_rad(_punch_roll_deg + _dive_roll_deg + _drink_roll_deg + bob_roll + shake_roll)
 		var target_fov: float = lerpf(GameSettings.fov, GameSettings.fov * ads_fov_multiplier, ads_alpha)
 		camera.fov = target_fov

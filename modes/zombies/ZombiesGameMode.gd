@@ -81,6 +81,9 @@ func _ready() -> void:
 
 	_points_manager.points_changed.connect(_on_points_changed)
 	_zone_manager.zone_unlocked.connect(_on_zone_unlocked)
+	for door_node: Node in get_tree().get_nodes_in_group(&"buyable_doors"):
+		if door_node is BuyableDoor:
+			(door_node as BuyableDoor).door_opened.connect(_on_door_opened)
 	_zone_manager.power_state_changed.connect(_on_power_state_changed)
 	_box_manager.box_relocated.connect(_on_box_relocated)
 	_pack_a_punch.weapon_upgraded.connect(_on_weapon_upgraded)
@@ -137,6 +140,7 @@ func _reset_match_state() -> void:
 	_powerup_manager.reset()
 	_zombies_hud.reset_ui()
 	_player.reset_player(_player_spawn.global_transform, starter_weapon)
+	_rebake_navmesh_async()
 
 
 func restart_match() -> void:
@@ -196,6 +200,20 @@ func _on_points_changed(total: int, delta: int, _reason: StringName) -> void:
 func _on_zone_unlocked(zone_id: StringName, _nav_layers_mask: int) -> void:
 	var label: String = String(zone_id).replace("_", " ").to_upper()
 	_zombies_hud.show_banner("%s UNLOCKED" % label, Color(1.0, 0.86, 0.36, 1.0), 2.2)
+
+
+func _on_door_opened(_door: BuyableDoor) -> void:
+	_rebake_navmesh_async()
+
+
+func _rebake_navmesh_async() -> void:
+	if _nav_zones == null:
+		return
+	for child: Node in _nav_zones.get_children():
+		if child is NavigationRegion3D:
+			var region: NavigationRegion3D = child as NavigationRegion3D
+			if region.navigation_mesh != null and not region.is_baking():
+				region.bake_navigation_mesh(true)
 
 
 func _on_power_state_changed(is_on: bool) -> void:

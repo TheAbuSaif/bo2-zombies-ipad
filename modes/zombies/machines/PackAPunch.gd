@@ -44,6 +44,7 @@ func _ready() -> void:
 	_mat_marquee.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_marquee.albedo_texture = MARQUEE_TEX
 	_mat_marquee.emission_enabled = true
+	_mat_marquee.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	_mat_marquee.emission_texture = MARQUEE_TEX
 	_mat_marquee.emission = Color.WHITE
 	_mat_marquee.roughness = 0.35

@@ -61,6 +61,14 @@ func set_downed_state(downed: bool) -> void:
 	stance_controller.set_locked_prone(downed)
 
 
+func start_drink_animation(liquid_color: Color, duration_sec: float = 2.15) -> void:
+	is_sprinting = false
+	_active_hold_target = null
+	_set_interact_prompt("")
+	weapon_manager.start_drink_animation(liquid_color, duration_sec)
+	camera_rig.trigger_drink_tilt(duration_sec)
+
+
 func reset_player(spawn_xform: Transform3D, starter_weapon: WeaponData) -> void:
 	global_transform = spawn_xform
 	velocity = Vector3.ZERO
@@ -134,6 +142,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var grounded: bool = is_on_floor()
+	var is_drinking: bool = weapon_manager.is_drinking()
 
 	# Detect landing dip + fall thud SFX (including 2nd-floor drop-downs!).
 	if grounded and not _was_grounded and _prev_vertical_vel < -4.2:
@@ -159,7 +168,7 @@ func _physics_process(delta: float) -> void:
 	# Inform InputHandler before reading stance triggers.
 	input_handler.is_sprinting_on_ground = is_sprinting and grounded
 
-	# Handle Jump (also stands up from crouch/prone if headroom clear and not in dive recovery).
+	# Handle Jump (always allowed while drinking, plus stands up from crouch/prone if headroom clear).
 	if not is_downed and input_handler.jump_just_pressed and grounded and not stance_controller.is_diving() and not stance_controller.is_in_dive_recovery():
 		if stance_controller.stance != StanceController.Stance.STANDING:
 			stance_controller.try_stand_up()
@@ -167,20 +176,22 @@ func _physics_process(delta: float) -> void:
 			velocity.y = jump_velocity
 			grounded = false
 
-	# Handle Dolphin Dive trigger (hold crouch while sprinting on ground).
-	if not is_downed and input_handler.dolphin_dive_triggered and is_sprinting and grounded:
+	# Handle Dolphin Dive trigger (locked while drinking).
+	if not is_downed and not is_drinking and input_handler.dolphin_dive_triggered and is_sprinting and grounded:
 		is_sprinting = false
 		weapon_manager.cancel_reload()
 		var forward_dir: Vector3 = -global_basis.z
 		velocity = stance_controller.trigger_dolphin_dive(forward_dir)
 		grounded = false
 
-	# Update stance transitions.
-	stance_controller.physics_update(delta, grounded, input_handler)
+	# Update stance transitions (prevent crouch/prone toggles while drinking).
+	if not is_drinking:
+		stance_controller.physics_update(delta, grounded, input_handler)
 
-	# Sprint evaluation (BO2 rules: forward movement, standing, no ADS, no reload, no melee, no dive recovery).
+	# Sprint evaluation (BO2 rules: locked while drinking Perk-a-Cola!).
 	var wants_sprint: bool = (
 		not is_downed
+		and not is_drinking
 		and input_handler.sprint_held
 		and input_handler.move_input.y > 0.35
 		and not input_handler.ads_held
@@ -202,9 +213,8 @@ func _physics_process(delta: float) -> void:
 		if _sprint_recovery_timer > 0.0:
 			_sprint_recovery_timer = maxf(_sprint_recovery_timer - delta, 0.0)
 
-	# Movement velocity integration.
+	# Movement velocity integration (WASD + Space remain active while drinking!).
 	if stance_controller.is_diving():
-		# Preserve ballistic Dolphin Dive momentum mid-air.
 		velocity.y -= gravity * delta
 	elif stance_controller.is_dive_sliding():
 		var slide_v: Vector3 = stance_controller.get_dive_slide_velocity()
@@ -256,17 +266,21 @@ func _physics_process(delta: float) -> void:
 	_was_grounded = grounded
 	move_and_slide()
 
-	# Weapons & Quick-Knife melee.
-	var can_act: bool = stance_controller.can_fire_or_reload() and not melee_controller.is_meleeing()
-	if not is_downed and input_handler.melee_just_pressed and not stance_controller.is_diving():
-		weapon_manager.cancel_reload()
-		melee_controller.try_melee(camera_rig.camera, self, input_handler.move_input)
+	# Weapons, Quick-Knife melee & Interaction (ALL locked while drinking Perk-a-Cola!).
+	if is_drinking:
+		weapon_manager.physics_update(delta, input_handler, false, false)
+		_set_interact_prompt("")
 	else:
-		var can_fire_now: bool = can_act and not is_sprinting and _sprint_recovery_timer <= 0.0
-		weapon_manager.physics_update(delta, input_handler, can_fire_now, can_act)
+		var can_act: bool = stance_controller.can_fire_or_reload() and not melee_controller.is_meleeing()
+		if not is_downed and input_handler.melee_just_pressed and not stance_controller.is_diving():
+			weapon_manager.cancel_reload()
+			melee_controller.try_melee(camera_rig.camera, self, input_handler.move_input)
+		else:
+			var can_fire_now: bool = can_act and not is_sprinting and _sprint_recovery_timer <= 0.0
+			weapon_manager.physics_update(delta, input_handler, can_fire_now, can_act)
 
-	# Interact raycast ([F]) + look-away proximity hold repair.
-	_update_interaction(delta)
+		# Interact raycast ([F]) + look-away proximity hold repair.
+		_update_interaction(delta)
 
 	# Clear latched one-shot triggers after physics consumption.
 	input_handler.consume_physics_triggers()

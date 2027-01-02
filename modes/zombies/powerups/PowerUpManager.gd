@@ -86,30 +86,30 @@ func collect_powerup(type: int) -> void:
 
 	match type:
 		PowerUpData.PowerUpType.MAX_AMMO:
-			AudioManager.play_announcer(&"max_ammo", -2.5)
+			AudioManager.play_announcer(&"max_ammo", -0.5, 0.16)
 			if _player != null and _player.weapon_manager != null:
 				_player.weapon_manager.refill_all_ammo()
 
 		PowerUpData.PowerUpType.INSTA_KILL:
-			AudioManager.play_announcer(&"insta_kill", -2.5)
+			AudioManager.play_announcer(&"insta_kill", -0.5, 0.16)
 			_active_timers[PowerUpData.PowerUpType.INSTA_KILL] = duration
 			_sync_buff_states()
 			active_timers_changed.emit(_active_timers)
 
 		PowerUpData.PowerUpType.DOUBLE_POINTS:
-			AudioManager.play_announcer(&"double_points", -2.5)
+			AudioManager.play_announcer(&"double_points", -0.5, 0.16)
 			_active_timers[PowerUpData.PowerUpType.DOUBLE_POINTS] = duration
 			_sync_buff_states()
 			active_timers_changed.emit(_active_timers)
 
 		PowerUpData.PowerUpType.FIRE_SALE:
-			AudioManager.play_announcer(&"fire_sale", -2.5)
+			AudioManager.play_announcer(&"fire_sale", -0.5, 0.16)
 			_active_timers[PowerUpData.PowerUpType.FIRE_SALE] = duration
 			_sync_buff_states()
 			active_timers_changed.emit(_active_timers)
 
 		PowerUpData.PowerUpType.CARPENTER:
-			AudioManager.play_announcer(&"carpenter", -2.5)
+			AudioManager.play_announcer(&"carpenter", -0.5, 0.16)
 			for node: Node in get_tree().get_nodes_in_group(&"barricade_windows"):
 				if node is BarricadeWindow:
 					(node as BarricadeWindow).rebuild_all_planks()
@@ -118,7 +118,7 @@ func collect_powerup(type: int) -> void:
 
 		PowerUpData.PowerUpType.NUKE:
 			AudioManager.play_2d(&"sfx_nuke_boom", -1.5, 1.0)
-			AudioManager.play_announcer(&"nuke", -2.5)
+			AudioManager.play_announcer(&"nuke", -0.5, 0.22)
 			EventBus.camera_shake_requested.emit(0.95, Vector3.ZERO, 0.0)
 			nuke_triggered.emit()
 			if _points_manager != null:

@@ -23,6 +23,9 @@ var _zone_manager: ZoneManager = null
 var _spawn_timer: float = 0.0
 var _round_delay_timer: float = 0.0
 var _spawn_cursor: int = 0
+var _round_elapsed: float = 0.0
+var _time_since_last_kill: float = 0.0
+var _straggler_glow_active: bool = false
 
 
 func setup(
@@ -56,6 +59,9 @@ func reset() -> void:
 	alive_count = 0
 	_spawn_timer = 0.0
 	_round_delay_timer = 0.0
+	_round_elapsed = 0.0
+	_time_since_last_kill = 0.0
+	_straggler_glow_active = false
 	if _nav_controller != null:
 		_nav_controller.clear_all()
 	if _pool_manager != null:
@@ -69,8 +75,10 @@ func notify_zombie_killed() -> void:
 	if not match_active:
 		return
 	alive_count = max(alive_count - 1, 0)
+	_time_since_last_kill = 0.0
 	zombies_remaining_changed.emit(remaining_to_spawn + alive_count)
 	if remaining_to_spawn <= 0 and alive_count <= 0:
+		_straggler_glow_active = false
 		round_completed.emit(current_round)
 		_round_delay_timer = wave_config.between_rounds_delay_sec
 
@@ -81,9 +89,42 @@ func _start_round(round_num: int) -> void:
 	alive_count = 0
 	_spawn_timer = 0.8
 	_round_delay_timer = 0.0
+	_round_elapsed = 0.0
+	_time_since_last_kill = 0.0
+	_straggler_glow_active = false
 	AudioManager.play_2d(&"round_start", -5.0, 1.0)
 	round_started.emit(current_round)
 	zombies_remaining_changed.emit(remaining_to_spawn + alive_count)
+
+
+func _get_highlight_zombie_threshold(round_num: int) -> int:
+	if round_num <= 3:
+		return 1
+	if round_num <= 7:
+		return 2
+	if round_num <= 12:
+		return 3
+	return 4
+
+
+func _get_highlight_idle_sec(round_num: int) -> float:
+	if round_num <= 3:
+		return 20.0
+	if round_num <= 7:
+		return 28.0
+	if round_num <= 12:
+		return 36.0
+	return 45.0
+
+
+func _get_highlight_round_cap_sec(round_num: int) -> float:
+	if round_num <= 3:
+		return 45.0
+	if round_num <= 7:
+		return 75.0
+	if round_num <= 12:
+		return 110.0
+	return 145.0
 
 
 func _process(delta: float) -> void:
@@ -95,6 +136,23 @@ func _process(delta: float) -> void:
 		if _round_delay_timer <= 0.0:
 			_start_round(current_round + 1)
 		return
+
+	_round_elapsed += delta
+	_time_since_last_kill += delta
+
+	# Round-scaled straggler tracker: reveal remaining zombies through walls with a glowing X-ray outline!
+	if remaining_to_spawn <= 0 and alive_count > 0:
+		var max_z: int = _get_highlight_zombie_threshold(current_round)
+		if alive_count <= max_z:
+			var timed_out: bool = (
+				_time_since_last_kill >= _get_highlight_idle_sec(current_round)
+				or _round_elapsed >= _get_highlight_round_cap_sec(current_round)
+			)
+			if timed_out:
+				if not _straggler_glow_active:
+					_straggler_glow_active = true
+				for z: ZombieAgent in get_active_zombies():
+					z.set_xray_highlight(true)
 
 	var cap: int = min(MAX_ACTIVE_ZOMBIES, wave_config.max_active_zombies)
 	if remaining_to_spawn <= 0 or alive_count >= cap:

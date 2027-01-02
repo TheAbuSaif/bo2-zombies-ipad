@@ -37,6 +37,7 @@ func _ready() -> void:
 	_mat_graphic.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_mat_graphic.roughness = 0.28
 	_mat_graphic.emission_enabled = true
+	_mat_graphic.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 
 	var zm: ZoneManager = get_tree().get_first_node_in_group(&"zone_manager") as ZoneManager
 	if zm != null and not zm.power_state_changed.is_connected(_on_power_changed):
